@@ -318,7 +318,7 @@ python3 publish.py SLUG [--all]       # upload by hand; --all = every file
 
 **Adding a dashboard**: add an entry to `dashboards.json`, download its history once by hand
 (`crawl.py --game … --start …`; big games take hours), push to GitHub – the next daily run picks it up.
-Kill Team also needs `pypdf` on the server (a version for Python 3.6, i.e. 3.x).
+The server has `openpyxl` 3.1.3 and `pypdf` 3.17.4 (the last versions for Python 3.6; `pip install --user`).
 
 **The server** (Python 3.6): the repository is cloned in
 `~/tourney-stats` with a read-only GitHub deploy key; `~/tourney-stats-local/` holds the key, `git-ssh.sh`

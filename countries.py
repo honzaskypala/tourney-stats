@@ -177,6 +177,10 @@ def _km(a, b):
     return 6371 * 2 * math.asin(math.sqrt(h))
 
 
+# country values that mean an online event (Shadeglass "International")
+ONLINE_COUNTRIES = {"international"}
+
+
 def resolve_all(events):
     """events: list of dicts with keys raw_country, lat, lon, online.
 
@@ -187,6 +191,8 @@ def resolve_all(events):
     unknown = set()
     known = []
     for e in events:
+        if _norm(e["raw_country"] or "") in ONLINE_COUNTRIES:
+            e["online"] = True
         e["iso"] = "ONLINE" if e["online"] else lookup(e["raw_country"])
         if e["iso"] and e["iso"] != "ONLINE" and e["lat"] is not None:
             known.append(((e["lat"], e["lon"]), e["iso"]))

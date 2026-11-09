@@ -208,7 +208,7 @@ ids) are not recognised.
 **Countries** (`countries.py`): sources write countries inconsistently (ISO2, ISO3, IOC codes, English
 or local names: "ES", "España", "POL", "DEN", "Россия"…). Unknown values are guessed from the nearest
 event with a known country (≤300 km) and printed by the generator – add them to the alias table.
-"Vassal/Tabletop Simulator" and "Online" mean an online event. BCP events without a city get one from
+"Vassal/Tabletop Simulator", "Online" and the country "International" (`ONLINE_COUNTRIES`) mean an online event. BCP events without a city get one from
 `countries.py`: UK – `uk_town` (town in the formatted address, else the postcode area table; KT15 =
 Addlestone although area KT = Kingston); elsewhere `region_town` first (`CITY_REGIONS`: a region that
 is one city, "Hlavní město Praha" → "Praha" – the user wants just "Praha"; it beats Prague districts in

@@ -310,7 +310,7 @@ python3 publish.py SLUG [--all]       # ruční upload; --all = všechny soubory
 
 **Přidání dashboardu**: přidat položku do `dashboards.json`, jednou ručně stáhnout historii
 (`crawl.py --game … --start …`; velké hry trvají hodiny), pushnout na GitHub – další denní běh ho převezme.
-Kill Team potřebuje na serveru ještě `pypdf` (verzi pro Python 3.6, tj. 3.x).
+Na serveru je `openpyxl` 3.1.3 a `pypdf` 3.17.4 (poslední verze pro Python 3.6; `pip install --user`).
 
 **Server** (Python 3.6): repozitář je naklonovaný
 v `~/tourney-stats` s read-only deploy klíčem GitHubu; v `~/tourney-stats-local/` je klíč, `git-ssh.sh`
