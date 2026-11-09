@@ -312,12 +312,13 @@
   function sourcesTile(idx) {
     if (D.sources.length < 2) return "";
     const counts = sourceCounts(idx), total = idx.length || 1;
-    // sources whose share rounds to 0 % are left out of the legend (the donut still has their slice)
-    const shown = D.sources.map((s, i) => [s, i]).filter(([, i]) => Math.round((100 * counts[i]) / total) > 0);
+    // sources without events in the view are left out; a share that rounds to 0 % shows as "< 1 %"
+    const shown = D.sources.map((s, i) => [s, i]).filter(([, i]) => counts[i] > 0);
+    const pct = (n) => (Math.round((100 * n) / total) ? nf.format(Math.round((100 * n) / total)) : "&lt;\u00a01");
     const legend = shown
       .sort((a, b) => counts[b[1]] - counts[a[1]])
       .map(([s, i]) => `<span title="${esc(s)}: ${nf.format(counts[i])}"><i class="sw" style="background:${srcColor(i)}"></i>`
-        + `${esc((D.sourcesShort || D.sources)[i])} ${nf.format(Math.round((100 * counts[i]) / total))} %</span>`).join("");
+        + `${esc((D.sourcesShort || D.sources)[i])} ${pct(counts[i])} %</span>`).join("");
     return `<div class="tile tile-sources" style="--tc:${C.accent}"><div class="row"><span class="name">${esc(t("tileSources"))}</span>`
       + `<span class="val">${nf.format(shown.length)}</span></div>`
       + `<div class="src-body"><div class="src-donut" id="src-donut"></div><div class="src-legend">${legend}</div></div></div>`;
