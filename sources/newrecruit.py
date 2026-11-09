@@ -17,7 +17,6 @@ Walkovers (byes, forfeits) and mirror matches (same faction on both sides) are l
 A game here groups all editions of the same name ("Age of Sigmar 3.0" + "Age of Sigmar 4.0"),
 so it matches the game of the other sources.
 """
-import datetime as dt
 import html
 import json
 import re
@@ -102,9 +101,8 @@ class NewRecruit:
         version = lambda e: f"{e.get('status')}:{e.get('confirmed_participants')}" + (":text" if with_text else "")  # noqa: E731
         stored = dict(db.execute("SELECT event_id, version FROM event_details WHERE source = ?", (self.key,)))
         todo = [e for e in events if refresh or stored.get(e["_id"]) != version(e)]
-        eta = dt.timedelta(seconds=round(len(todo) * 3 * client.delay))
-        print(f"{tag} downloading results: {len(todo)} events (already up to date: {len(events) - len(todo)}), estimated {eta}")
-        for i, e in enumerate(todo, 1):
+        for e in common.progress(db, client, tag, "results", todo, f"already up to date: {len(events) - len(todo)}",
+                                 lambda e: f"{(e.get('start') or '')[:10]}  {(e.get('name') or '')[:60]}", calls=3):
             d = self._rpc(client, "tourny_get", e["_id"]) or {}
             keys = [l["list_key"] for p in d.get("participant_list") or [] for l in p.get("lists") or [] if l.get("list_key")]
             lists = []
@@ -124,10 +122,6 @@ class NewRecruit:
             db.execute("INSERT OR REPLACE INTO event_details VALUES (?,?,?,?,?)",
                        (self.key, e["_id"], version(e),
                         json.dumps({"tourny": d, "lists": lists, "reports": reports}), common.now_iso()))
-            if i % 10 == 0 or i == len(todo):
-                db.commit()
-                print(f"{tag}   {i}/{len(todo)}  {(e.get('start') or '')[:10]}  {(e.get('name') or '')[:60]}")
-        db.commit()
 
     def load(self, db, game, start, end):
         books = game.get("books") or {}

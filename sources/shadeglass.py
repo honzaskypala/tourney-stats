@@ -17,7 +17,6 @@ Without a working token the source is skipped with a warning; other sources stil
                                               are the two Nemesis decks they chose, `deckUrl` a link to the
                                               deck (mostly UnderworldsDB)
 """
-import datetime as dt
 import json
 import os
 import urllib.error
@@ -93,17 +92,12 @@ class Shadeglass:
         # (some old events have no ModifiedDate – they must still be downloaded once)
         todo = [e for e in selected if e.get("Status") == FINISHED
                 and (refresh or e["EntityGuid"] not in stored or stored[e["EntityGuid"]] != e.get("ModifiedDate"))]
-        eta = dt.timedelta(seconds=round(len(todo) * client.delay))
-        print(f"{tag} downloading results: {len(todo)} events "
-              f"(already up to date or not finished: {len(selected) - len(todo)}), estimated {eta}")
-        for i, e in enumerate(todo, 1):
+        for e in common.progress(db, client, tag, "results", todo,
+                                 f"already up to date or not finished: {len(selected) - len(todo)}",
+                                 lambda e: f"{e['StartDate'][:10]}  {(e.get('Name') or '')[:60]}"):
             d = self._api(client, "ApiTournament/GetDetails", {"EntityGuid": e["EntityGuid"]}, token)
             db.execute("INSERT OR REPLACE INTO event_details VALUES (?,?,?,?,?)",
                        (self.key, e["EntityGuid"], e.get("ModifiedDate"), json.dumps(d or {}), common.now_iso()))
-            if i % 10 == 0 or i == len(todo):
-                db.commit()
-                print(f"{tag}   {i}/{len(todo)}  {e['StartDate'][:10]}  {(e.get('Name') or '')[:60]}")
-        db.commit()
 
     def load(self, db, game, start, end):
         names = {f.get("Code"): (f.get("Name") or "").strip() for f in game.get("factions") or []}

@@ -120,6 +120,20 @@ class Client:
         raise RuntimeError(f"Server is not responding: {url}")
 
 
+def progress(db, client, tag, what, todo, note, label, calls=1):
+    """Yield the events in `todo` one by one for the caller to download, with the usual output:
+    "<tag> downloading <what>: N events (<note>), estimated <time>" first (`calls` API calls per event),
+    then every 10 events (and after the last) a commit and "<tag>   i/N  <label(event)>"."""
+    eta = dt.timedelta(seconds=round(len(todo) * calls * client.delay))
+    print(f"{tag} downloading {what}: {len(todo)} events ({note}), estimated {eta}")
+    for i, item in enumerate(todo, 1):
+        yield item
+        if i % 10 == 0 or i == len(todo):
+            db.commit()
+            print(f"{tag}   {i}/{len(todo)}  {label(item)}")
+    db.commit()
+
+
 # ---------------------------------------------------------------- database
 
 SCHEMA = """

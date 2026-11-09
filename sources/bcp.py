@@ -89,17 +89,12 @@ class BCP:
                 if e["dates"]["start"][:10] <= today
                 and not (e.get("flags") or {}).get("testEvent")
                 and (refresh or stored.get(e["id"]) != e.get("updated_at"))]
-        eta = dt.timedelta(seconds=round(len(todo) * client.delay))
-        print(f"{tag} downloading results: {len(todo)} events "
-              f"(already up to date or in the future: {len(events) - len(todo)}), estimated {eta}")
-        for i, e in enumerate(todo, 1):
+        label = lambda e: f"{e['dates']['start'][:10]}  {e['name'][:60]}"  # noqa: E731
+        for e in common.progress(db, client, tag, "results", todo,
+                                 f"already up to date or in the future: {len(events) - len(todo)}", label):
             d = self._get(client, f"/v1/events/{e['id']}/players", placings="true")
             db.execute("INSERT OR REPLACE INTO event_details VALUES (?,?,?,?,?)",
                        (self.key, e["id"], e.get("updated_at"), json.dumps(d or {}), common.now_iso()))
-            if i % 10 == 0 or i == len(todo):
-                db.commit()
-                print(f"{tag}   {i}/{len(todo)}  {e['dates']['start'][:10]}  {e['name'][:60]}")
-        db.commit()
 
         # round pairings – for every past event whose pairings are missing or out of date
         stored = dict(db.execute("SELECT event_id, version FROM event_extra WHERE source = ? AND kind = 'pairings'", (self.key,)))
@@ -107,17 +102,11 @@ class BCP:
                 if e["dates"]["start"][:10] <= today
                 and not (e.get("flags") or {}).get("testEvent")
                 and (refresh or stored.get(e["id"]) != e.get("updated_at"))]
-        eta = dt.timedelta(seconds=round(len(todo) * client.delay))
-        print(f"{tag} downloading pairings: {len(todo)} events (already up to date or in the future: "
-              f"{len(events) - len(todo)}), estimated {eta}")
-        for i, e in enumerate(todo, 1):
+        for e in common.progress(db, client, tag, "pairings", todo,
+                                 f"already up to date or in the future: {len(events) - len(todo)}", label):
             pairs = self._pairings(client, e["id"])
             db.execute("INSERT OR REPLACE INTO event_extra VALUES (?,?,?,?,?,?)",
                        (self.key, e["id"], "pairings", e.get("updated_at"), json.dumps(pairs), common.now_iso()))
-            if i % 10 == 0 or i == len(todo):
-                db.commit()
-                print(f"{tag}   {i}/{len(todo)}  {e['dates']['start'][:10]}  {e['name'][:60]}")
-        db.commit()
 
         if wu_nemesis.applies(game.get("name")):
             try:

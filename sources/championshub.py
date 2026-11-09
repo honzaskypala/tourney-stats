@@ -114,19 +114,14 @@ class ChampionsHub:
         stored = dict(db.execute("SELECT event_id, version FROM event_details WHERE source = ?", (self.key,)))
         todo = [e for e in events if e.get("type") != "LEAGUE"
                 and (refresh or stored.get(e["id"]) != f"{e.get('status')}:{e.get('submissionsCount')}")]
-        eta = dt.timedelta(seconds=round(len(todo) * 2 * client.delay))
-        print(f"{tag} downloading results: {len(todo)} events "
-              f"(already up to date or leagues: {len(events) - len(todo)}), estimated {eta}")
-        for i, e in enumerate(todo, 1):
+        for e in common.progress(db, client, tag, "results", todo,
+                                 f"already up to date or leagues: {len(events) - len(todo)}",
+                                 lambda e: f"{_local_date(e.get('startsAt'), e.get('country'))}  {e['name'][:60]}", calls=2):
             detail = self._api(client, f"event-management/{e['id']}", gid)
             subs = self._api(client, f"submission/{e['id']}", gid)
             db.execute("INSERT OR REPLACE INTO event_details VALUES (?,?,?,?,?)",
                        (self.key, e["id"], f"{e.get('status')}:{e.get('submissionsCount')}",
                         json.dumps({"event": detail, "submission": subs}), common.now_iso()))
-            if i % 10 == 0 or i == len(todo):
-                db.commit()
-                print(f"{tag}   {i}/{len(todo)}  {_local_date(e.get('startsAt'), e.get('country'))}  {e['name'][:60]}")
-        db.commit()
 
     def load(self, db, game, start, end):
         rows = db.execute(
