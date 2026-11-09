@@ -293,6 +293,8 @@
     return `<div${attrs} style="--tc:${color}"><div class="row"><span class="name">${extra.shortName ? `<span class="long">${esc(name)}</span><span class="short">${esc(extra.shortName)}</span>` : esc(name)}${toggle ? `<span class="flip">⇄</span>` : ""}</span><span class="val">${extra.label ? `<span class="val-label">${esc(extra.label)}</span>` : ""}${val}</span></div>
       <div class="sub"><span>${sub}</span>${extra.subRight ? `<span>${extra.subRight}</span>` : ""}</div>${segs}</div>`;
   }
+  // every tile has its own colour (blue, green, orange, purple | red, grey, cyan, gold): with 8 tiles in 4 + 4,
+  // 3 + 3 or 2 per row no colour repeats, so the grid shows no vertical stripes
   function renderTiles(idx) {
     const s = summarize(idx), w = summarize(regionEvents(null, null));
     const regional = state.cont || state.country;
@@ -339,7 +341,7 @@
       .sort((a, b) => counts[b[1]] - counts[a[1]])
       .map(([s, i]) => `<span title="${esc(s)}: ${nf.format(counts[i])}"><i class="sw" style="background:${srcColor(i)}"></i>`
         + `${esc((D.sourcesShort || D.sources)[i])} ${pct(counts[i])} %</span>`).join("");
-    return `<div class="tile tile-sources" style="--tc:${C.accent}"><div class="row"><span class="name">${esc(t("tileSources"))}</span>`
+    return `<div class="tile tile-sources" style="--tc:${C.other}"><div class="row"><span class="name">${esc(t("tileSources"))}</span>`
       + `<span class="val">${nf.format(shown.length)}</span></div>`
       + `<div class="src-body"><div class="src-donut" id="src-donut"></div><div class="src-legend">${legend}</div></div></div>`;
   }
@@ -1010,10 +1012,10 @@
     const pd = p ? p.key.split(",").map(Number) : [];
     return [
       // the deck names may be cut short, the share stays visible (subRight)
-      tile(C.cat[2], t("tileTopDeck"), d ? `<span title="${esc(deckName(d.key))}">${esc(NEM.abbr[d.key])}</span>` : "–",
+      tile(C.accent, t("tileTopDeck"), d ? `<span title="${esc(deckName(d.key))}">${esc(NEM.abbr[d.key])}</span>` : "–",
         d ? `<span title="${esc(deckName(d.key))}">${esc(deckName(d.key))}</span>` : t("noData"), dShare, null,
         { shortName: t("tileTopDeckShort"), ...(d ? { subRight: `${nf1.format(dShare)} %` } : {}) }),
-      tile(C.cat[3], t("tileTopPair"), p ? `<span title="${esc(pd.map(deckName).join(" + "))}">${esc(pd.map((x) => NEM.abbr[x]).join("+"))}</span>` : "–",
+      tile(C.gold, t("tileTopPair"), p ? `<span title="${esc(pd.map(deckName).join(" + "))}">${esc(pd.map((x) => NEM.abbr[x]).join("+"))}</span>` : "–",
         p ? `<span title="${esc(pd.map(deckName).join(" + "))}">${esc(pd.map(deckName).join(" + "))}</span>` : t("noData"), pShare, null,
         { shortName: t("tileTopPairShort"), ...(p ? { subRight: `${nf1.format(pShare)} %` } : {}) }),
     ];

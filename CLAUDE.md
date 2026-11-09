@@ -271,6 +271,9 @@ the only source of 1st-edition history. New Recruit has very few tournaments (Ao
   among factions with at least the minimum number of players), the alternative the most played one.
 - Header shows source abbreviations (`short`, e.g. "BCP+CH+SG+NR"); full names on hover and in the
   footer, the event list and Excel.
+- Tile colours are all different (Events blue, Players green, Avg orange, Countries purple, factions red, Sources
+  grey = `--other` – its donut is colourful, Top deck cyan = `--accent`, Combination gold): the user did not want
+  visible patterns (the same colour twice in one column of the 4 + 4 grid looked odd).
 - The Sources tile (mini donut, share of events per source in the current view) exists when the
   complete data has ≥2 sources; sources without events in the view are left out of its legend and count, a share that rounds to 0 % shows as "< 1 %". Tiles: 6 per row on wide screens,
   3 + 3 below 1440 px, 2 per row on phones. On phones (≤640 px) the Events tile drops its "Total:" label,
