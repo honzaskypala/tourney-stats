@@ -477,6 +477,17 @@ def write_index(out):
         fh.write(page)
 
 
+def generated_at():
+    """Local time with its time zone: "2026-11-09 10:07 CET (UTC+1)", or "… UTC"."""
+    now = dt.datetime.now().astimezone()
+    zone = now.tzname() or ""
+    minutes = int(now.utcoffset().total_seconds() // 60)
+    offset = "UTC" + ("+" if minutes >= 0 else "−") + str(abs(minutes) // 60) + (f":{abs(minutes) % 60:02d}" if minutes % 60 else "")
+    if zone in ("", "UTC") or zone.startswith(("+", "-")):
+        return now.strftime("%Y-%m-%d %H:%M ") + ("UTC" if minutes == 0 else offset)
+    return now.strftime("%Y-%m-%d %H:%M ") + f"{zone} ({offset})"
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--game", required=True, help="game name, approximate is fine")
@@ -548,7 +559,7 @@ def main():
     label = FACTION_LABEL.get(common.norm(name)) or (found.get("bcp") or {}).get("factionLabel") or faction_label
     by_src = collections.Counter(data["sources"][i] for i in data["events"]["src"])
     meta = {"game": name, "factionLabel": label or "Faction", "start": start, "end": end,
-            "generated": dt.datetime.now().strftime("%Y-%m-%d %H:%M"), "skipped": dict(skipped),
+            "generated": generated_at(), "skipped": dict(skipped),
             "unknownCountries": sorted(unknown), "sourceCounts": dict(by_src),
             "factionExcluded": dict(faction_out), "minFactionField": MIN_FACTION_FIELD,
             # the global "<format> only" switch and the kind of the faction legality switch
