@@ -248,7 +248,7 @@ def load(db, found, start, end, game_formats, catalog=None, kill_team=False, cla
             if r.get("dropped"):
                 faction_out["dropped"] += 1
             else:
-                results.append(r | {"e": idx})
+                results.append(dict(r, e=idx))
     return events, results, faction_label, skipped, dropped, faction_out, deck_stats
 
 

@@ -54,7 +54,7 @@ def games(db, source, client=None, refresh=False):
             db.execute("INSERT OR REPLACE INTO games VALUES (?,?,?,?,?)",
                        (source.key, str(g["id"]), (g.get("name") or "").strip(), json.dumps(g), t))
         db.commit()
-    return [json.loads(r[0]) | {"name": r[1]} for r in
+    return [dict(json.loads(r[0]), name=r[1]) for r in
             db.execute("SELECT raw, name FROM games WHERE source = ?", (source.key,))]
 
 

@@ -272,7 +272,7 @@ class Catalog:
             ed, cards, how = found
             res = self.classify(cards, ed)
             if res:
-                return res | {"how": how, "cards": res["cards"] if len(res["cards"]) >= COMPLETE_CARDS else None}
+                return dict(res, how=how, cards=res["cards"] if len(res["cards"]) >= COMPLETE_CARDS else None)
         chosen = [d for d in (self.deck(x, edition) for x in decklist.get("decks") or []) if d]
         if chosen:
             return self._from_decks(sorted(set(chosen)), "form")
