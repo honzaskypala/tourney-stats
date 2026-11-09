@@ -58,6 +58,10 @@ The dashboard follows the light/dark appearance setting of the operating system
 (or browser) and switches automatically, even while it is open. The colours of
 both modes are defined as CSS variables at the top of `template/style.css`.
 
+The header (game name, tabs, filters) has a faint tint of the game's colour, so games are told apart at a glance:
+Warhammer Underworlds crimson, Age of Sigmar scarlet, Kill Team orange, Warhammer 40,000 slate blue,
+Magic: The Gathering brown-orange (only these exact game names; other games keep the neutral background).
+
 ### Dashboard controls
 
 - **Region**: click a continent or country (in a table or a chart) to drill down; the breadcrumb at the top goes back.

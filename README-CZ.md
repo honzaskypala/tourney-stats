@@ -57,6 +57,10 @@ Dashboard se řídí nastavením vzhledu (světlý/tmavý) v operačním systém
 prohlížeči a přepíná se automaticky, i když je zrovna otevřený. Barvy obou
 režimů jsou definované jako proměnné CSS na začátku `template/style.css`.
 
+Hlavička (název hry, záložky, filtry) má slabý nádech barvy hry, aby se hry daly na první pohled odlišit: Warhammer Underworlds
+karmínová, Age of Sigmar šarlatová, Kill Team oranžová, Warhammer 40,000 šedomodrá, Magic: The Gathering
+hnědooranžová (jen tyto přesné názvy her; ostatní hry mají neutrální pozadí).
+
 ### Ovládání dashboardu
 
 - **Region**: kliknutím na kontinent nebo zemi (v tabulce nebo v grafu) se přiblížíte; zpět vede drobečková navigace nahoře.

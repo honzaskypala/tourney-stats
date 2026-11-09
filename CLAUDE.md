@@ -237,6 +237,10 @@ the only source of 1st-edition history. New Recruit has very few tournaments (Ao
 ## Dashboard behaviour (agreed with the user)
 
 - Language follows the browser (cs, otherwise English) and light/dark follows the OS – no switchers.
+- The sticky header (`.top`: game name, tabs, global filters; `--page`) has a faint tint of the game's colour so games
+  are told apart at a glance (agreed with the user: only a slight tint, only the header – the statistics below stay neutral): `app.js` `GAME_TINT` (exact names only,
+  not spin-offs) → `html[data-game]` in `style.css` – Underworlds crimson, AoS scarlet, Kill Team orange, 40k slate
+  blue, Magic brown-orange of the card back; 10 % (light) / 11 % (dark) over `--bg`.
 - Period filter ("Časové období" / "Period", hash `p`): "All", the current edition – Warhammer Underworlds
   "2. edice" / "2nd Edition" (2024-11-16 = Embergard), Kill Team "KT24" (2024-10-05 = Hivestorm) – (`e2`: that day →
   the newest event; only when the data has events before and since that day – `generate.EDITIONS` / `edition_start`

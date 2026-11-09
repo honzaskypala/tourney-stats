@@ -1061,8 +1061,14 @@
     Object.values(charts).forEach((c) => c.resize());
   }
 
+  // game -> background tint (style.css html[data-game]); exact names only, not spin-offs (Warcry, Spearhead…)
+  const GAME_TINT = { "warhammer underworlds": "underworlds", "age of sigmar": "aos", "warhammer age of sigmar": "aos",
+    "kill team": "killteam", "warhammer 40000 kill team": "killteam", "warhammer 40000": "40k", "magic the gathering": "mtg" };
+
   function init() {
     window.I18N.apply();
+    const tint = GAME_TINT[M.game.toLowerCase().replace(/[^a-z0-9 ]/g, "").replace(/\s+/g, " ").trim()];
+    if (tint) document.documentElement.dataset.game = tint;
     document.title = t("pageTitle", { game: M.game });
     $("title").textContent = M.game;
     $("subtitle").textContent = `${M.start} – ${M.end} · ${(D.sourcesShort || D.sources).join("+")}`;

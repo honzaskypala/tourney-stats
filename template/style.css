@@ -54,6 +54,16 @@
     color-scheme: light;
   }
 }
+/* A faint tint of the game's colour (html[data-game], set by app.js) in the header only (game name, tabs,
+   global filters), so games are told apart at a glance; the statistics below stay neutral. Without a known
+   game the header is plain --bg. */
+:root { --tint-amount: 11%; --page: color-mix(in srgb, var(--tint, var(--bg)) var(--tint-amount), var(--bg)); }
+@media (prefers-color-scheme: light) { :root { --tint-amount: 10%; } }
+html[data-game="underworlds"] { --tint: #a3123f; }   /* crimson of the Underworlds logo, towards raspberry */
+html[data-game="aos"] { --tint: #e0261a; }           /* brighter scarlet of Age of Sigmar */
+html[data-game="killteam"] { --tint: #f07a10; }      /* Kill Team orange */
+html[data-game="40k"] { --tint: #3f6a8c; }           /* Warhammer 40,000 slate blue */
+html[data-game="mtg"] { --tint: #8c5a2a; }           /* brown-orange of the Magic card back */
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--ink);
   font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -61,7 +71,7 @@ html, body { margin: 0; background: var(--bg); color: var(--ink);
 
 /* ---------- header ---------- */
 .top { padding: 18px 28px 0; border-bottom: 1px solid var(--panel-edge); position: sticky; top: 0;
-  background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(10px); z-index: 10; }
+  background: color-mix(in srgb, var(--page) 92%, transparent); backdrop-filter: blur(10px); z-index: 10; }
 .title-row { display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap; }
 h1 { margin: 0; font-weight: 300; font-size: 40px; letter-spacing: .5px; }
 .subtitle { color: var(--ink-2); font-size: 15px; }
