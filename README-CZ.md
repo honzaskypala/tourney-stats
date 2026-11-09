@@ -316,6 +316,11 @@ Kill Team potřebuje na serveru ještě `pypdf` (verzi pro Python 3.6, tj. 3.x).
 v `~/tourney-stats` s read-only deploy klíčem GitHubu; v `~/tourney-stats-local/` je klíč, `git-ssh.sh`
 a aktuální certifikáty CA (`cacert.pem` – systémové jsou zastaralé). Cron spouští `cron/run-daily.sh`,
 který udělá `git pull` (push na GitHub se tedy nasadí při dalším běhu) a pak `daily.py`.
+Crontab má jen root (webové rozhraní), každý den v 5:00:
+
+```
+su user -c "HOME=/home/user /home/user/tourney-stats/cron/run-daily.sh > /home/user/tourney-stats/logs/cron-last.out 2>&1"
+```
 
 ## Soubory
 

@@ -324,6 +324,11 @@ Kill Team also needs `pypdf` on the server (a version for Python 3.6, i.e. 3.x).
 `~/tourney-stats` with a read-only GitHub deploy key; `~/tourney-stats-local/` holds the key, `git-ssh.sh`
 and current CA certificates (`cacert.pem` – the system ones are outdated). Cron runs `cron/run-daily.sh`,
 which does `git pull` (so a push to GitHub is deployed by the next run) and then `daily.py`.
+Only root has a crontab (web UI), every day at 5:00:
+
+```
+su user -c "HOME=/home/user /home/user/tourney-stats/cron/run-daily.sh > /home/user/tourney-stats/logs/cron-last.out 2>&1"
+```
 
 ## Files
 
