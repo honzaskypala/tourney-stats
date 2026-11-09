@@ -88,7 +88,7 @@ režimů jsou definované jako proměnné CSS na začátku `template/style.css`.
   a 10 s největším zhoršením win rate ve zvoleném období proti stejně dlouhému období těsně před ním
   (rok proti předchozímu roku, posledních N měsíců proti N měsícům před nimi), jen frakce s alespoň 3 výskyty
   v každém z obou období; u „Vše“
-  a nejstaršího roku není s čím srovnávat.
+  a nejstaršího roku není s čím srovnávat, panel se tam nezobrazuje.
 - **Povolené na turnajích / Legacy** (jen Warhammer Underworlds, záložka Warbandy): zobrazí všechny warbandy,
   jen povolené na turnajích nebo jen Legacy (viz níže).
 - **Classified / Declassified** (jen Kill Team, záložka Týmy): zobrazí všechny týmy, jen Classified nebo jen

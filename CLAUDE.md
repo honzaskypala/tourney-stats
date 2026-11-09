@@ -289,7 +289,8 @@ the only source of 1st-edition history. New Recruit has very few tournaments (Ao
 - Factions tab, after the Podium panel: "Vzestupy a pády" / "Winners & losers" (phone title Trendy / Trends) –
   two tables (top 10 improvement, top 10 decline) of the win-rate change in percentage points against the
   same-length period just before (`prevRange`: year → previous year, last N months → the N months before;
-  "All" and the oldest year → a note, empty tables). Agreed with the user: a faction needs at least 3 entries
+  "All" and the oldest year → the panel is hidden – the user's explicit exception to "filters must not
+  make panels disappear"). Agreed with the user: a faction needs at least 3 entries
   (`TREND_MIN`) in each of the two periods; region, format/GT switches and the legality switch apply as in the faction
   table. The change column comes right after the name and names wrap on phones (`.g-trend`).
 - Warhammer Underworlds only: an All / Tournament legal / Legacy switch on the Factions tab (hash `l`),
