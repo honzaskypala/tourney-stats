@@ -1,0 +1,9 @@
+.venv/
+data/
+dashboards/
+__pycache__/
+logs/
+secrets/
+.playwright-mcp/
+.DS_Store
+.claude/scheduled_tasks.lock

@@ -1,0 +1,602 @@
+#!/usr/bin/env python3
+"""Generate an offline HTML dashboard (and Excel workbooks) from the crawled data.
+
+Example:
+    python3 generate.py --game underworlds --start 2025-01-01 --end 2026-10-31
+
+The output is a folder (default dashboards/<game>_<from>_<to>/) – just open index.html.
+The dashboard is bilingual (Czech/English): the language comes from the browser
+settings, English is the default. Excel is created in both languages.
+"""
+import argparse
+import collections
+import datetime as dt
+import difflib
+import json
+import os
+import re
+import shutil
+import sys
+
+import common
+import countries
+import formats
+import kt_classified
+import sources
+import wu_nemesis
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+TEMPLATE = os.path.join(HERE, "template")
+LANGS = ("cs", "en")
+
+# Reasons for excluding events (codes; the dashboard and Excel translate the texts)
+SKIP_TEXT = {
+    "test": ("testovací turnaj", "test event"),
+    "testName": ("slovo „test“ v názvu", "the word \"test\" in the name"),
+    "future": ("budoucí turnaj", "future event"),
+    "fewPlayers": ("méně než 2 hráči (neuskutečněný turnaj)", "fewer than 2 players (did not take place)"),
+    "fewRounds": ("méně než 2 odehraná kola (testovací turnaj)", "fewer than 2 rounds played (test event)"),
+    "notFetched": ("výsledky zatím nestažené (spusťte crawler)", "results not downloaded yet (run the crawler)"),
+    "league": ("liga (dlouhodobá soutěž, ne jednorázový turnaj)", "league (long-running competition, not a single tournament)"),
+    "duplicate": ("duplicita – stejný turnaj v jiném zdroji", "duplicate – the same event in another source"),
+    "genericName": ("obecný název bez obsahu (např. „New Tournament“)", "a generic placeholder name (e.g. \"New Tournament\")"),
+}
+
+# Events named e.g. "test", "Warhammer Underworlds Test" are not real tournaments
+TEST_NAME = re.compile(r"\btest\b", re.IGNORECASE)
+# Events whose whole name is a placeholder ("New Tournament", "Nowy turniej", "Event 2") – organisers'
+# trial events; "Warhammer Underworlds Tournament" is a real name and does not match.
+GENERIC_NAME = re.compile(r"^(?:(?:new|nuevo|nueva|nouveau|nowy|neues|novy|nuovo)\s+)?"
+                          r"(?:tournament|torneo|tournoi|turniej|turnier|turnaj|event|evento|untitled|tourny)(?:\s+\d+)?$")
+# An event whose format the name and description do not tell is a Nemesis event when most players
+# entered a decklist and practically all of them are Nemesis decks (Warhammer Underworlds only).
+DECKS_PLAYERS_SHARE = 0.75      # share of players with a recognised decklist
+DECKS_NEMESIS_SHARE = 0.9       # share of those lists that are Nemesis decks
+DECKS_MIN = 3
+
+# Faction statistics only use events with at least this many players: in tiny events one result
+# moves the percentile and win rate too much (the winner of 3 players = the winner of 100).
+MIN_FACTION_FIELD = 6
+# What a game calls its factions when the sources say only "Faction" (normalised game name → label;
+# the dashboard translates the label: Team → Tým / Týmy, Teams)
+FACTION_LABEL = {"kill team": "Team"}
+# Czech names of the labels for the Czech Excel workbook
+FACTION_LABEL_CS = {"Warband": "Warbanda", "Faction": "Frakce", "Army": "Armáda", "Team": "Tým", "Alliance": "Aliance"}
+
+# Excel workbook texts: key -> (Czech, English)
+XL = {
+    "info": ("Info", "Info"), "game": ("Hra", "Game"), "from": ("Období od", "Period from"),
+    "to": ("Období do", "Period to"), "generated": ("Vygenerováno", "Generated"), "source": ("Zdroj", "Source"),
+    "sourceVal": ("{sources} (neoficiální API)", "{sources} (unofficial API)"),
+    "note": ("Poznámka", "Note"),
+    "noteVal": ("Účast = počet hráčů zapsaných na turnaji. Percentil 100 = vítěz, 0 = poslední.",
+                "Attendance = players registered at an event. Percentile 100 = winner, 0 = last place."),
+    "events": ("Turnaje", "Events"), "months": ("Měsíce", "Months"), "countries": ("Země", "Countries"),
+    "results": ("Výsledky", "Results"),
+    "date": ("Datum", "Date"), "month": ("Měsíc", "Month"), "event": ("Turnaj", "Event"), "city": ("Město", "City"),
+    "country": ("Země", "Country"), "continent": ("Kontinent", "Continent"), "players": ("Hráčů", "Players"),
+    "hasResults": ("Výsledky", "Results"), "link": ("Odkaz", "Link"), "yes": ("ano", "yes"), "no": ("ne", "no"),
+    "eventCount": ("Turnajů", "Events"), "attendance": ("Účastí hráčů", "Attendance"),
+    "avgPlayers": ("Ø hráčů na turnaj", "Avg players per event"),
+    "wins": ("Výher", "Wins"), "draws": ("Remíz", "Draws"), "losses": ("Proher", "Losses"),
+    "winRate": ("Win rate %", "Win rate %"), "avgPct": ("Ø percentil", "Avg percentile"),
+    "firsts": ("1. místa", "1st places"), "top3": ("Pódium", "Podium"), "placing": ("Umístění", "Placing"),
+    "placedPlayers": ("Hráčů s umístěním", "Players with placing"),
+    "format": ("Formát", "Format"), "formats": ("Formáty", "Formats"), "unknownFormat": ("Neznámý", "Unknown"),
+    "sharePct": ("Podíl %", "Share %"),
+}
+
+
+LEAGUE_WORD = re.compile(r"\b(?:leagues?|liga|ligy|ligi|ligii|lize|ligue|lega|liiga|ligaen|ligan|ліга|лига)\b", re.IGNORECASE)
+
+
+def rounds_played(e):
+    """Rounds with results: the most games one player played (a bye is not a game), or more when the
+    source's event status says so (BCP `rounds_hint` – team events and old events have no per-player
+    games). None = nothing is known (details not downloaded) or the event has placings – the organiser
+    may have entered only the final standings, so it is kept."""
+    if not e["fetched"] or any(r["placing"] for r in e["results"]):
+        return None
+    return rounds_known(e)
+
+
+def rounds_known(e):
+    """Rounds played as far as the data tells: the most games one player played (a bye is not a game)
+    or the BCP event status (`rounds_hint`); 0 = unknown (e.g. only the final standings were entered)."""
+    games = max((r["w"] + r["t"] + r["l"] + (r.get("mirrors") or 0) for r in e["results"]), default=0)
+    return max(games, e.get("rounds_hint") or 0)
+
+
+GT_MIN_PLAYERS, GT_MIN_ROUNDS = 16, 4
+
+
+def is_gt(e):
+    """Grand Tournament = at least 16 players and at least 4 rounds played (unknown rounds = not a GT)."""
+    return (e["players"] or len(e["results"])) >= GT_MIN_PLAYERS and rounds_known(e) >= GT_MIN_ROUNDS
+
+
+def is_league(e):
+    """Leagues are not single tournaments. Sources rarely flag them (BCP never does in practice),
+    so a long event counts as a league, and so does an event of 3+ days with "league" in its name;
+    a one-day "4th round of the Czech league" stays a tournament."""
+    days = (common.parse_date(e["end"]) - common.parse_date(e["date"])).days if e["end"] >= e["date"] else 0
+    return e["league"] or days >= 7 or (days >= 3 and bool(LEAGUE_WORD.search(e["name"])))
+
+
+def _results_count(e):
+    return sum(1 for r in e["results"] if r["placing"])
+
+
+def dedupe(events):
+    """The same tournament may be published in more than one source. Events of different sources
+    on the same or neighbouring day, in the same country, with a similar name are one event; the
+    copy with more results is kept (on a tie the source listed first in sources.SOURCES)."""
+    order = {s.key: i for i, s in enumerate(sources.SOURCES)}
+    stop = {"warhammer", "underworlds", "tournament", "torneo", "turniej", "turnaj", "tournoi", "turnier",
+            "clash", "event", "the", "of", "de", "del", "la", "el", "and", "y"}
+
+    def words(e):
+        return {w for w in common.norm(e["name"]).split() if w not in stop and len(w) > 1}
+
+    def similar(a, b):
+        wa, wb = words(a), words(b)
+        jacc = len(wa & wb) / len(wa | wb) if wa and wb else 0
+        ratio = difflib.SequenceMatcher(None, common.norm(a["name"]), common.norm(b["name"])).ratio()
+        if jacc >= 0.5 or ratio >= 0.75:
+            return True
+        # differently named copies: same number of players and the same city or a similar field of factions
+        if a["players"] and a["players"] == b["players"] and a["players"] >= 4:
+            if a["city"] and common.norm(a["city"]) == common.norm(b["city"]):
+                return True
+            fa = collections.Counter(r["fkey"] for r in a["results"] if r["fkey"])
+            fb = collections.Counter(r["fkey"] for r in b["results"] if r["fkey"])
+            if fa and fb and sum((fa & fb).values()) / sum((fa | fb).values()) >= 0.6:
+                return True
+        return False
+
+    keep, dropped = [], []
+    by_day = collections.defaultdict(list)
+    for e in sorted(events, key=lambda e: (-_results_count(e), -(e["players"] or 0), order[e["source"]])):
+        day = common.parse_date(e["date"])
+        country = countries.lookup(e["raw_country"])
+        dup = next((k for d in (-1, 0, 1) for k in by_day[day + dt.timedelta(days=d)]
+                    if k["source"] != e["source"] and countries.lookup(k["raw_country"]) == country and similar(k, e)), None)
+        if dup:
+            dropped.append((e, dup))
+            continue
+        keep.append(e)
+        by_day[day].append(e)
+    return sorted(keep, key=lambda e: e["date"]), dropped
+
+
+def deck_format(e):
+    """'nemesis' when the event's decklists show a Nemesis event (see DECKS_*), otherwise None."""
+    lists = [r["nem"] for r in e["results"] if r.get("nem")]
+    nem = sum(1 for x in lists if x["nemesis"])
+    players = e["players"] or len(e["results"])
+    if nem >= DECKS_MIN and len(lists) >= DECKS_PLAYERS_SHARE * players and nem >= DECKS_NEMESIS_SHARE * len(lists):
+        return "nemesis"
+    return None
+
+
+def load(db, found, start, end, game_formats, catalog=None, kill_team=False, classified=None):
+    """Load the events of every source, drop the ones that do not count and convert them to a compact form.
+    `catalog` (wu_nemesis.Catalog, Warhammer Underworlds only) recognises the players' decklists;
+    Kill Team (`kill_team`) detects Classified tournaments with `classified` (kt_classified.Classified or None)."""
+    today = dt.date.today().isoformat()
+    raw = []
+    for src in sources.SOURCES:
+        if src.key in found:
+            raw += src.load(db, found[src.key], start, end)
+
+    skipped = collections.Counter()
+    kept = []
+    faction_label = None
+    for e in raw:
+        if e["test"]:
+            skipped["test"] += 1
+        elif TEST_NAME.search(e["name"]):
+            skipped["testName"] += 1
+        elif GENERIC_NAME.match(common.norm(e["name"])):
+            skipped["genericName"] += 1
+        elif e["date"] > today:
+            skipped["future"] += 1
+        elif is_league(e):
+            skipped["league"] += 1
+        elif e["players"] is not None and e["players"] < 2:
+            skipped["fewPlayers"] += 1
+        elif rounds_played(e) is not None and rounds_played(e) < 2:
+            skipped["fewRounds"] += 1
+        else:
+            kept.append(e)
+            faction_label = faction_label or e["faction_label"]
+    kept, dropped = dedupe(kept)
+    if dropped:
+        skipped["duplicate"] += len(dropped)
+
+    # results left out of the faction statistics (the events themselves still count)
+    faction_out = collections.Counter()
+    deck_stats = collections.Counter()
+    events, results = [], []
+    for e in kept:
+        if not e["fetched"]:
+            skipped["notFetched"] += 1
+        idx = len(events)
+        for r in e["results"]:
+            r["nem"] = catalog.parse(r.get("decklist"), e["date"], r["fname"]) if catalog and r.get("decklist") else None
+            if r.get("decklist"):
+                deck_stats[(e["source"], r["nem"]["how"] if r["nem"] else "unrecognised",
+                            bool(r["nem"] and r["nem"]["nemesis"]))] += 1
+        if kill_team:
+            fmt = kt_classified.detect_format(e["name"], e["description"], [r["fname"] for r in e["results"]], classified)
+        else:
+            fmt = formats.detect(game_formats, e["name"], e["description"], e["date"], e["format_hint"]) if game_formats else None
+        if fmt is None and game_formats and catalog:
+            fmt = deck_format(e)
+            if fmt:
+                deck_stats["formatFromDecks"] += 1
+        if fmt is None and game_formats and e.get("format_fallback"):
+            fmt = formats.detect(game_formats, "", "", e["date"], e["format_fallback"])
+        events.append({k: e[k] for k in ("source", "url", "name", "date", "city", "raw_country", "lat", "lon", "online", "players")}
+                      | {"format": fmt, "has_results": any(r["placing"] for r in e["results"]), "gt": is_gt(e),
+                         "gt_unknown": (e["players"] or len(e["results"])) >= GT_MIN_PLAYERS and not rounds_known(e)})
+        faction_out["mirrors"] += sum(r.get("mirrors") or 0 for r in e["results"])
+        if len(e["results"]) and (e["players"] or len(e["results"])) < MIN_FACTION_FIELD:
+            faction_out["smallEvent"] += len(e["results"])
+            continue
+        for r in e["results"]:
+            if r.get("dropped"):
+                faction_out["dropped"] += 1
+            else:
+                results.append(r | {"e": idx})
+    return events, results, faction_label, skipped, dropped, faction_out, deck_stats
+
+
+def vs_classified(results, events, classified):
+    """Kill Team: wins / draws / losses of every result counting only games against Classified teams
+    (`wc`, `tc`, `lc`). Without per-game opponents (ChampionsHub, BCP events without pairings) all games
+    count in a Classified tournament (every opponent was Classified) and none elsewhere."""
+    out = {"wc": [], "tc": [], "lc": []}
+    for r in results:
+        if r.get("opp") is not None:
+            games = [o for k, o in r["opp"] if k and classified(k)]
+        elif events[r["e"]]["format"] == "classified":
+            games = ["w"] * r["w"] + ["t"] * r["t"] + ["l"] * r["l"]
+        else:
+            games = []
+        out["wc"].append(games.count("w")); out["tc"].append(games.count("t")); out["lc"].append(games.count("l"))
+    return out
+
+
+def build_nemesis(events, results, catalog):
+    """Nemesis decks of players at Nemesis events (columnar; `r` = index into the results arrays).
+    Lists with only the decks known have no cards (c = 0)."""
+    rows = [(j, r["nem"]) for j, r in enumerate(results)
+            if r.get("nem") and r["nem"]["nemesis"] and events[r["e"]]["format"] == "nemesis"]
+    if not rows:
+        return None
+    deck_count = collections.Counter(d for _, n in rows for d in n["decks"])
+    decks = sorted(deck_count, key=lambda d: (catalog.edition_of[d], d))
+    didx = {d: i for i, d in enumerate(decks)}
+    # a card is (edition, name): 1st- and 2nd-edition cards of the same name may differ
+    card_keys = sorted({(n["edition"], k) for _, n in rows for k in n["cards"] or []},
+                       key=lambda ek: (catalog.cards[ek[0]][ek[1]]["name"], ek[0]))
+    cidx = {k: i for i, k in enumerate(card_keys)}
+    types = {"Objective": 0, "Ploy": 1, "Upgrade": 2}
+    cards = {"name": [], "type": [], "decks": []}
+    for ed, k in card_keys:
+        c = catalog.cards[ed][k]
+        cards["name"].append(c["name"]); cards["type"].append(types.get(c["type"], 1))
+        cards["decks"].append(sorted(didx[d] for d in c["decks"] if d in didx))
+    return {"decks": decks, "abbr": [catalog.abbr[d] for d in decks], "edition": [catalog.edition_of[d] for d in decks],
+            "cards": cards,
+            "lists": {"r": [j for j, _ in rows], "d": [[didx[d] for d in n["decks"]] for _, n in rows],
+                      "c": [[cidx[n["edition"], k] for k in n["cards"]] if n["cards"] else 0 for _, n in rows]}}
+
+
+def build(events, results, game_formats):
+    """Build the dashboard data structure (columnar format to keep it small)."""
+    unknown = countries.resolve_all(events)
+    places, no_place = countries.places(events)
+    used = sorted({e["iso"] for e in events})
+    country_info = {iso: list(countries.describe(iso)) for iso in used}  # [cs, en, continent]
+
+    # factions: key = name normalised across sources, name = most common spelling.
+    # Keys that differ only by a typo ("condemners" / "condemnors") or by a plural "s" also in short names
+    # ("kasrkin" / "kasrkins", "fellgorravager" / "fellgorravagers") are merged into the more common one.
+    counts = collections.Counter(r["fkey"] for r in results if r["fkey"])
+    alias, merged = {}, []
+    for k in sorted(counts, key=lambda k: -counts[k]):
+        target = next((t for t in alias.values() if t == alias.get(t) and (k.rstrip("s") == t.rstrip("s") or len(k) > 8
+                       and difflib.SequenceMatcher(None, k, t).ratio() >= 0.9)), None)
+        alias[k] = target or k
+        if target and target != k:
+            merged.append((k, target))
+    if merged:
+        print("  similar faction names merged: " + ", ".join(f"{k} → {t}" for k, t in merged))
+    names = collections.defaultdict(collections.Counter)
+    for r in results:
+        if r["fkey"]:
+            r["fkey"] = alias[r["fkey"]]
+            names[r["fkey"]][r["fname"]] += 1
+    fids = sorted(names, key=lambda f: names[f].most_common(1)[0][0].casefold())
+    fidx = {f: i for i, f in enumerate(fids)}
+    factions = [names[f].most_common(1)[0][0] for f in fids]
+
+    src_keys = [s.key for s in sources.SOURCES if any(e["source"] == s.key for e in events)]
+    ev = {k: [] for k in ("src", "url", "name", "date", "city", "country", "place", "players", "results")}
+
+    for i, e in enumerate(events):
+        ev["src"].append(src_keys.index(e["source"])); ev["url"].append(e["url"])
+        ev["name"].append(e["name"]); ev["date"].append(e["date"])
+        ev["city"].append(e["city"]); ev["country"].append(e["iso"]); ev["place"].append(e["place"])
+        ev["players"].append(e["players"]); ev["results"].append(1 if e["has_results"] else 0)
+    ev["gt"] = [int(e["gt"]) for e in events]   # Grand Tournament: 16+ players, 4+ rounds
+    # formats: only kept when the data contains at least two different known formats
+    fmt_keys = [f["key"] for f in game_formats["formats"] if any(e["format"] == f["key"] for e in events)] if game_formats else []
+    fmt_labels = []
+    if len(fmt_keys) >= 2:
+        labels = {f["key"]: f["label"] for f in game_formats["formats"]}
+        fmt_labels = [labels[k] for k in fmt_keys]
+        ev["format"] = [fmt_keys.index(e["format"]) if e["format"] in fmt_keys else -1 for e in events]
+    res = {k: [] for k in ("e", "f", "p", "n", "w", "l", "t")}
+    for r in results:
+        res["e"].append(r["e"]); res["f"].append(fidx.get(r["fkey"], -1)); res["p"].append(r["placing"])
+        res["n"].append(r["field"]); res["w"].append(r["w"]); res["l"].append(r["l"]); res["t"].append(r["t"])
+    return {"countries": country_info, "continents": {k: list(v) for k, v in countries.CONTINENTS.items()},
+            "sources": [s.label for s in sources.SOURCES if s.key in src_keys],
+            "sourcesShort": [s.short for s in sources.SOURCES if s.key in src_keys],
+            "factions": factions, "formats": fmt_labels, "places": places, "events": ev, "results": res}, unknown, no_place
+
+
+def write_excel(path, data, meta, lang):
+    try:
+        from openpyxl import Workbook
+        from openpyxl.styles import Font, PatternFill
+        from openpyxl.utils import get_column_letter
+    except ImportError:
+        sys.exit("The Excel export needs the openpyxl library: run via .venv/bin/python, "
+                 "install it (pip install openpyxl), or use --no-excel.")
+
+    L = LANGS.index(lang)
+    t = {k: v[L] for k, v in XL.items()}
+    wb = Workbook()
+    head_font = Font(bold=True, color="FFFFFF")
+    head_fill = PatternFill("solid", fgColor="2E2E32")
+
+    def sheet(ws, header, rows, widths):
+        ws.append(header)
+        for c in ws[1]:
+            c.font, c.fill = head_font, head_fill
+        for r in rows:
+            ws.append(r)
+        ws.freeze_panes = "A2"
+        ws.auto_filter.ref = ws.dimensions
+        for i, w in enumerate(widths, 1):
+            ws.column_dimensions[get_column_letter(i)].width = w
+
+    ev, res, ci, cont = data["events"], data["results"], data["countries"], data["continents"]
+    fl = FACTION_LABEL_CS.get(meta["factionLabel"], meta["factionLabel"]) if lang == "cs" else meta["factionLabel"]
+    cname = lambda iso: ci[iso][L]                      # noqa: E731
+    contname = lambda iso: cont[ci[iso][2]][L]          # noqa: E731
+
+    ws = wb.active
+    ws.title = t["info"]
+    for row in [(t["game"], meta["game"]), (t["from"], meta["start"]), (t["to"], meta["end"]),
+                (t["generated"], meta["generated"]), (t["source"], t["sourceVal"].format(sources=", ".join(data["sources"]))),
+                (t["note"], t["noteVal"])]:
+        ws.append(row)
+    ws.column_dimensions["A"].width, ws.column_dimensions["B"].width = 16, 80
+
+    fmts = data["formats"]
+    fmtname = lambda i: fmts[ev["format"][i]] if ev["format"][i] >= 0 else t["unknownFormat"]  # noqa: E731
+    sheet(wb.create_sheet(t["events"]),
+          [t["date"], t["month"], t["event"], t["city"], t["country"], t["continent"], t["players"]]
+          + ([t["format"]] if fmts else []) + [t["hasResults"], t["source"], t["link"]],
+          [(ev["date"][i], ev["date"][i][:7], ev["name"][i], ev["city"][i], cname(ev["country"][i]),
+            contname(ev["country"][i]), ev["players"][i]) + ((fmtname(i),) if fmts else ())
+           + (t["yes"] if ev["results"][i] else t["no"], data["sources"][ev["src"][i]], ev["url"][i])
+           for i in range(len(ev["name"]))],
+          [11, 9, 45, 18, 20, 16, 8] + ([20] if fmts else []) + [9, 20, 60])
+
+    if fmts:
+        by_fmt = collections.defaultdict(lambda: [0, 0, 0])
+        for i in range(len(ev["name"])):
+            a = by_fmt[fmtname(i)]
+            a[0] += 1
+            if ev["players"][i]:
+                a[1] += ev["players"][i]; a[2] += 1
+        order = fmts + [t["unknownFormat"]]
+        sheet(wb.create_sheet(t["formats"]),
+              [t["format"], t["eventCount"], t["sharePct"], t["attendance"], t["avgPlayers"]],
+              [(k, a[0], round(100 * a[0] / len(ev["name"]), 1), a[1], round(a[1] / a[2], 1) if a[2] else None)
+               for k, a in sorted(by_fmt.items(), key=lambda kv: order.index(kv[0]))],
+              [22, 10, 10, 14, 20])
+
+    by_month = collections.defaultdict(lambda: [0, 0])
+    for i in range(len(ev["name"])):
+        k = (ev["date"][i][:7], contname(ev["country"][i]))
+        by_month[k][0] += 1
+        by_month[k][1] += ev["players"][i] or 0
+    sheet(wb.create_sheet(t["months"]), [t["month"], t["continent"], t["eventCount"], t["attendance"]],
+          [(m, c, v[0], v[1]) for (m, c), v in sorted(by_month.items())], [9, 18, 10, 14])
+
+    by_country = collections.defaultdict(lambda: [0, 0, 0])
+    for i in range(len(ev["name"])):
+        a = by_country[ev["country"][i]]
+        a[0] += 1
+        if ev["players"][i]:
+            a[1] += ev["players"][i]; a[2] += 1
+    sheet(wb.create_sheet(t["countries"]), [t["country"], t["continent"], t["eventCount"], t["attendance"], t["avgPlayers"]],
+          sorted(((cname(k), contname(k), a[0], a[1], round(a[1] / a[2], 1) if a[2] else None)
+                  for k, a in by_country.items()), key=lambda r: -r[2]),
+          [22, 18, 10, 14, 20])
+
+    agg = collections.defaultdict(lambda: {"n": 0, "w": 0, "l": 0, "t": 0, "pct": [], "first": 0, "top3": 0, "ev": set()})
+    for j in range(len(res["e"])):
+        f = res["f"][j]
+        if f < 0:
+            continue
+        a = agg[f]
+        a["n"] += 1; a["ev"].add(res["e"][j])
+        a["w"] += res["w"][j]; a["l"] += res["l"][j]; a["t"] += res["t"][j]
+        p, n = res["p"][j], res["n"][j]
+        if p and n >= 2:
+            a["pct"].append(100 * (n - p) / (n - 1))
+            a["first"] += p == 1
+            a["top3"] += p <= 3
+    rows = []
+    for f, a in agg.items():
+        g = a["w"] + a["l"] + a["t"]
+        rows.append((data["factions"][f], a["n"], len(a["ev"]), a["w"], a["t"], a["l"],
+                     round(100 * (a["w"] + a["t"] / 2) / g, 1) if g else None,
+                     round(sum(a["pct"]) / len(a["pct"]), 1) if a["pct"] else None, a["first"], a["top3"]))
+    sheet(wb.create_sheet(fl[:31]),
+          [fl, t["players"], t["eventCount"], t["wins"], t["draws"], t["losses"], t["winRate"], t["avgPct"], t["firsts"], t["top3"]],
+          sorted(rows, key=lambda r: -r[1]), [32, 8, 9, 8, 8, 8, 11, 13, 10, 8])
+
+    sheet(wb.create_sheet(t["results"]),
+          [t["date"], t["event"], t["country"], fl, t["placing"], t["placedPlayers"], t["wins"], t["draws"], t["losses"]],
+          [(ev["date"][res["e"][j]], ev["name"][res["e"][j]], cname(ev["country"][res["e"][j]]),
+            data["factions"][res["f"][j]] if res["f"][j] >= 0 else None, res["p"][j] or None, res["n"][j],
+            res["w"][j], res["t"][j], res["l"][j]) for j in range(len(res["e"]))],
+          [11, 45, 20, 32, 9, 20, 7, 7, 7])
+    wb.save(path)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--game", required=True, help="game name, approximate is fine")
+    ap.add_argument("--start", "--startDate", dest="start", required=True, type=common.parse_date, help="YYYY-MM-DD")
+    ap.add_argument("--end", "--endDate", dest="end", type=common.parse_date, default=dt.date.today(),
+                    help="YYYY-MM-DD (default: today)")
+    ap.add_argument("--sources", default=",".join(s.key for s in sources.SOURCES),
+                    help="comma-separated sources (default: all – %(default)s)")
+    ap.add_argument("--db", default=common.DEFAULT_DB, help=f"SQLite database (default {common.DEFAULT_DB})")
+    ap.add_argument("--out", help="output folder")
+    ap.add_argument("--no-excel", action="store_true", help="do not create the Excel workbooks")
+    args = ap.parse_args()
+    common.start_log("generate", args.game)
+
+    db = common.open_db(args.db, create=False)
+    selected = sources.by_key([k.strip() for k in args.sources.split(",") if k.strip()])
+    name, found = sources.resolve(db, args.game, selected)  # no API: only games the crawler already knows
+    start, end = args.start.isoformat(), args.end.isoformat()
+    game_formats = formats.for_game(common.norm(name))
+    catalog = wu_nemesis.Catalog(db) if wu_nemesis.applies(name) else None
+    if catalog and not catalog.decks[2]:
+        print("  ! no card catalogue in the database – decklists are not recognised (run crawl.py)")
+        catalog = None
+    # Kill Team: which teams are Classified (downloaded from Warhammer Community, see kt_classified.py)
+    kill_team = kt_classified.applies(name)
+    classified = None
+    if kill_team:
+        info = kt_classified.load(common.Client(delay=2))
+        classified = kt_classified.Classified(info) if info else None
+    events, results, faction_label, skipped, dropped, faction_out, deck_stats = load(
+        db, found, start, end, game_formats, catalog, kill_team, classified)
+    if not events:
+        sys.exit(f"The database has no {name} events for {start} – {end}. Run crawl.py.")
+    if classified:
+        first, entries = {}, collections.Counter()
+        for r in results:
+            if r["fname"]:
+                first[r["fname"]] = min(first.get(r["fname"], events[r["e"]]["date"]), events[r["e"]]["date"])
+                entries[r["fname"]] += 1
+        new = classified.new_in_data(first, entries, start)
+        if new:       # a new team changes which events are Classified: load again
+            print("  Kill Team: probably new teams (first played after the Classified list, popular at once) – counted as Classified:",
+                  ", ".join(new))
+            events, results, faction_label, skipped, dropped, faction_out, deck_stats = load(
+                db, found, start, end, game_formats, catalog, kill_team, classified)
+
+    data, unknown, no_place = build(events, results, game_formats)
+    if catalog:
+        data["nemesis"] = build_nemesis(events, results, catalog)
+    if classified:
+        # 1 = Classified, 0 = Declassified; W/D/L of every result only against Classified teams
+        data["factionLegal"] = [int(classified(f)) for f in data["factions"]]
+        data["results"].update(vs_classified(results, events, classified))
+        c = classified.info["companion"]
+        print(f"  Kill Team: {c['title']} (updated {c['updated']}): "
+              f"{sum(data['factionLegal'])} Classified, {data['factionLegal'].count(0)} Declassified teams")
+        print("    Declassified: " + ", ".join(f for f, ok in zip(data["factions"], data["factionLegal"]) if not ok))
+        if classified.new_releases:
+            print("    new releases after the list (Classified): " + ", ".join(r["title"] for r in classified.new_releases.values()))
+    if wu_nemesis.applies(name):
+        # 1 = legal at tournaments, 0 = Legacy, null = not a known warband
+        data["factionLegal"] = [wu_nemesis.warband_legal(f) for f in data["factions"]]
+        unknown_wb = [f for f, ok in zip(data["factions"], data["factionLegal"]) if ok is None]
+        if unknown_wb:
+            print("  ! warbands not in the legality list (shown only under 'all warbands'):", ", ".join(unknown_wb))
+        data["factionLegal"] = [None if ok is None else int(ok) for ok in data["factionLegal"]]
+    slug = common.slugify(name)
+    # the faction label from the game list is more reliable than the one in event search results
+    label = FACTION_LABEL.get(common.norm(name)) or (found.get("bcp") or {}).get("factionLabel") or faction_label
+    by_src = collections.Counter(data["sources"][i] for i in data["events"]["src"])
+    meta = {"game": name, "factionLabel": label or "Faction", "start": start, "end": end,
+            "generated": dt.datetime.now().strftime("%Y-%m-%d %H:%M"), "skipped": dict(skipped),
+            "unknownCountries": sorted(unknown), "sourceCounts": dict(by_src),
+            "factionExcluded": dict(faction_out), "minFactionField": MIN_FACTION_FIELD,
+            # the global "<format> only" switch and the kind of the faction legality switch
+            "onlyFormat": "Nemesis" if catalog else "Classified" if kill_team else None,
+            "legalKind": "classified" if classified else "wu" if wu_nemesis.applies(name) else None,
+            "excel": None if args.no_excel else {lang: f"{slug}_{start}_{end}_{lang}.xlsx" for lang in LANGS}}
+    if catalog:
+        meta["decklists"] = {"recognised": sum(n for k, n in deck_stats.items() if isinstance(k, tuple) and k[1] != "unrecognised"),
+                             "nemesis": len(data["nemesis"]["lists"]["r"]) if data.get("nemesis") else 0}
+    data["meta"] = meta
+
+    out = args.out or os.path.join("dashboards", f"{slug}_{start}_{end}")
+    os.makedirs(out, exist_ok=True)
+    for f in ("index.html", "app.js", "i18n.js", "style.css", "echarts.min.js", "world.js"):
+        shutil.copy(os.path.join(TEMPLATE, f), out)
+    with open(os.path.join(out, "data.js"), "w", encoding="utf-8") as fh:
+        fh.write("window.TOURNEY_DATA = ")
+        json.dump(data, fh, ensure_ascii=False, separators=(",", ":"))
+        fh.write(";\n")
+    for lang, xlsx in (meta["excel"] or {}).items():
+        write_excel(os.path.join(out, xlsx), data, meta, lang)
+
+    print(f"Game: {name}  |  events: {len(events)}  |  player records: {len(results)}")
+    print("  sources: " + ", ".join(f"{k} {v}" for k, v in by_src.items()))
+    if data["formats"]:
+        counts = collections.Counter(data["events"]["format"])
+        print("  formats: " + ", ".join(f"{label} {counts[i]}" for i, label in enumerate(data["formats"]))
+              + f", unknown {counts[-1]}")
+    elif game_formats:
+        print("  formats: fewer than two different formats found – format statistics are not shown")
+    else:
+        print("  formats: not tracked for this game (see formats.py)")
+    print(f"  Grand Tournaments ({GT_MIN_PLAYERS}+ players, {GT_MIN_ROUNDS}+ rounds): {sum(e['gt'] for e in events)}"
+          f" (events with {GT_MIN_PLAYERS}+ players but unknown rounds, not counted: {sum(e['gt_unknown'] for e in events)})")
+    for reason, n in skipped.items():
+        print(f"  excluded – {SKIP_TEXT[reason][1]}: {n}")
+    for reason, n in faction_out.items():
+        print(f"  left out of faction statistics – {reason}: {n}")
+    if catalog:
+        by_how = collections.Counter()
+        for k, n in deck_stats.items():
+            if isinstance(k, tuple):
+                by_how[k[1], k[2]] += n
+        total = sum(by_how.values())
+        print(f"  decklists: {total} – " + ", ".join(
+            f"{how}{' Nemesis' if nem else (' other format' if how != 'unrecognised' else '')} {n}"
+            for (how, nem), n in sorted(by_how.items())))
+        print("    by source: " + ", ".join(f"{s} {sum(n for k, n in deck_stats.items() if isinstance(k, tuple) and k[0] == s)}"
+                                         for s in sorted({k[0] for k in deck_stats if isinstance(k, tuple)})))
+        nem = data.get("nemesis")
+        print(f"  Nemesis format from decklists: {deck_stats['formatFromDecks']} events; Nemesis statistics: "
+              + (f"{len(nem['lists']['r'])} decklists ({sum(1 for c in nem['lists']['c'] if c)} with all cards)" if nem else "none"))
+    for e, kept in dropped:
+        print(f"    duplicate: {e['date']} {e['source']} \"{e['name'][:50]}\" = {kept['source']} \"{kept['name'][:50]}\"")
+    if unknown:
+        print("  ! unrecognised countries (estimated from location, or 'Unknown'):", ", ".join(sorted(unknown)))
+    if no_place:
+        print("  ! towns without coordinates (not on the city map – add them to countries.CITY_COORDS):",
+              ", ".join(f"{iso} {town} ({n})" for (iso, town), n in no_place.most_common()))
+    print(f"Done: {os.path.join(out, 'index.html')}")
+
+
+if __name__ == "__main__":
+    main()

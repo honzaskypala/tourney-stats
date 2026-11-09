@@ -1,0 +1,94 @@
+"""Tournament data sources.
+
+Every source is a module with a `SOURCE` object that provides:
+
+    key, label, short        – id stored in the database ("bcp"), display name, abbreviation ("BCP")
+    list_games(client)       – the source's game catalogue: [{"id", "name", ...}]
+    crawl(db, client, game, start, end, refresh)
+                             – download events of `game` in the date range into the database
+    load(db, game, start, end)
+                             – read the stored events and return them as normalised events (below)
+
+Normalised event (a dict, the same for every source):
+
+    source, id, url, name, description, format_hint, format_fallback (a format used only when
+    nothing else is found, or None), date (YYYY-MM-DD), end (YYYY-MM-DD),
+    city, raw_country, lat, lon, online, players (int or None), league (bool, the source
+    says so), test (bool), fetched (bool, details downloaded), faction_label (str or None),
+    rounds_hint (optional, BCP: rounds played according to the event status – the generator takes
+    the larger of it and the most games one player played; fewer than 2 rounds = a test event),
+    results: [{fkey, fname, placing, field, w, t, l, dropped, mirrors, opp, decklist}]
+             (w/t/l without byes and mirror matches where the source allows telling them apart;
+             dropped = the player did not finish the event; mirrors = mirror matches left out;
+             opp = None or [(opponent's faction key or None, "w"/"t"/"l")] for the games in w/t/l, where
+             the source has pairings (BCP, New Recruit) – used for Kill Team "vs Classified teams";
+             decklist = None or {"decks": [deck names chosen in a form], "text": free text / link},
+             only Warhammer Underworlds so far – recognised by wu_nemesis.py)
+
+To add a source, write a module like `bcp.py` or `championshub.py` and add it to SOURCES.
+"""
+import json
+import sys
+
+import common
+from . import bcp, championshub, newrecruit, shadeglass
+
+SOURCES = [bcp.SOURCE, championshub.SOURCE, shadeglass.SOURCE, newrecruit.SOURCE]
+
+
+def by_key(keys):
+    known = {s.key: s for s in SOURCES}
+    unknown = [k for k in keys if k not in known]
+    if unknown:
+        sys.exit(f"Unknown source(s): {', '.join(unknown)}. Available: {', '.join(known)}")
+    return [known[k] for k in keys]
+
+
+def games(db, source, client=None, refresh=False):
+    """A source's game catalogue from the database cache; downloaded when empty or refresh=True."""
+    have = db.execute("SELECT count(*) FROM games WHERE source = ?", (source.key,)).fetchone()[0]
+    if (refresh or not have) and client is not None:
+        print(f"[{source.label}] downloading the list of games…")
+        t = common.now_iso()
+        for g in source.list_games(client):
+            db.execute("INSERT OR REPLACE INTO games VALUES (?,?,?,?,?)",
+                       (source.key, str(g["id"]), (g.get("name") or "").strip(), json.dumps(g), t))
+        db.commit()
+    return [json.loads(r[0]) | {"name": r[1]} for r in
+            db.execute("SELECT raw, name FROM games WHERE source = ?", (source.key,))]
+
+
+def resolve(db, query, sources, client=None):
+    """Find the game in every source.
+
+    The first source that recognises the query gives the canonical game name; the other
+    sources are matched by that name (then by the original query). Returns
+    (canonical name, {source key: game dict}); exits when no source knows the game.
+    """
+    found, canonical, hints = {}, None, []
+    for src in sources:
+        cat = games(db, src, client)
+        for attempt in ([canonical, query] if canonical else [query]):
+            # once one source has identified the game, other sources must match it closely
+            fuzzy = canonical is None
+            game, cands = common.find_game(attempt, cat, fuzzy=fuzzy)
+            if not game and client is not None and canonical is None:
+                cat = games(db, src, client, refresh=True)   # maybe a new game – refresh the catalogue
+                game, cands = common.find_game(attempt, cat, fuzzy=fuzzy)
+            if game:
+                found[src.key] = game
+                canonical = canonical or game["name"]
+                break
+            hints += [(src.label, g["name"]) for g in cands or []]
+    # a source that did not recognise the query may still know the game under its full name
+    for src in sources:
+        if canonical and src.key not in found:
+            game, _ = common.find_game(canonical, games(db, src), fuzzy=False)
+            if game:
+                found[src.key] = game
+    if not found:
+        msg = f"Could not find a unique game matching \"{query}\" in any source."
+        if hints:
+            msg += " Did you mean:\n" + "\n".join(f"  - {name} ({label})" for label, name in hints[:10])
+        sys.exit(msg)
+    return canonical, found

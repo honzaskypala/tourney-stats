@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tournament stats</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="title-row">
+    <h1 id="title"></h1>
+    <div class="subtitle" id="subtitle"></div>
+    <a class="excel" id="excel" hidden>⬇ <span data-i18n="excel"></span></a>
+  </div>
+  <nav class="tabs" id="tabs">
+    <button data-view="overview" class="on" data-i18n="overview"></button>
+    <button data-view="events" data-i18n="events"></button>
+    <button data-view="players" data-i18n="players"></button>
+    <button data-view="factions" id="tab-factions"></button>
+    <button data-view="nemesis" id="tab-nemesis" hidden>Nemesis</button>
+  </nav>
+  <div class="filters-row">
+    <div class="crumbs" id="crumbs"></div>
+    <div class="filters-right">
+      <div class="years" id="years" hidden></div>
+      <div class="switches">
+        <button class="switch" id="nem-only" role="switch" aria-checked="false" hidden><i></i><span></span></button>
+        <button class="switch" id="gt-only" role="switch" aria-checked="false" hidden><i></i><span data-i18n="gtOnly"></span></button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+  <section class="tiles" id="tiles"></section>
+
+  <!-- OVERVIEW -->
+  <section class="view" data-view="overview">
+    <div class="grid g-ov1">
+      <div class="panel" data-goto="events">
+        <div class="led"><span data-i18n="eventsPerMonth"></span><b id="ov-ev-led"></b></div>
+        <div class="chart" id="ov-ev-chart"></div>
+      </div>
+      <div class="panel">
+        <div class="led"><span id="ov-reg-title"></span><b id="ov-reg-led"></b></div>
+        <div class="table-wrap" id="ov-reg-table"></div>
+      </div>
+    </div>
+    <div class="grid g-ov2">
+      <div class="panel" data-goto="players">
+        <div class="led"><span data-i18n="avgPlayersPerEvent"></span><b id="ov-pl-led"></b></div>
+        <div class="chart" id="ov-pl-chart"></div>
+      </div>
+      <div class="panel" data-goto="factions">
+        <div class="led"><span id="ov-fa-title"></span><b id="ov-fa-led"></b></div>
+        <div class="table-wrap" id="ov-fa-table"></div>
+      </div>
+    </div>
+    <div class="panel" id="ov-fmt-panel" hidden>
+      <div class="led"><span data-i18n="formats"></span><b id="ov-fmt-led"></b></div>
+      <div class="grid g-fmt">
+        <div class="table-wrap" id="ov-fmt-table"></div>
+        <div class="chart" id="ov-fmt-chart"></div>
+      </div>
+      <p class="note" data-i18n="noteFormats"></p>
+    </div>
+  </section>
+
+  <!-- EVENTS -->
+  <section class="view" data-view="events" hidden>
+    <div class="panel">
+      <div class="led"><span data-i18n="eventCountPerMonth"></span><b id="ev-led"></b></div>
+      <div class="chart tall" id="ev-chart"></div>
+      <p class="note" data-i18n="noteEvents"></p>
+    </div>
+    <div class="panel">
+      <div class="led"><span data-i18n="worldMap"></span><b id="ev-map-led"></b><button class="led-btn" id="ev-map-expand" type="button">↕</button></div>
+      <div class="chart map" id="ev-map"></div>
+      <p class="note" id="ev-map-note"></p>
+    </div>
+    <div class="panel" id="ev-split-panel">
+      <div class="led"><span id="ev-split-title"></span><b></b></div>
+      <div class="chart tall" id="ev-split-chart"></div>
+      <p class="note" data-i18n="noteSplit"></p>
+    </div>
+    <div class="panel" id="ev-fmt-panel" hidden>
+      <div class="led"><span data-i18n="eventsByFormat"></span><b id="ev-fmt-led"></b></div>
+      <div class="grid g-fmt">
+        <div class="table-wrap" id="ev-fmt-table"></div>
+        <div class="chart tall" id="ev-fmt-chart"></div>
+      </div>
+      <p class="note" data-i18n="noteFormats"></p>
+    </div>
+    <div class="panel" id="ev-gt-panel" hidden>
+      <div class="led"><span data-i18n="gtTitle"></span><b id="ev-gt-led"></b></div>
+      <div class="grid g-fmt">
+        <div class="table-wrap" id="ev-gt-table"></div>
+        <div class="chart tall" id="ev-gt-chart"></div>
+      </div>
+      <p class="note" data-i18n="noteGt"></p>
+    </div>
+    <div class="panel">
+      <div class="led"><span data-i18n="eventList"></span><b id="ev-list-led"></b></div>
+      <input class="search" id="ev-search" data-i18n-ph="searchPlaceholder">
+      <div class="table-wrap scroll" id="ev-table"></div>
+    </div>
+  </section>
+
+  <!-- ATTENDANCE -->
+  <section class="view" data-view="players" hidden>
+    <div class="grid g-2">
+      <div class="panel">
+        <div class="led"><span data-i18n="avgPlayersPerEvent"></span><b id="pl-avg-led"></b></div>
+        <div class="chart" id="pl-avg-chart"></div>
+      </div>
+      <div class="panel">
+        <div class="led"><span data-i18n="attendancePerMonth"></span><b id="pl-sum-led"></b></div>
+        <div class="chart" id="pl-sum-chart"></div>
+      </div>
+    </div>
+    <div class="grid g-2">
+      <div class="panel">
+        <div class="led"><span data-i18n="eventSize"></span><b></b></div>
+        <div class="chart" id="pl-hist-chart"></div>
+      </div>
+      <div class="panel">
+        <div class="led"><span id="pl-reg-title"></span><b></b></div>
+        <div class="table-wrap" id="pl-reg-table"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FACTIONS -->
+  <section class="view" data-view="factions" hidden>
+    <div class="panel">
+      <div class="led"><span id="fa-led-title"></span><b id="fa-led"></b></div>
+      <div class="controls">
+        <label><span data-i18n="minEntries"></span> <input type="range" id="fa-min" min="1" max="50" value="10"> <output id="fa-min-out">10</output> <span class="auto-note" id="fa-min-auto"></span></label>
+        <label><span data-i18n="sortBy"></span>
+          <select id="fa-sort">
+            <option value="wr" data-i18n="sortWr"></option>
+            <option value="pct" data-i18n="sortPct"></option>
+            <option value="n" data-i18n="sortN"></option>
+            <option value="first" data-i18n="sortFirst"></option>
+            <option value="top3" data-i18n="sortPodium"></option>
+          </select>
+        </label>
+        <div class="seg" id="fa-legal" hidden>
+          <button data-l="all" data-i18n="legalAll"></button><button data-l="legal" data-i18n="legalOnly"></button><button data-l="legacy" data-i18n="legacyOnly"></button>
+        </div>
+      </div>
+      <div class="chart tall" id="fa-scatter"></div>
+      <div class="table-wrap scroll tall" id="fa-table"></div>
+      <p class="note" data-i18n="noteFactions"></p>
+      <p class="note" id="fa-legal-note" hidden data-i18n="noteLegal"></p>
+    </div>
+    <div class="panel" id="fa-detail" hidden>
+      <div class="led"><span id="fa-detail-title"></span><b id="fa-detail-led"></b></div>
+      <div class="grid g-2">
+        <div><h3 data-i18n="shareInMonth"></h3><div class="chart" id="fa-share-chart"></div></div>
+        <div><h3 data-i18n="winRateInMonth"></h3><div class="chart" id="fa-wr-chart"></div></div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="led"><span data-i18n="podiumTitle"></span><b id="fa-pod-led"></b></div>
+      <div class="grid g-fa">
+        <div class="chart tall" id="fa-pod-chart"></div>
+        <div class="table-wrap scroll tall" id="fa-pod-table"></div>
+      </div>
+      <p class="note" data-i18n="notePodium"></p>
+    </div>
+  </section>
+
+  <!-- NEMESIS (Warhammer Underworlds only) -->
+  <section class="view" data-view="nemesis" hidden>
+    <div class="panel">
+      <div class="controls">
+        <div class="nem-filters" id="nem-filters"></div>
+        <label><span data-i18n="minEntries"></span> <input type="range" id="nem-min" min="1" max="30" value="5"> <output id="nem-min-out">5</output></label>
+        <label><span data-i18n="sortBy"></span>
+          <select id="nem-sort">
+            <option value="n" data-i18n="nemMostPlayed"></option>
+            <option value="wr" data-i18n="nemMostSuccessful"></option>
+          </select>
+        </label>
+      </div>
+      <p class="note" id="nem-summary"></p>
+    </div>
+    <div class="grid g-nem1">
+      <div class="panel">
+        <div class="led"><span data-i18n="nemCombos"></span><b id="nem-combo-led"></b></div>
+        <div class="table-wrap" id="nem-combo-table"></div>
+      </div>
+      <div class="panel">
+        <div class="led"><span data-i18n="nemPairs"></span><b id="nem-pair-led"></b></div>
+        <div class="table-wrap" id="nem-pair-table"></div>
+      </div>
+    </div>
+    <div class="grid g-nem2">
+      <div class="panel">
+        <div class="led"><span data-i18n="nemDecks"></span><b id="nem-deck-led"></b></div>
+        <div class="table-wrap" id="nem-deck-table"></div>
+      </div>
+      <div class="panel">
+        <div class="led"><span data-i18n="nemObjectives"></span><b id="nem-c0-led"></b></div>
+        <div class="table-wrap" id="nem-c0-table"></div>
+      </div>
+      <div class="panel">
+        <div class="led"><span data-i18n="nemPloys"></span><b id="nem-c1-led"></b></div>
+        <div class="table-wrap" id="nem-c1-table"></div>
+      </div>
+      <div class="panel">
+        <div class="led"><span data-i18n="nemUpgrades"></span><b id="nem-c2-led"></b></div>
+        <div class="table-wrap" id="nem-c2-table"></div>
+      </div>
+    </div>
+    <p class="note" data-i18n="noteNemesis"></p>
+  </section>
+
+  <footer id="footer"></footer>
+</main>
+
+<script src="echarts.min.js"></script>
+<script src="world.js"></script>
+<script src="i18n.js"></script>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,297 @@
+"""Best Coast Pairings (unofficial API, see bcp-api.yaml).
+
+    GET /v2/events                       → events of a game in a date range
+    GET /v1/events/{id}/players          → players with placing, faction and per-round game results
+    GET /v1/pairings?eventId&pairingType=Pairing&expand[]=player1
+                                         → all round pairings with both players' armies and results
+                                           (metaData p1-/p2-gameResult: 2 win, 1 draw, 0 loss);
+                                           used to leave byes and mirror matches out of W/D/L
+    GET /v1/armylists/{listId}           → a player's army list (`armyListText` = free text); only for
+                                           games with deck statistics (Warhammer Underworlds, see
+                                           wu_nemesis.py) and only for logged-in premium users
+
+Army lists need the user's BCP refresh token (a premium subscription is required to read them):
+
+    1. log in at www.bestcoastpairings.com in a browser,
+    2. in the browser console run
+           copy(localStorage.getItem('AuthIdentityServiceProvider.web-app.refreshToken'))
+    3. save it:  pbpaste > secrets/bcp.token     (or set the BCP_TOKEN variable)
+
+The crawler exchanges it for a short-lived access token (POST /oauth/token). Without a token, or
+when the account cannot read army lists, the lists are skipped with a warning; results still download.
+"""
+import datetime as dt
+import json
+import os
+import sys
+import urllib.error
+
+import common
+import countries
+import wu_nemesis
+
+API = "https://newprod-api.bestcoastpairings.com"
+HEADERS = {"client-id": "web-app"}
+TOKEN_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "secrets", "bcp.token")
+NO_LISTS = "decklists cannot be downloaded from BCP"
+
+
+class ListsUnavailable(Exception):
+    """Army lists cannot be read (no token, refused token, or an account without premium)."""
+
+
+class BCP:
+    key = "bcp"
+    label = "Best Coast Pairings"
+    short = "BCP"
+
+    def _get(self, client, path, **query):
+        return client.request(API + path, query=query, headers=HEADERS)
+
+    def _paged(self, client, path, **query):
+        """Iterate over all pages (pagination via nextKey)."""
+        next_key = None
+        while True:
+            d = self._get(client, path, **query, nextKey=next_key)
+            items = (d or {}).get("data") or []
+            yield from items
+            next_key = (d or {}).get("nextKey")
+            if not next_key or not items:
+                return
+
+    def list_games(self, client):
+        return list(self._paged(client, "/v1/gamesystems", limit=100))
+
+    def crawl(self, db, client, game, start, end, refresh):
+        tag = f"[{self.label}]"
+        print(f"{tag} downloading the list of events {start} – {end}…")
+        t = common.now_iso()
+        events = []
+        # the API treats endDate as exclusive, so ask for one more day and filter below
+        api_end = (end + dt.timedelta(days=1)).isoformat()
+        for e in self._paged(client, "/v2/events", limit=100, startDate=start.isoformat(), endDate=api_end,
+                             sortKey="eventDate", sortAscending="true", gameSystemId=game["id"]):
+            date = ((e.get("dates") or {}).get("start") or "")[:10]
+            if (e.get("gameSystem") or {}).get("id") != game["id"] or not (start.isoformat() <= date <= end.isoformat()):
+                continue
+            events.append(e)
+            db.execute("INSERT OR REPLACE INTO events VALUES (?,?,?,?,?,?,?)",
+                       (self.key, e["id"], game["id"], e["dates"]["start"], e.get("updated_at"), json.dumps(e), t))
+            if len(events) % 100 == 0:
+                print(f"{tag}   … {len(events)} events")
+        db.commit()
+        print(f"{tag}   found {len(events)} events")
+
+        # players and placings – only for past events we do not have yet or that have changed
+        today = dt.date.today().isoformat()
+        stored = dict(db.execute("SELECT event_id, version FROM event_details WHERE source = ?", (self.key,)))
+        todo = [e for e in events
+                if e["dates"]["start"][:10] <= today
+                and not (e.get("flags") or {}).get("testEvent")
+                and (refresh or stored.get(e["id"]) != e.get("updated_at"))]
+        eta = dt.timedelta(seconds=round(len(todo) * client.delay))
+        print(f"{tag} downloading results: {len(todo)} events "
+              f"(already up to date or in the future: {len(events) - len(todo)}), estimated {eta}")
+        for i, e in enumerate(todo, 1):
+            d = self._get(client, f"/v1/events/{e['id']}/players", placings="true")
+            db.execute("INSERT OR REPLACE INTO event_details VALUES (?,?,?,?,?)",
+                       (self.key, e["id"], e.get("updated_at"), json.dumps(d or {}), common.now_iso()))
+            if i % 10 == 0 or i == len(todo):
+                db.commit()
+                print(f"{tag}   {i}/{len(todo)}  {e['dates']['start'][:10]}  {e['name'][:60]}")
+        db.commit()
+
+        # round pairings – for every past event whose pairings are missing or out of date
+        stored = dict(db.execute("SELECT event_id, version FROM event_extra WHERE source = ? AND kind = 'pairings'", (self.key,)))
+        todo = [e for e in events
+                if e["dates"]["start"][:10] <= today
+                and not (e.get("flags") or {}).get("testEvent")
+                and (refresh or stored.get(e["id"]) != e.get("updated_at"))]
+        eta = dt.timedelta(seconds=round(len(todo) * client.delay))
+        print(f"{tag} downloading pairings: {len(todo)} events (already up to date or in the future: "
+              f"{len(events) - len(todo)}), estimated {eta}")
+        for i, e in enumerate(todo, 1):
+            pairs = self._pairings(client, e["id"])
+            db.execute("INSERT OR REPLACE INTO event_extra VALUES (?,?,?,?,?,?)",
+                       (self.key, e["id"], "pairings", e.get("updated_at"), json.dumps(pairs), common.now_iso()))
+            if i % 10 == 0 or i == len(todo):
+                db.commit()
+                print(f"{tag}   {i}/{len(todo)}  {e['dates']['start'][:10]}  {e['name'][:60]}")
+        db.commit()
+
+        if wu_nemesis.applies(game.get("name")):
+            try:
+                self._crawl_lists(db, client, events, refresh)
+            except ListsUnavailable as e:
+                db.commit()
+                print(f"WARNING: [{self.label}] {NO_LISTS} – {e}", file=sys.stderr)
+
+    # ------------------------------------------------------------ army lists (premium)
+
+    def _access_token(self, client):
+        tok = (os.environ.get("BCP_TOKEN") or (open(TOKEN_FILE, encoding="utf-8").read() if os.path.exists(TOKEN_FILE) else ""))
+        tok = tok.strip().strip('"')
+        if not tok:
+            raise ListsUnavailable(f"no BCP token – reading army lists needs a BCP premium account; save its token to "
+                                   f"{os.path.relpath(TOKEN_FILE)} (see sources/bcp.py)")
+        try:
+            d = client.request(f"{API}/oauth/token", body={"refresh_token": tok, "grant_type": "refresh_token"}, headers=HEADERS)
+        except urllib.error.HTTPError as e:
+            raise ListsUnavailable("the BCP token was refused (expired or invalid) – get a new one, see sources/bcp.py") from e
+        if not (d or {}).get("accessToken"):
+            raise ListsUnavailable("the BCP token was refused (expired or invalid) – get a new one, see sources/bcp.py")
+        return d["accessToken"]
+
+    def _list(self, client, list_id, token):
+        """armyListText of one list; ListsUnavailable when the account may not read lists."""
+        try:
+            d = client.request(f"{API}/v1/armylists/{list_id}", headers=dict(HEADERS, Authorization=f"Bearer {token}"))
+        except urllib.error.HTTPError as e:
+            if e.code in (401, 403):
+                return False
+            raise
+        if isinstance(d, str):          # "unauthorized access"
+            return False
+        return {"text": (d or {}).get("armyListText") or "", "type": (d or {}).get("listType")}
+
+    def _crawl_lists(self, db, client, events, refresh):
+        """Army lists of all players, stored per event in event_extra (kind "lists": {listId: {text}}).
+        Lists are immutable once the event is over, so only lists not stored yet are downloaded."""
+        tag = f"[{self.label}]"
+        ids = {e["id"] for e in events}
+        stored = {k: json.loads(v) for k, v in db.execute(
+            "SELECT event_id, raw FROM event_extra WHERE source = ? AND kind = 'lists'", (self.key,)) if k in ids}
+        todo = {}
+        for eid, raw in db.execute("SELECT event_id, raw FROM event_details WHERE source = ?", (self.key,)):
+            if eid not in ids:
+                continue
+            have = {} if refresh else stored.get(eid, {})
+            missing = [p["listId"] for p in (json.loads(raw) or {}).get("active") or [] if p.get("listId") and p["listId"] not in have]
+            if missing:
+                todo[eid] = missing
+        total = sum(len(v) for v in todo.values())
+        print(f"{tag} downloading decklists: {total} lists in {len(todo)} events, "
+              f"estimated {dt.timedelta(seconds=round(total * client.delay))}")
+        if not total:
+            return
+        token = self._access_token(client)
+        done = 0
+        for eid, missing in todo.items():
+            lists = {} if refresh else dict(stored.get(eid, {}))
+            for lid in missing:
+                got = self._list(client, lid, token)
+                if got is False:                      # the access token may have expired – try a fresh one once
+                    token = self._access_token(client)
+                    got = self._list(client, lid, token)
+                    if got is False:
+                        raise ListsUnavailable("the BCP account cannot read army lists (a premium subscription is needed)")
+                lists[lid] = got
+                done += 1
+            db.execute("INSERT OR REPLACE INTO event_extra VALUES (?,?,?,?,?,?)",
+                       (self.key, eid, "lists", str(len(lists)), json.dumps(lists), common.now_iso()))
+            db.commit()
+            print(f"{tag}   {done}/{total} lists")
+
+    def _pairings(self, client, event_id):
+        """All round pairings of an event, reduced to what the statistics need."""
+        out, next_key = [], None
+        while True:
+            d = self._get(client, "/v1/pairings", limit=500, eventId=event_id, pairingType="Pairing",
+                          **{"expand[]": "player1"}, nextKey=next_key) or {}
+            page = d.get("data") or []
+            for p in page:
+                meta = p.get("metaData") or {}
+                out.append({"round": p.get("round"), "p1": p.get("player1Id"), "p2": p.get("player2Id"),
+                            "r1": meta.get("p1-gameResult"), "r2": meta.get("p2-gameResult")})
+            next_key = d.get("nextKey")
+            # the API returns a nextKey even on the last page, so stop on a short page
+            if not next_key or len(page) < 500:
+                return out
+
+    def load(self, db, game, start, end):
+        rows = db.execute(
+            "SELECT e.raw, d.raw, x.raw, l.raw FROM events e "
+            "LEFT JOIN event_details d ON d.source = e.source AND d.event_id = e.id "
+            "LEFT JOIN event_extra x ON x.source = e.source AND x.event_id = e.id AND x.kind = 'pairings' "
+            "LEFT JOIN event_extra l ON l.source = e.source AND l.event_id = e.id AND l.kind = 'lists' "
+            "WHERE e.source = ? AND e.game_id = ? AND substr(e.start,1,10) BETWEEN ? AND ? ORDER BY e.start",
+            (self.key, game["id"], start, end)).fetchall()
+        out = []
+        for ev_raw, det_raw, pairs_raw, lists_raw in rows:
+            lists = json.loads(lists_raw) if lists_raw else {}
+            e = json.loads(ev_raw)
+            players = (json.loads(det_raw) or {}).get("active") if det_raw else None
+            n_players = len(players) if players else (e.get("playerCounts") or {}).get("total")
+            loc = e.get("location") or {}
+            point = loc.get("point") or {}
+            placed = [p for p in players or [] if p.get("placing")]
+
+            def faction(p):
+                fac = p.get("faction") or {}
+                return ((fac.get("parentFaction") or {}).get("name") or fac.get("name") or "").strip()
+
+            fkeys = {p.get("id"): common.name_key(faction(p)) for p in players or []}
+            # W/D/L from the pairings when downloaded: byes (no opponent) and mirror matches are left
+            # out; otherwise from the players' per-round results, which cannot tell them apart
+            rec = None
+            opp = {}                                              # player → [(opponent's faction key, "w"/"t"/"l")]
+            pairs = json.loads(pairs_raw) if pairs_raw else []
+            if pairs:
+                rec = {pid: [0, 0, 0, 0] for pid in fkeys}       # wins, draws, losses, mirrors
+                opp = {pid: [] for pid in fkeys}
+                for pr in pairs:
+                    if not (pr.get("p1") in rec and pr.get("p2") in rec):
+                        continue                                  # bye, or a player not in the list
+                    try:
+                        r1, r2 = int(pr.get("r1")), int(pr.get("r2"))
+                    except (TypeError, ValueError):
+                        continue                                  # not played / no result
+                    if fkeys[pr["p1"]] and fkeys[pr["p1"]] == fkeys[pr["p2"]]:
+                        rec[pr["p1"]][3] += 1
+                        rec[pr["p2"]][3] += 1
+                        continue
+                    for pid, r, other in ((pr["p1"], r1, pr["p2"]), (pr["p2"], r2, pr["p1"])):
+                        rec[pid][0 if r == 2 else 1 if r == 1 else 2] += 1
+                        opp[pid].append((fkeys[other], "w" if r == 2 else "t" if r == 1 else "l"))
+            results = []
+            for p in players or []:
+                fname = faction(p)
+                if rec is not None:
+                    w, t, l, mirrors = rec[p.get("id")]
+                else:
+                    res = [g.get("gameResult") for g in (p.get("total_games") or p.get("games") or [])]
+                    w, t, l, mirrors = res.count(2), res.count(1), res.count(0), 0
+                results.append({"fkey": common.name_key(fname) or None, "fname": fname,
+                                "placing": p.get("placing") or 0, "field": len(placed),
+                                "w": w, "t": t, "l": l, "dropped": bool(p.get("dropped")), "mirrors": mirrors,
+                                "opp": opp.get(p.get("id")) if rec is not None else None,
+                                "decklist": {"text": lists[p["listId"]]["text"]} if (lists.get(p.get("listId")) or {}).get("text") else None})
+            dates = e.get("dates") or {}
+            # rounds played by the event status: the current round of an unfinished event may not be over
+            status = e.get("status") or {}
+            current = status.get("currentRound") or 0
+            # many venues have no town: take it from the address (UK: also from the postcode), or from
+            # a region that is one city ("Hlavní město Praha")
+            city = loc.get("city") or ""
+            iso = countries.lookup(loc.get("country"))
+            if not city and iso == "GB":
+                city = countries.uk_town(loc.get("formatted_address"), loc.get("zip")) or ""
+            if not city:   # a city region first – the address may name only a district ("Vinohrady")
+                city = (countries.region_town(loc.get("state"))
+                        or countries.address_town(loc.get("formatted_address"), iso, loc.get("state")) or "")
+            out.append({
+                "source": self.key, "id": e["id"], "url": f"https://www.bestcoastpairings.com/event/{e['id']}",
+                "name": (e.get("name") or "").strip(), "description": e.get("description") or "", "format_hint": None,
+                "date": dates["start"][:10], "end": (dates.get("end") or dates["start"])[:10],
+                "city": city, "raw_country": loc.get("country"),
+                "lat": point.get("latitude"), "lon": point.get("longitude"), "online": bool(e.get("isOnlineEvent")),
+                "players": n_players, "league": bool((e.get("format") or {}).get("leagueEvent")),
+                "rounds_hint": current if status.get("ended") else max(current - 1, 0),
+                "test": bool((e.get("flags") or {}).get("testEvent")), "fetched": det_raw is not None,
+                "faction_label": game.get("factionLabel") or (e.get("gameSystem") or {}).get("factionLabel"),
+                "results": results,
+            })
+        return out
+
+
+SOURCE = BCP()

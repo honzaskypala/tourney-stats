@@ -1,0 +1,247 @@
+"""Shared code: rate-limited HTTP client, the local database and name matching.
+
+Database model (one database for all sources and games):
+
+    games          (source, id, name, raw, fetched_at)         – each source's game catalogue
+    events         (source, id, game_id, start, version, raw, fetched_at)
+                                                               – event list entries as returned by the source
+    event_details  (source, event_id, version, raw, fetched_at)
+                                                               – players / results of one event
+    event_extra    (source, event_id, kind, version, raw, fetched_at)
+                                                               – further per-event data a source needs,
+                                                                 e.g. BCP round pairings (kind "pairings")
+                                                                 and army lists (kind "lists")
+    cards          (edition, code, name, type, deck, warband, fetched_at)
+                                                               – Warhammer Underworlds card catalogue
+                                                                 from UnderworldsDB (see wu_nemesis.py)
+
+`raw` columns keep the source's own JSON, so the generator can be improved
+without downloading again. `version` tells the crawler whether an event has
+changed since its details were downloaded.
+"""
+import datetime as dt
+import difflib
+import json
+import os
+import re
+import sqlite3
+import sys
+import time
+import unicodedata
+import urllib.error
+import urllib.parse
+import urllib.request
+
+DEFAULT_DB = "data/tourney.sqlite"
+LEGACY_DB = "data/bcp.sqlite"   # BCP-only database from earlier versions, migrated automatically
+LOG_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "logs")
+
+
+class _Tee:
+    """Writes to the console and to a log file at the same time."""
+
+    def __init__(self, stream, log):
+        self.stream, self.log = stream, log
+
+    def write(self, text):
+        self.stream.write(text)
+        self.log.write(text)
+        self.log.flush()
+
+    def flush(self):
+        self.stream.flush()
+        self.log.flush()
+
+
+def start_log(script, game):
+    """Copy everything the script prints (stdout and stderr) to logs/<script>-<time>-<game>.log."""
+    os.makedirs(LOG_DIR, exist_ok=True)
+    name = f"{script}-{time.strftime('%Y%m%d-%H%M%S')}-{slugify(game) or 'game'}.log"
+    log = open(os.path.join(LOG_DIR, name), "a", encoding="utf-8")
+    sys.stdout, sys.stderr = _Tee(sys.stdout, log), _Tee(sys.stderr, log)
+    print(f"Log: {os.path.relpath(log.name)}  |  command: {' '.join(sys.argv)}")
+
+
+def parse_date(s):
+    """date from "YYYY-MM-DD…" (date.fromisoformat needs Python 3.7; the server runs 3.6)."""
+    return dt.datetime.strptime(s[:10], "%Y-%m-%d").date()
+
+
+class SourceUnavailable(Exception):
+    """A source cannot be used right now (e.g. a missing or expired token); other sources still run."""
+
+
+# ---------------------------------------------------------------- HTTP client
+
+class Client:
+    """JSON over HTTP with at most one request every `delay` seconds (shared by all sources)."""
+
+    def __init__(self, delay=2.0):
+        self.delay = delay
+        self._last = 0.0
+        self.calls = 0
+
+    def request(self, url, *, query=None, body=None, headers=None, raw=False, binary=False):
+        query = {k: v for k, v in (query or {}).items() if v is not None}
+        if query:
+            url += "?" + urllib.parse.urlencode(query)
+        data = json.dumps(body).encode() if body is not None else None
+        hdrs = {"User-Agent": "tourney-stats/1.0", **(headers or {})}
+        if data is not None:
+            hdrs["Content-Type"] = "application/json"
+        for attempt in range(5):
+            wait = self._last + self.delay - time.monotonic()
+            if wait > 0:
+                time.sleep(wait)
+            self._last = time.monotonic()
+            self.calls += 1
+            req = urllib.request.Request(url, data=data, headers=hdrs, method="POST" if data is not None else "GET")
+            try:
+                with urllib.request.urlopen(req, timeout=60) as r:
+                    payload = r.read()
+                    if binary:      # e.g. a PDF
+                        return payload
+                    return payload.decode("utf-8", "replace") if raw else json.loads(payload)
+            except urllib.error.HTTPError as e:
+                if e.code == 404:
+                    return None
+                if e.code not in (429, 500, 502, 503, 504):
+                    raise
+                err = e
+            except (urllib.error.URLError, TimeoutError) as e:
+                err = e
+            backoff = self.delay * 2 ** (attempt + 1)
+            print(f"  ! {err} – retrying in {backoff:.0f} s", file=sys.stderr)
+            time.sleep(backoff)
+        raise RuntimeError(f"Server is not responding: {url}")
+
+
+# ---------------------------------------------------------------- database
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS games (
+    source TEXT, id TEXT, name TEXT, raw TEXT, fetched_at TEXT, PRIMARY KEY (source, id));
+CREATE TABLE IF NOT EXISTS events (
+    source TEXT, id TEXT, game_id TEXT, start TEXT, version TEXT, raw TEXT, fetched_at TEXT,
+    PRIMARY KEY (source, id));
+CREATE INDEX IF NOT EXISTS events_game_start ON events (source, game_id, start);
+CREATE TABLE IF NOT EXISTS event_details (
+    source TEXT, event_id TEXT, version TEXT, raw TEXT, fetched_at TEXT, PRIMARY KEY (source, event_id));
+CREATE TABLE IF NOT EXISTS event_extra (
+    source TEXT, event_id TEXT, kind TEXT, version TEXT, raw TEXT, fetched_at TEXT,
+    PRIMARY KEY (source, event_id, kind));
+CREATE TABLE IF NOT EXISTS cards (
+    edition INTEGER, code TEXT, name TEXT, type TEXT, deck TEXT, warband TEXT, fetched_at TEXT,
+    PRIMARY KEY (edition, code));
+"""
+
+
+def open_db(path, create=True):
+    if not create and not os.path.exists(path) and not (path == DEFAULT_DB and os.path.exists(LEGACY_DB)):
+        sys.exit(f"Database {path} does not exist – run crawl.py first.")
+    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+    fresh = not os.path.exists(path)
+    db = sqlite3.connect(path, timeout=120)   # wait for another running crawler to finish writing
+    db.executescript(SCHEMA)
+    if fresh and path == DEFAULT_DB and os.path.exists(LEGACY_DB):
+        _migrate_legacy(db, LEGACY_DB)
+    return db
+
+
+def _migrate_legacy(db, legacy_path):
+    """Copy the data of the old BCP-only database (data/bcp.sqlite) into the new model. The old file is kept."""
+    print(f"Migrating {legacy_path} into the new multi-source database…")
+    db.execute("ATTACH DATABASE ? AS old", (legacy_path,))
+    db.execute("INSERT OR IGNORE INTO games SELECT 'bcp', id, name, raw, fetched_at FROM old.game_systems")
+    db.execute("INSERT OR IGNORE INTO events SELECT 'bcp', id, game_system_id, start, updated_at, raw, fetched_at FROM old.events")
+    db.execute("INSERT OR IGNORE INTO event_details SELECT 'bcp', event_id, event_updated_at, raw, fetched_at FROM old.event_players")
+    db.commit()
+    db.execute("DETACH DATABASE old")
+    n = db.execute("SELECT count(*) FROM events").fetchone()[0]
+    print(f"  migrated {n} events")
+
+
+def now_iso():
+    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+
+
+# ---------------------------------------------------------------- names
+
+def norm(s):
+    """Lower case, no accents, only letters/digits separated by single spaces; 40k -> 40000."""
+    s = unicodedata.normalize("NFKD", (s or "").casefold())
+    s = "".join(c for c in s if not unicodedata.combining(c))
+    s = re.sub(r"(\d+)k\b", lambda m: m.group(1) + "000", s)
+    return re.sub(r"[^a-z0-9]+", " ", s).strip()
+
+
+# Faction names that differ too much to be matched automatically (key → key of the official name).
+FACTION_ALIASES = {
+    "garreksbloodreavers": "garreksreavers",
+}
+
+
+def name_key(s):
+    """Key for matching the same name across sources ("Borgit’s Beastgrabbaz" = "Borgit's Beastgrabbaz",
+    "The Jaws of Itzl" = "Jaws of Itzl")."""
+    key = re.sub(r"^the ", "", norm(re.sub(r"[’‘`´']", "", s or ""))).replace(" ", "")
+    return FACTION_ALIASES.get(key, key)
+
+
+def slugify(name):
+    return norm(name).replace(" ", "-")
+
+
+# Established community abbreviations that cannot be derived from the name.
+_NICKNAMES = {
+    "whu": "warhammer underworlds",
+    "kt": "kill team",
+    "tow": "warhammer the old world",
+    "mtg": "magic the gathering",
+    "swu": "star wars unlimited",
+    "wh40000": "warhammer 40000",
+}
+
+
+def _acronym(n):
+    return "".join(w[0] for w in n.split())
+
+
+def find_game(query, games, fuzzy=True):
+    """Find a game even from an inexact query ("underworlds", "warhammer-underworlds", "AoS", "40k").
+
+    games: list of dicts {id, name, ...}. Returns (game, None) or (None, candidates).
+    fuzzy=False skips the last, similarity-based step (used when matching a known game name
+    in another source, where "Warhammer The Old World" must not match "Warhammer Underworlds").
+    """
+    q = norm(query)
+    q = _NICKNAMES.get(q.replace(" ", ""), q)
+    q_compact = q.replace(" ", "")
+    if not q:
+        return None, []
+    rows = [(g, norm(g["name"])) for g in games if g.get("name")]
+
+    steps = [
+        [g for g, n in rows if g["id"] == query.strip() or str(g.get("code")) == query.strip()],
+        [g for g, n in rows if n.replace(" ", "") == q_compact],          # exact match (ignoring spaces)
+        [g for g, n in rows if _acronym(n) == q_compact],                  # acronym: aos, whu…
+        [g for g, n in rows if q_compact in n.replace(" ", "")],           # substring: underworlds
+        [g for g, n in rows if set(q.split()) <= set(n.split())],          # all words
+    ]
+    for cands in steps:
+        cands = sorted({g["id"]: g for g in cands}.values(), key=lambda g: len(norm(g["name"])))
+        if len(cands) == 1:
+            return cands[0], None
+        if cands:
+            # "sigmar" → "Age of Sigmar" when it is a prefix of all the others ("Age of Sigmar: Spearhead"…)
+            base = norm(cands[0]["name"])
+            if all(norm(g["name"]).startswith(base) for g in cands[1:]) and len(norm(cands[1]["name"])) > len(base):
+                return cands[0], None
+            return None, cands
+    if not fuzzy:
+        return None, []
+    names = {n: g for g, n in rows}
+    close = difflib.get_close_matches(q, names, n=5, cutoff=0.6)
+    if len(close) == 1 or (close and difflib.SequenceMatcher(None, q, close[0]).ratio() >= 0.85):
+        return names[close[0]], None
+    return None, [names[n] for n in close]
