@@ -21,6 +21,7 @@ changed since its details were downloaded.
 """
 import datetime as dt
 import difflib
+import http.client
 import json
 import os
 import re
@@ -108,7 +109,10 @@ class Client:
                 if e.code not in (429, 500, 502, 503, 504):
                     raise
                 err = e
-            except (urllib.error.URLError, TimeoutError) as e:
+            # OSError: on Python 3.6 socket.timeout is not a TimeoutError, and urlopen does not wrap errors
+            # while waiting for the response (timeout, ConnectionResetError, RemoteDisconnected) in URLError;
+            # HTTPException: a response cut short (IncompleteRead)
+            except (urllib.error.URLError, OSError, http.client.HTTPException) as e:
                 err = e
             backoff = self.delay * 2 ** (attempt + 1)
             print(f"  ! {err} – retrying in {backoff:.0f} s", file=sys.stderr)

@@ -16,6 +16,7 @@ event has changed since the last download.
 import argparse
 import datetime as dt
 import sys
+import traceback
 
 import common
 import wu_nemesis
@@ -49,6 +50,7 @@ def main():
     if wu_nemesis.applies(name):
         wu_nemesis.update_catalog(db, client, args.refresh)
 
+    failed = []
     for src in selected:
         if src.key in found:
             try:
@@ -56,7 +58,14 @@ def main():
             except common.SourceUnavailable as e:
                 db.commit()
                 print(f"WARNING: [{src.label}] skipped – {e}", file=sys.stderr)
+            except Exception:  # noqa: BLE001 – one failing source must not stop the others
+                db.commit()
+                print(f"ERROR: [{src.label}] failed – continuing with the other sources:\n{traceback.format_exc()}",
+                      file=sys.stderr)
+                failed.append(src.label)
     print(f"Done. API calls: {client.calls}. Database: {args.db}")
+    if failed:
+        sys.exit(f"Failed sources: {', '.join(failed)} – see the errors above")
 
 
 if __name__ == "__main__":

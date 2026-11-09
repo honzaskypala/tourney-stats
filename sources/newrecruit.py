@@ -89,7 +89,7 @@ class NewRecruit:
                                    (self.key, e["_id"], game["id"], e.get("start"),
                                     f"{e.get('status')}:{e.get('confirmed_participants')}", json.dumps(e), t))
                 # newest first – stop once a whole page is older than the range
-                oldest = min(((e.get("start") or "")[:10] for e in items), default="")
+                oldest = min(((e.get("start") or "9999")[:10] for e in items), default="")   # no date: not a stop
                 if not items or oldest < start.isoformat():
                     break
                 page += 1
