@@ -93,10 +93,12 @@ h1 { margin: 0; font-weight: 300; font-size: 40px; letter-spacing: .5px; }
 .years .short { display: none; }
 @media (max-width: 640px) { .years .long { display: none; } .years .short { display: inline; } }
 /* older years */
-.years select { background: var(--input-bg); border: 1px solid var(--panel-edge); color: var(--ink-2); border-radius: 999px;
+.years select { background: none; border: 1px solid var(--panel-edge); color: var(--ink-2); border-radius: 999px;
   padding: 3px 8px; font: inherit; font-size: 13px; cursor: pointer; }
 .years select:hover { color: var(--ink); }
-.years select.on { color: var(--ink); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--input-bg)); }
+.years select.on { color: var(--ink); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+/* the drop-down list itself is not transparent */
+.years select option { background: var(--panel); color: var(--ink); }
 /* time periods first, then a gap, then the Nemesis switch (Warhammer Underworlds only) */
 .filters-right { display: flex; align-items: center; gap: 28px; flex-wrap: wrap; margin-left: auto; }
 .switches { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
