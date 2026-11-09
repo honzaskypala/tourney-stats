@@ -29,7 +29,7 @@
 
   // ------------------------------------------------------------------ state
   const state = { view: "overview", cont: null, country: null, faction: null, minN: 10, sort: "wr", search: "",
-    period: null, formatOnly: false, gtOnly: false, legal: "all", tileFaction: "best", nemWarband: null, nemDeck: null, nemMin: 5, nemSort: "n" };
+    period: null, formatOnly: false, gtOnly: false, legal: "all", tileFaction: "best", nemWarband: null, nemDeck: null, nemMin: 5, nemSort: "n", trendMin: M.trendMin || 10 };
   function readHash() {
     const h = new URLSearchParams(location.hash.slice(1));
     state.view = h.get("v") || "overview";
@@ -726,8 +726,8 @@
     c.on("click", (p) => { const s = top[p.dataIndex]; if (s) { state.faction = s.f; render(); } });
   }
 
-  // winners & losers: change of win rate against the same-length period just before
-  const TREND_MIN = 3;   // entries needed in each of the two periods
+  // winners & losers: change of win rate against the same-length period just before; a faction needs
+  // at least state.trendMin entries (slider) in each of the two periods
   function renderTrend(all, vsCls) {
     const pr = prevRange(state.period);
     // nothing to compare with ("All", the oldest year): the panel is hidden (agreed with the user)
@@ -735,8 +735,8 @@
     if (!pr) return;
     const prev = new Map();
     const prevIdx = regionEvents(state.cont, state.country, true).filter((i) => E.date[i] >= pr[0] && E.date[i] <= pr[1]);
-    for (const s of factionStats(prevIdx, vsCls)) if (s.wr != null && s.n >= TREND_MIN) prev.set(s.f, s);
-    const rows = all.filter((s) => s.wr != null && s.n >= TREND_MIN && prev.has(s.f)).map((s) => ({ ...s, before: prev.get(s.f).wr, d: s.wr - prev.get(s.f).wr }));
+    for (const s of factionStats(prevIdx, vsCls)) if (s.wr != null && s.n >= state.trendMin) prev.set(s.f, s);
+    const rows = all.filter((s) => s.wr != null && s.n >= state.trendMin && prev.has(s.f)).map((s) => ({ ...s, before: prev.get(s.f).wr, d: s.wr - prev.get(s.f).wr }));
     const maxD = Math.max(1, ...rows.map((r) => Math.abs(r.d)));
     const sign = (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + nf1.format(Math.abs(v));
     const pctCell = (v) => `${nf1.format(v)} %`;
@@ -755,7 +755,7 @@
     show($("fa-up-table"), rows.filter((r) => r.d > 0).sort((a, b) => b.d - a.d || b.n - a.n).slice(0, 10));
     show($("fa-down-table"), rows.filter((r) => r.d < 0).sort((a, b) => a.d - b.d || b.n - a.n).slice(0, 10));
     $("fa-trend-led").textContent = state.period.endsWith("m") ? "" : `vs ${pr[0].slice(0, 4)}`;
-    $("fa-trend-note").textContent = t("noteTrend", { range: `${pr[0]} – ${pr[1]}`, factions: FLP.toLowerCase(), n: TREND_MIN });
+    $("fa-trend-note").textContent = t("noteTrend", { range: `${pr[0]} – ${pr[1]}`, factions: FLP.toLowerCase() });
   }
 
   // ------------------------------------------------------------------ world map (Events tab)
@@ -1067,6 +1067,9 @@
       state.view = l.closest(".panel").dataset.goto; render(); window.scrollTo({ top: 0 });
     }));
     $("fa-min").addEventListener("input", (e) => { state.minN = +e.target.value; $("fa-min-out").textContent = state.minN; render(); });
+    $("fa-trend-min").value = state.trendMin;
+    $("fa-trend-min-out").textContent = state.trendMin;
+    $("fa-trend-min").addEventListener("input", (e) => { state.trendMin = +e.target.value; $("fa-trend-min-out").textContent = state.trendMin; render(); });
     $("fa-sort").addEventListener("change", (e) => { state.sort = e.target.value; render(); });
     if (LEGAL) {
       $("fa-legal").hidden = false;

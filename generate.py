@@ -554,6 +554,8 @@ def main():
             # the global "<format> only" switch and the kind of the faction legality switch
             "onlyFormat": "Nemesis" if catalog else "Classified" if kill_team else None,
             "legalKind": "classified" if classified else "wu" if wu_nemesis.applies(name) else None,
+            # default minimum entries of "winners & losers" (Underworlds has far fewer events)
+            "trendMin": 3 if wu_nemesis.applies(name) else 10,
             "excel": None if args.no_excel else {lang: f"{slug}_{start}_{end}_{lang}.xlsx" for lang in LANGS}}
     if catalog:
         meta["decklists"] = {"recognised": sum(n for k, n in deck_stats.items() if isinstance(k, tuple) and k[1] != "unrecognised"),

@@ -88,7 +88,8 @@ both modes are defined as CSS variables at the top of `template/style.css`.
   with the podium rate (podiums / entries with a known placing). Then the **Winners & losers** panel: the 10
   factions whose win rate improved most and the 10 that declined most in the selected period against the
   period of the same length just before it (a year against the previous year, the last N months against
-  the N months before), only factions with at least 3 entries in each period; "All" and the oldest year have nothing to compare with, so the panel is hidden there.
+  the N months before), only factions with at least the minimum entries in each period (own slider; default 10, 3 for
+  Warhammer Underworlds); "All" and the oldest year have nothing to compare with, so the panel is hidden there.
 - **Tournament legal / Legacy** (Warhammer Underworlds only, Factions tab): show all warbands, only those
   allowed at tournaments or only Legacy ones (see below).
 - **Classified / Declassified** (Kill Team only, Teams tab): show all teams, only Classified or only

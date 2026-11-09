@@ -86,8 +86,8 @@ režimů jsou definované jako proměnné CSS na začátku `template/style.css`.
   graf 15 frakcí s nejvíce pódii (rozdělený na 1., 2. a 3. místo) a vedle něj tabulka s podílem pódií
   (pódia / výskyty se známým umístěním). Pak panel **Vzestupy a pády**: 10 frakcí s největším zlepšením
   a 10 s největším zhoršením win rate ve zvoleném období proti stejně dlouhému období těsně před ním
-  (rok proti předchozímu roku, posledních N měsíců proti N měsícům před nimi), jen frakce s alespoň 3 výskyty
-  v každém z obou období; u „Vše“
+  (rok proti předchozímu roku, posledních N měsíců proti N měsícům před nimi), jen frakce s alespoň nastaveným
+  minimem výskytů v každém z obou období (vlastní posuvník; výchozí 10, u Warhammer Underworlds 3); u „Vše“
   a nejstaršího roku není s čím srovnávat, panel se tam nezobrazuje.
 - **Povolené na turnajích / Legacy** (jen Warhammer Underworlds, záložka Warbandy): zobrazí všechny warbandy,
   jen povolené na turnajích nebo jen Legacy (viz níže).
