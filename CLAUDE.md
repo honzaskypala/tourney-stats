@@ -146,7 +146,9 @@ order (`CONT_ORDER`) so neighbouring colours stay distinguishable.
   organiser may have entered only the final standings) and events whose details are not downloaded
   are kept. E.g. BCP "Not Real" (2018, 8 players, round 1, never ended);
 - duplicates – the same event in another source (see below).
-Events with hidden placings stay in event counts but have no faction results.
+Events with hidden placings stay in event counts but have no faction results. Events whose details are not
+downloaded yet also stay (events, attendance); they are not an exclusion reason but reported separately
+(`meta.notFetched`, the footer line `notFetched` in `i18n.js`, the generator's "results not downloaded yet").
 
 **Left out of faction statistics only** (events and attendance still count; totals per reason are in
 `meta.factionExcluded` and the dashboard footer): events with fewer than `MIN_FACTION_FIELD` = 6
@@ -161,8 +163,13 @@ New Recruit skips `walkover` matches. Mirror matches are removed for BCP, Shadeg
 Recruit – ChampionsHub would need a pairings download per round.
 
 **Duplicates** (`dedupe`, only between different sources): same or neighbouring day, same country,
-and either a similar name (word Jaccard ≥0.5 ignoring generic words, or string ratio ≥0.75), or the
-same player count ≥4 with the same city or a ≥60 % identical faction field. The copy with more
+and either a similar name (word Jaccard ≥0.5 or string ratio ≥0.75, both ignoring generic words – "Warhammer
+Underworlds Grand Clash Kraków" vs "… Warszawa" are two events; names made only of generic words are compared
+whole), or the
+same player count ≥4 with the same city or a ≥60 % identical faction field – never when both places are known
+and ≥10 km apart (`SAME_PLACE_KM`; place = BCP venue coordinates, else the town: the median of the BCP venues in
+that town, else `countries.CITY_COORDS` – `countries.event_positions`; the user's rule for "Store Championship
+Brno" vs "… Praha", whose words alone give Jaccard 0.5; merged duplicates so far are ≤2 km apart). The copy with more
 results wins, then more players, then source order. When unsure, prefer one event too many over
 merging two different events (e.g. SG "Tabletop Gaming Center Underworlds" Connecticut vs BCP
 Newington, 2024-07-14, is intentionally left unmerged – BCP has no results for it).

@@ -4,8 +4,10 @@ BCP returns the `country` field inconsistently: an ISO code ("CZ"), an English n
 ("Czechia"), a local name ("Česko", "España", "Россия"), etc. This module maps it to
 an ISO 3166-1 alpha-2 code, a Czech and an English name, and a continent.
 """
+import collections
 import math
 import re
+import statistics
 import unicodedata
 
 CONTINENTS = {  # code -> (Czech, English)
@@ -171,7 +173,8 @@ def lookup(raw):
     return _ALIASES.get(_norm(raw))
 
 
-def _km(a, b):
+def km(a, b):
+    """Distance of two (lat, lon) points in kilometres."""
     lat1, lon1, lat2, lon2 = map(math.radians, (a[0], a[1], b[0], b[1]))
     h = math.sin((lat2 - lat1) / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin((lon2 - lon1) / 2) ** 2
     return 6371 * 2 * math.asin(math.sqrt(h))
@@ -202,7 +205,7 @@ def resolve_all(events):
         unknown.add(e["raw_country"] or "(empty)")
         best = None
         if e["lat"] is not None and known:
-            d, iso = min((_km((e["lat"], e["lon"]), p), iso) for p, iso in known)
+            d, iso = min((km((e["lat"], e["lon"]), p), iso) for p, iso in known)
             if d <= 300:
                 best = iso
         e["iso"] = best or "XX"
@@ -333,16 +336,12 @@ def places(events):
 
     A town's position is the median of its events' venue coordinates (BCP), else CITY_COORDS; the name is
     its most common spelling. Events with coordinates but no town get the nearest town within 30 km. Returns ([[name, lat, lon], …], Counter of (iso, town) without coordinates)."""
-    import collections
-    import statistics
-    coords, spell = collections.defaultdict(list), collections.defaultdict(collections.Counter)
+    spell = collections.defaultdict(collections.Counter)
     for e in events:
         if e["online"] or not e["city"] or e["iso"] in ("ONLINE", "XX"):
             continue
-        key = (e["iso"], _town_key(e["city"]))
-        spell[key][e["city"]] += 1
-        if e["lat"] is not None:
-            coords[key].append((e["lat"], e["lon"]))
+        spell[(e["iso"], _town_key(e["city"]))][e["city"]] += 1
+    medians = _town_medians(events, lambda e: (e["iso"], _town_key(e["city"])) if e["city"] else None)
     out, index, missing = [], {}, collections.Counter()
     for e in events:
         e["place"] = -1
@@ -350,10 +349,7 @@ def places(events):
         if key not in spell:
             continue
         if key not in index:
-            if coords[key]:
-                pos = (statistics.median(p[0] for p in coords[key]), statistics.median(p[1] for p in coords[key]))
-            else:
-                pos = CITY_COORDS.get(key)
+            pos = medians.get(key) or CITY_COORDS.get(key)
             if not pos:
                 missing[(e["iso"], e["city"])] += 1
                 continue
@@ -363,7 +359,36 @@ def places(events):
     # venue coordinates without a town (BCP): the nearest town of the same country within 30 km
     for e in events:
         if e["place"] < 0 and not e["online"] and e["lat"] is not None:
-            near = [(_km((e["lat"], e["lon"]), (p[1], p[2])), i) for key, i in index.items() if key[0] == e["iso"] for p in [out[i]]]
+            near = [(km((e["lat"], e["lon"]), (p[1], p[2])), i) for key, i in index.items() if key[0] == e["iso"] for p in [out[i]]]
             if near and min(near)[0] <= 30:
                 e["place"] = min(near)[1]
     return out, missing
+
+
+def _town_medians(events, key):
+    """{town key: (lat, lon)} – the median of the venue coordinates (BCP) of each town's events; key(e) → key or None."""
+    coords = collections.defaultdict(list)
+    for e in events:
+        k = key(e)
+        if k and e["lat"] is not None:
+            coords[k].append((e["lat"], e["lon"]))
+    return {k: (statistics.median(p[0] for p in v), statistics.median(p[1] for p in v)) for k, v in coords.items()}
+
+
+def event_positions(events):
+    """Where each event took place as far as the data tells, for telling apart events with similar names:
+    [(lat, lon) or None] in the order of `events` – the venue (BCP), else its town (the median of the venues
+    in that town in the same data, else CITY_COORDS); None for online events and unknown places."""
+    def town(e):
+        iso = lookup(e["raw_country"])
+        return (iso, _town_key(e["city"])) if iso and e["city"] else None
+    medians = _town_medians(events, town)
+    out = []
+    for e in events:
+        if e["online"]:
+            out.append(None)
+        elif e["lat"] is not None:
+            out.append((e["lat"], e["lon"]))
+        else:
+            out.append(medians.get(town(e)) or CITY_COORDS.get(town(e)))
+    return out

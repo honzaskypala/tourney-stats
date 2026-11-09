@@ -1056,6 +1056,7 @@
     $("footer").innerHTML = esc(t("generatedFrom", { date: M.generated, sources: D.sources.join(", ") })) +
       (D.sources.length > 1 ? `<br>${esc(t("eventsBySource", { list: perSource }))}` : "") +
       (skipped ? `<br>${esc(t("skippedEvents", { list: skipped }))}` : "") +
+      (M.notFetched ? `<br>${esc(t("notFetched", { n: nf.format(M.notFetched) }))}` : "") +
       (M.unknownCountries && M.unknownCountries.length ? `<br>${esc(t("unknownCountries", { list: M.unknownCountries.join(", ") }))}` : "");
     const facOut = Object.entries(M.factionExcluded || {}).filter(([, n]) => n)
       .map(([k, n]) => (S.factionOut[k] || k).replace("{n}", nf.format(n)).replace("{min}", M.minFactionField)).join(", ");

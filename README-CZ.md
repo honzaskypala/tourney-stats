@@ -138,8 +138,9 @@ kratších obdobích.
 - **Duplicity**: stejný turnaj může být zveřejněný ve více zdrojích. Turnaje z různých zdrojů ve stejný
   nebo sousední den a ve stejné zemi se počítají jednou, když mají podobný název, nebo stejný počet
   hráčů (aspoň 4) a k tomu stejné město či z velké části stejné složení frakcí (např. „Faraos Casual
-  turnering april 2026“ na Shadeglass = „CPH Monthly April 2026“ na BCP). Ponechá se kopie s více
-  výsledky. Generátor vypíše každou odstraněnou duplicitu.
+  turnering april 2026“ na Shadeglass = „CPH Monthly April 2026“ na BCP) – nikdy ale, když je známé místo
+  konání obou a je od sebe aspoň 10 km („Store Championship Brno“ a „Store Championship Praha“ zůstanou dva
+  turnaje). Ponechá se kopie s více výsledky. Generátor vypíše každou odstraněnou duplicitu.
 - **Frakce** se mezi zdroji párují podle názvu bez ohledu na velikost písmen, diakritiku, apostrofy
   a úvodní „The“ („Borgit’s Beastgrabbaz“ = „Borgit's Beastgrabbaz“, „The Jaws of Itzl“ = „Jaws of Itzl“);
   sloučí se i názvy lišící se jen překlepem (podobnost nad 90 %, např. „Condemners“ / „Condemnors“).

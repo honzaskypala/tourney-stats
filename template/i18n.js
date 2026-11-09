@@ -48,6 +48,7 @@ window.I18N = (function () {
       // footer
       generatedFrom: "Generated {date} from {sources} data.", eventsBySource: "Events by source – {list}.", thSource: "Source",
       skippedEvents: "Excluded events – {list}.",
+      notFetched: "Events whose results are not downloaded yet (counted in the events, run the crawler): {n}.",
       unknownCountries: "Unrecognised country names (country estimated from location): {list}.",
       excel: "Excel",
       total: "Total:", perMonth: "avg {n} / month", perMonthShort: "avg {n} / mo", formats: "Formats", eventsByFormat: "Events by format", eventsByFormatShort: "By format", thFormat: "Format", unknownFormat: "Unknown", thShareEvents: "Share",
@@ -58,7 +59,7 @@ window.I18N = (function () {
       period: "Period:", allYears: "All", lastMonthsN: { one: "Last month", other: "Last {n} months" },
       lastMonthsShortN: { one: "1 month", other: "{n} months" }, olderYears: "Older", mostSuccessful: "most successful: {name} (WR {p} %)", mostSuccessfulShort: "best: {name} (WR {p} %)", tileToggleHint: "Click to switch between most successful and most played",
       skip: { league: "league (long-running competition, not a single tournament)", duplicate: "duplicate – the same event in another source", test: "test event", testName: "the word \"test\" in the name", future: "future event", fewPlayers: "fewer than 2 players (did not take place)", fewRounds: "fewer than 2 rounds played (test event)",
-        notFetched: "results not downloaded yet (run the crawler)", genericName: "a generic placeholder name (e.g. \"New Tournament\")" },
+        genericName: "a generic placeholder name (e.g. \"New Tournament\")" },
       factionPlural: { Warband: "Warbands", Faction: "Factions", Army: "Armies", Team: "Teams", Leader: "Leaders", Alliance: "Alliances" },
       factionOf: { Warband: "warband", Faction: "faction", Army: "army", Team: "team", Leader: "leader", Alliance: "alliance" },
       // Nemesis (Warhammer Underworlds)
@@ -132,6 +133,7 @@ window.I18N = (function () {
       entriesN: { one: "{n} výskyt", few: "{n} výskyty", other: "{n} výskytů" },
       generatedFrom: "Vygenerováno {date} z dat {sources}.", eventsBySource: "Turnaje podle zdroje – {list}.", thSource: "Zdroj",
       skippedEvents: "Vynechané turnaje – {list}.",
+      notFetched: "Turnaje se zatím nestaženými výsledky (v počtu turnajů započítány, spusťte crawler): {n}.",
       unknownCountries: "Nerozpoznané názvy zemí (země odhadnuta podle polohy): {list}.",
       excel: "Excel",
       total: "Celkem:", perMonth: "Ø {n} / měsíc", perMonthShort: "Ø {n} / m", formats: "Formáty", eventsByFormat: "Turnaje podle formátu", eventsByFormatShort: "Podle formátu", thFormat: "Formát", unknownFormat: "Neznámý", thShareEvents: "Podíl",
@@ -142,7 +144,7 @@ window.I18N = (function () {
       period: "Časové období:", allYears: "Vše", lastMonthsN: { one: "Poslední měsíc", few: "Poslední {n} měsíce", other: "Posledních {n} měsíců" },
       lastMonthsShortN: { one: "1 měsíc", few: "{n} měsíce", other: "{n} měsíců" }, olderYears: "Starší", mostSuccessful: "nejúspěšnější: {name} (WR {p} %)", mostSuccessfulShort: "nejlepší: {name} (WR {p} %)", tileToggleHint: "Kliknutím přepnete mezi nejúspěšnější a nejhranější",
       skip: { league: "liga (dlouhodobá soutěž, ne jednorázový turnaj)", duplicate: "duplicita – stejný turnaj v jiném zdroji", test: "testovací turnaj", testName: "slovo „test“ v názvu", future: "budoucí turnaj", fewPlayers: "méně než 2 hráči (neuskutečněný turnaj)", fewRounds: "méně než 2 odehraná kola (testovací turnaj)",
-        notFetched: "výsledky zatím nestažené (spusťte crawler)", genericName: "obecný název bez obsahu (např. „New Tournament“)" },
+        genericName: "obecný název bez obsahu (např. „New Tournament“)" },
       factionSingular: { Warband: "Warbanda", Faction: "Frakce", Army: "Armáda", Team: "Tým", Alliance: "Aliance" },
       factionPlural: { Warband: "Warbandy", Faction: "Frakce", Army: "Armády", Team: "Týmy", Leader: "Leadeři", Alliance: "Aliance" },
       factionOf: { Warband: "warband", Faction: "frakcí", Army: "armád", Team: "týmů", Leader: "leaderů", Alliance: "aliancí" },

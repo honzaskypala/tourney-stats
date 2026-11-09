@@ -37,7 +37,6 @@ SKIP_TEXT = {
     "future": ("budoucí turnaj", "future event"),
     "fewPlayers": ("méně než 2 hráči (neuskutečněný turnaj)", "fewer than 2 players (did not take place)"),
     "fewRounds": ("méně než 2 odehraná kola (testovací turnaj)", "fewer than 2 rounds played (test event)"),
-    "notFetched": ("výsledky zatím nestažené (spusťte crawler)", "results not downloaded yet (run the crawler)"),
     "league": ("liga (dlouhodobá soutěž, ne jednorázový turnaj)", "league (long-running competition, not a single tournament)"),
     "duplicate": ("duplicita – stejný turnaj v jiném zdroji", "duplicate – the same event in another source"),
     "genericName": ("obecný název bez obsahu (např. „New Tournament“)", "a generic placeholder name (e.g. \"New Tournament\")"),
@@ -128,21 +127,35 @@ def _results_count(e):
     return sum(1 for r in e["results"] if r["placing"])
 
 
+SAME_PLACE_KM = 10       # events with known places this far apart are never duplicates
+
+
 def dedupe(events):
     """The same tournament may be published in more than one source. Events of different sources
-    on the same or neighbouring day, in the same country, with a similar name are one event; the
-    copy with more results is kept (on a tie the source listed first in sources.SOURCES)."""
+    on the same or neighbouring day, in the same country, with a similar name are one event – unless
+    their known places are SAME_PLACE_KM or more apart; the copy with more results is kept (on a tie
+    the source listed first in sources.SOURCES)."""
     order = {s.key: i for i, s in enumerate(sources.SOURCES)}
     stop = {"warhammer", "underworlds", "tournament", "torneo", "turniej", "turnaj", "tournoi", "turnier",
             "clash", "event", "the", "of", "de", "del", "la", "el", "and", "y"}
 
     def words(e):
-        return {w for w in common.norm(e["name"]).split() if w not in stop and len(w) > 1}
+        return [w for w in common.norm(e["name"]).split() if w not in stop and len(w) > 1]
+
+    position = dict(zip(map(id, events), countries.event_positions(events)))
 
     def similar(a, b):
+        # events held in different places are different events, whatever their names
+        pa, pb = position[id(a)], position[id(b)]
+        if pa and pb and countries.km(pa, pb) >= SAME_PLACE_KM:
+            return False
         wa, wb = words(a), words(b)
-        jacc = len(wa & wb) / len(wa | wb) if wa and wb else 0
-        ratio = difflib.SequenceMatcher(None, common.norm(a["name"]), common.norm(b["name"])).ratio()
+        jacc = len(set(wa) & set(wb)) / len(set(wa) | set(wb)) if wa and wb else 0
+        # string similarity without the generic words too: "Warhammer Underworlds Grand Clash Kraków" and
+        # "… Warszawa" are 90 % alike as a whole, but "grand krakow" and "grand warszawa" are not
+        # (names made only of generic words are compared whole)
+        ratio = difflib.SequenceMatcher(None, " ".join(wa) if wa and wb else common.norm(a["name"]),
+                                        " ".join(wb) if wa and wb else common.norm(b["name"])).ratio()
         if jacc >= 0.5 or ratio >= 0.75:
             return True
         # differently named copies: same number of players and the same city or a similar field of factions
@@ -220,8 +233,6 @@ def load(db, found, start, end, game_formats, catalog=None, kill_team=False, cla
     deck_stats = collections.Counter()
     events, results = [], []
     for e in kept:
-        if not e["fetched"]:
-            skipped["notFetched"] += 1
         idx = len(events)
         for r in e["results"]:
             r["nem"] = catalog.parse(r.get("decklist"), e["date"], r["fname"]) if catalog and r.get("decklist") else None
@@ -238,7 +249,9 @@ def load(db, found, start, end, game_formats, catalog=None, kill_team=False, cla
                 deck_stats["formatFromDecks"] += 1
         if fmt is None and game_formats and e.get("format_fallback"):
             fmt = formats.detect(game_formats, "", "", e["date"], e["format_fallback"])
-        events.append({**{k: e[k] for k in ("source", "url", "name", "date", "city", "raw_country", "lat", "lon", "online", "players")},
+        # events whose details are not downloaded yet still count (events, attendance) – reported separately
+        events.append({**{k: e[k] for k in ("source", "url", "name", "date", "city", "raw_country", "lat", "lon", "online",
+                                            "players", "fetched")},
                        "format": fmt, "has_results": any(r["placing"] for r in e["results"]), "gt": is_gt(e),
                        "gt_unknown": (e["players"] or len(e["results"])) >= GT_MIN_PLAYERS and not rounds_known(e)})
         faction_out["mirrors"] += sum(r.get("mirrors") or 0 for r in e["results"])
@@ -560,6 +573,7 @@ def main():
     by_src = collections.Counter(data["sources"][i] for i in data["events"]["src"])
     meta = {"game": name, "factionLabel": label or "Faction", "start": start, "end": end,
             "generated": generated_at(), "skipped": dict(skipped),
+            "notFetched": sum(1 for e in events if not e["fetched"]),
             "unknownCountries": sorted(unknown), "sourceCounts": dict(by_src),
             "factionExcluded": dict(faction_out), "minFactionField": MIN_FACTION_FIELD,
             # the global "<format> only" switch and the kind of the faction legality switch
@@ -599,6 +613,8 @@ def main():
           f" (events with {GT_MIN_PLAYERS}+ players but unknown rounds, not counted: {sum(e['gt_unknown'] for e in events)})")
     for reason, n in skipped.items():
         print(f"  excluded – {SKIP_TEXT[reason][1]}: {n}")
+    if meta["notFetched"]:
+        print(f"  ! results not downloaded yet (the events are counted, run crawl.py): {meta['notFetched']}")
     for reason, n in faction_out.items():
         print(f"  left out of faction statistics – {reason}: {n}")
     if catalog:

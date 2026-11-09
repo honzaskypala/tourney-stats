@@ -63,6 +63,26 @@ def test_duplicates():
     # generic words ("Warhammer Underworlds Tournament") are ignored when comparing the names' words
     assert len(generate.dedupe([event("bcp", "Warhammer Underworlds Tournament Kraków Spring"),
                                 event("shadeglass", "Kraków Spring")])[0]) == 1
+    # names alike only in their generic part: two events (the whole names are 90 % alike)
+    assert len(generate.dedupe([event("bcp", "Warhammer Underworlds Grand Clash Kraków"),
+                                event("shadeglass", "Warhammer Underworlds Grand Clash Warszawa")])[0]) == 2
+    # known places ≥10 km apart: two events, however alike the names (Brno–Praha: 2 of 4 words shared = Jaccard 0.5)
+    brno = dict(event("bcp", "Underworlds Store Championship Brno", city="Brno"), lat=49.195, lon=16.608)
+    praha = dict(event("shadeglass", "Underworlds Store Championship Praha", city="Praha"), lat=50.087, lon=14.421)
+    assert len(generate.dedupe([brno, praha])[0]) == 2
+    # a town without coordinates is placed by CITY_COORDS: a BCP venue in Gliwice vs Shadeglass "Kraków"
+    assert len(generate.dedupe([dict(event("bcp", "Silesian Clash", country="PL", city="Gliwice"), lat=50.29, lon=18.67),
+                                event("shadeglass", "Silesian Clash", country="PL", city="Kraków")])[0]) == 2
+    # the same place: still one event (Shadeglass "Copenhagen" = CITY_COORDS, BCP venue in København)
+    assert len(generate.dedupe([dict(event("bcp", "CPH Monthly", country="DK", city="København", players=8),
+                                     lat=55.68, lon=12.57),
+                                event("shadeglass", "CPH Monthly", country="DK", city="Copenhagen", players=8)])[0]) == 1
+    # an unknown place does not keep events apart (ChampionsHub "Polska" as the town)
+    assert len(generate.dedupe([event("shadeglass", "Hexensnacht", country="PL", city="Mielec"),
+                                event("championshub", "Hexensnacht", country="PL", city="Polska")])[0]) == 1
+    # names made only of generic words are compared whole
+    assert len(generate.dedupe([event("bcp", "Warhammer Underworlds Tournament"),
+                                event("shadeglass", "Underworlds Tournament")])[0]) == 1
     # same name in another country, two days apart, or in the same source: not merged
     assert len(generate.dedupe([a, event("championshub", "Grand Clash Brno", country="PL")])[0]) == 2
     assert len(generate.dedupe([a, event("championshub", "Grand Clash Brno", date="2025-06-03")])[0]) == 2
@@ -86,6 +106,23 @@ def test_duplicates_connecticut_left_unmerged():
                                                                     "xandirestruthseekers"], 1)])
     keep, dropped = generate.dedupe([bcp, sg])
     assert len(keep) == 2 and not dropped
+
+
+def test_events_without_downloaded_results_are_counted():
+    import json
+    import sqlite3
+    db = sqlite3.connect(":memory:")
+    db.executescript(generate.common.SCHEMA)
+    players = [{"id": p, "placing": i, "faction": {"name": "Orks"}} for i, p in enumerate(("p", "q"), 1)]
+    for eid, details in (("E1", {"active": players}), ("E2", None)):
+        raw = {"id": eid, "name": "Cup " + eid, "dates": {"start": "2025-06-01T09:00:00Z"},
+               "location": {"country": "CZ", "city": "Brno"}, "playerCounts": {"total": 8}, "status": {"currentRound": 4, "ended": True}}
+        db.execute("INSERT INTO events VALUES ('bcp',?,'G','2025-06-01T09:00:00Z','v',?,'')", (eid, json.dumps(raw)))
+        if details:
+            db.execute("INSERT INTO event_details VALUES ('bcp',?,'v',?,'')", (eid, json.dumps(details)))
+    events, _, _, skipped, _, _, _ = generate.load(db, {"bcp": {"id": "G"}}, "2025-06-01", "2025-06-01", None)
+    assert [(e["name"], e["fetched"]) for e in events] == [("Cup E1", True), ("Cup E2", False)], events
+    assert "notFetched" not in skipped and not skipped, skipped       # not reported as excluded
 
 
 def build_factions(counts):

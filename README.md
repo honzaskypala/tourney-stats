@@ -141,7 +141,9 @@ shorter periods.
   different sources on the same or a neighbouring day, in the same country are counted once when they
   have a similar name, or the same number of players (at least 4) and the same city or a largely
   identical field of factions (e.g. "Faraos Casual turnering april 2026" on Shadeglass = "CPH Monthly
-  April 2026" on BCP). The copy with more results is kept. The generator prints every duplicate it removes.
+  April 2026" on BCP) – but never when their places are known and at least 10 km apart ("Store Championship
+  Brno" and "Store Championship Praha" stay two events). The copy with more results is kept. The generator
+  prints every duplicate it removes.
 - **Attendance** = the sum of players registered at events (a player who attends
   several events is counted several times).
 - **Win rate** = (wins + ½ draws) / games played.

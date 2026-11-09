@@ -44,6 +44,18 @@ def test_resolve_all():
     assert unknown == {"Malopolska?", "Nowhere"}, unknown
 
 
+def test_event_positions():
+    events = [
+        {"raw_country": "CZ", "city": "Brno", "lat": 49.2, "lon": 16.6, "online": False},      # the venue
+        {"raw_country": "Czechia", "city": "brno", "lat": None, "lon": None, "online": False},  # town: median of venues
+        {"raw_country": "PL", "city": "Kraków", "lat": None, "lon": None, "online": False},    # town: CITY_COORDS
+        {"raw_country": "PL", "city": "Polska", "lat": None, "lon": None, "online": False},    # unknown
+        {"raw_country": None, "city": "Vassal", "lat": 1.0, "lon": 1.0, "online": True},       # online: no place
+    ]
+    assert c.event_positions(events) == [(49.2, 16.6), (49.2, 16.6), (50.062, 19.937), None, None]
+    assert round(c.km((49.195, 16.608), (50.087, 14.421))) == 186          # Brno – Praha
+
+
 def test_places():
     events = [
         {"iso": "PL", "city": "Bielsko-Biała", "lat": None, "lon": None, "online": False},
