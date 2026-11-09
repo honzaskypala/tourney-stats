@@ -95,6 +95,16 @@
   const PERIODS = [...(NEWEST_YEAR ? YEARS : []), ...LAST_N.map((n) => `${n}m`)];
   // first and last day of a period (null = everything)
   const periodRange = (p) => !p ? null : p.endsWith("m") ? [dayAfter(monthsBack(parseInt(p, 10))), LATEST] : [`${p}-01-01`, `${p}-12-31`];
+  // the period of the same length just before (winners & losers); null = nothing to compare with
+  const prevRange = (p) => {
+    if (!p) return null;
+    if (p.endsWith("m")) {
+      const n = parseInt(p, 10), r = [dayAfter(monthsBack(2 * n)), monthsBack(n)];
+      return r[0] >= M.start ? r : null;
+    }
+    const y = String(+p - 1);
+    return YEARS.includes(y) ? [`${y}-01-01`, `${y}-12-31`] : null;
+  };
   // months shown in the charts: every month the period touches (a rolling period starts mid-month)
   const periodMonths = (p) => { const r = periodRange(p); return r ? ALL_MONTHS.filter((k) => k >= r[0].slice(0, 7) && k <= r[1].slice(0, 7)) : ALL_MONTHS; };
   // length of the period in months for "N months" and "avg per month" (a rolling period is exactly n months)
@@ -615,6 +625,7 @@
     const list = sortFactions(all);
     $("fa-legal").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.l === state.legal));
     renderPodium(all);
+    renderTrend(all, vsCls);
     window.I18N.setText($("fa-led-title"), t("factionsSuccess", { factions: FLP }), t("factionsSuccessShort"));
     $("fa-led").textContent = `${list.length} / ${all.length}`;
     const min = minFor(all);
@@ -713,6 +724,36 @@
     }, true);
     c.off("click");
     c.on("click", (p) => { const s = top[p.dataIndex]; if (s) { state.faction = s.f; render(); } });
+  }
+
+  // winners & losers: change of win rate against the same-length period just before (no minimum of entries)
+  function renderTrend(all, vsCls) {
+    const pr = prevRange(state.period);
+    const prev = new Map();
+    if (pr) {
+      const idx = regionEvents(state.cont, state.country, true).filter((i) => E.date[i] >= pr[0] && E.date[i] <= pr[1]);
+      for (const s of factionStats(idx, vsCls)) if (s.wr != null) prev.set(s.f, s);
+    }
+    const rows = all.filter((s) => s.wr != null && prev.has(s.f)).map((s) => ({ ...s, before: prev.get(s.f).wr, d: s.wr - prev.get(s.f).wr }));
+    const maxD = Math.max(1, ...rows.map((r) => Math.abs(r.d)));
+    const sign = (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + nf1.format(Math.abs(v));
+    const pctCell = (v) => `${nf1.format(v)} %`;
+    const show = (el, list) => {
+      list.forEach((r, i) => { r._rank = i + 1; r._key = r.f; });
+      table(el, [
+        { t: "#", num: true, f: (r) => r._rank },
+        { t: FL, cls: "name", f: (r) => esc(r.name) },
+        // the change first: on phones the table scrolls sideways
+        { t: t("thChange"), num: true, f: (r) => `${bar(Math.abs(r.d), maxD, r.d >= 0 ? C.cat[0] : C.cat[4])}${sign(r.d)}` },
+        { t: t("thBefore"), num: true, f: (r) => pctCell(r.before) },
+        { t: t("thNow"), num: true, f: (r) => pctCell(r.wr) },
+        { t: t("thOccurrences"), num: true, f: (r) => nf.format(r.n) },
+      ], list, (r) => { state.faction = r.f; render(); }, state.faction);
+    };
+    show($("fa-up-table"), rows.filter((r) => r.d > 0).sort((a, b) => b.d - a.d || b.n - a.n).slice(0, 10));
+    show($("fa-down-table"), rows.filter((r) => r.d < 0).sort((a, b) => a.d - b.d || b.n - a.n).slice(0, 10));
+    $("fa-trend-led").textContent = pr ? (state.period.endsWith("m") ? "" : `vs ${pr[0].slice(0, 4)}`) : "";
+    $("fa-trend-note").textContent = pr ? t("noteTrend", { range: `${pr[0]} – ${pr[1]}`, factions: FLP.toLowerCase() }) : t("noteTrendNone");
   }
 
   // ------------------------------------------------------------------ world map (Events tab)

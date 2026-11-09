@@ -84,7 +84,10 @@ režimů jsou definované jako proměnné CSS na začátku `template/style.css`.
 - **Záložka frakcí (Warbandy)**: graf úspěšnosti nad tabulkou s výskytem, win rate, percentilem, podílem,
   počtem turnajů, výher, remíz, proher, 1. míst a pódií (1. až 3. místo). Pod ní panel **Pódium**: sloupcový
   graf 15 frakcí s nejvíce pódii (rozdělený na 1., 2. a 3. místo) a vedle něj tabulka s podílem pódií
-  (pódia / výskyty se známým umístěním).
+  (pódia / výskyty se známým umístěním). Pak panel **Vzestupy a pády**: 10 frakcí s největším zlepšením
+  a 10 s největším zhoršením win rate ve zvoleném období proti stejně dlouhému období těsně před ním
+  (rok proti předchozímu roku, posledních N měsíců proti N měsícům před nimi), bez minima výskytů; u „Vše“
+  a nejstaršího roku není s čím srovnávat.
 - **Povolené na turnajích / Legacy** (jen Warhammer Underworlds, záložka Warbandy): zobrazí všechny warbandy,
   jen povolené na turnajích nebo jen Legacy (viz níže).
 - **Classified / Declassified** (jen Kill Team, záložka Týmy): zobrazí všechny týmy, jen Classified nebo jen

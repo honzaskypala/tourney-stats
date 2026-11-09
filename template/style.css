@@ -129,6 +129,8 @@ main { padding: 20px 28px 40px; max-width: 1700px; margin: 0 auto; }
 .g-ov1 { grid-template-columns: 1.6fr 1fr; }
 .g-ov2 { grid-template-columns: 1fr 1.6fr; }
 .g-2 { grid-template-columns: 1fr 1fr; }
+.g-trend > div { min-width: 0; }   /* a wide table scrolls inside instead of widening the page */
+@media (max-width: 640px) { .g-trend td.name { white-space: normal; min-width: 110px; } }   /* the change stays visible */
 .g-fa { grid-template-columns: 1.1fr 1fr; gap: 18px; }
 .g-fmt { grid-template-columns: 1fr 1.6fr; gap: 18px; align-items: start; }
 /* warband + decks and deck combinations have W/D/L/podium columns – too wide to sit side by side */

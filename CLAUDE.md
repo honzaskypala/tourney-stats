@@ -285,6 +285,12 @@ the only source of 1st-edition history. New Recruit has very few tournaments (Ao
 - Factions tab: the scatter chart above the table (table columns include wins, draws, losses, 1st places,
   podium = 1st–3rd); below the faction detail a Podium panel (stacked bars 1st/2nd/3rd for the 15 factions
   with most podiums + table with the podium rate = podiums / entries with a placing).
+- Factions tab, after the Podium panel: "Vzestupy a pády" / "Winners & losers" (phone title Trendy / Trends) –
+  two tables (top 10 improvement, top 10 decline) of the win-rate change in percentage points against the
+  same-length period just before (`prevRange`: year → previous year, last N months → the N months before;
+  "All" and the oldest year → a note, empty tables). Agreed with the user: no minimum of entries, a faction
+  needs games in both periods; region, format/GT switches and the legality switch apply as in the faction
+  table. The change column comes right after the name and names wrap on phones (`.g-trend`).
 - Warhammer Underworlds only: an All / Tournament legal / Legacy switch on the Factions tab (hash `l`),
   from `data.factionLegal` (`wu_nemesis.LEGAL_WARBANDS` / `LEGACY_WARBANDS`, OP format rules of Feb 2026
   = UnderworldsDB `data-warbandOPLegal`); today's legality applies to the whole period, unknown names
