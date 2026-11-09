@@ -81,12 +81,15 @@ def publish(slug, folder, remote, upload_all=False):
         lines.append(f"set ssl:ca-file {_q(os.environ['SSL_CERT_FILE'])}")
     if host.get("tls_fingerprint"):
         lines.append(f"set ssl:verify-certificate/{host['tls_fingerprint']} no")
-    lines += [f"open -u {_q(host['user'] + ',' + host['password'])} -p {int(host.get('port', 21))} ftp://{host['host']}",
-             f"mkdir -p -f {_q(remote)}", f"cd {_q(remote)}", f"lcd {_q(folder)}"]
-    for d in sorted({os.path.dirname(f) for f in changed} - {""}):
-        lines.append(f"mkdir -p -f {_q(d)}")
+    lines.append(f"open -u {_q(host['user'] + ',' + host['password'])} -p {int(host.get('port', 21))} ftp://{host['host']}")
+    # mkdir fails when the directory exists (even with -f) and rm when the file is already gone: not fatal
+    lines += ["set cmd:fail-exit no", f"mkdir -p -f {_q(remote)}", "set cmd:fail-exit yes",
+              f"cd {_q(remote)}", f"lcd {_q(folder)}", "set cmd:fail-exit no"]
+    lines += [f"mkdir -p -f {_q(d)}" for d in sorted({os.path.dirname(f) for f in changed} - {""})]
+    lines.append("set cmd:fail-exit yes")
     lines += [f"put {_q(f)} -o {_q(f)}" for f in changed]
-    lines += [f"rm -f {_q(f)}" for f in removed]
+    lines.append("set cmd:fail-exit no")
+    lines += [f"rm -f {_q(f)}" for f in removed] + ["pwd"]   # exit code of the last command: success
     # the script holds the password: a private temporary file, not the command line (visible in `ps`)
     fd, script = tempfile.mkstemp(suffix=".lftp")
     try:
