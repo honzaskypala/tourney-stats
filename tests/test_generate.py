@@ -172,8 +172,12 @@ def test_generated_at_has_time_zone():
 
 def test_edition_start():
     wu = "Warhammer Underworlds"
-    assert generate.edition_start(wu, ["2024-03-01", "2024-11-16"]) == "2024-11-16"   # events on both sides
-    assert generate.edition_start(wu, ["2024-11-16", "2025-06-01"]) is None           # 2nd edition only
-    assert generate.edition_start(wu, ["2024-01-01", "2024-11-15"]) is None           # 1st edition only
-    assert generate.edition_start("Kill Team", ["2024-03-01", "2025-06-01"]) is None  # other games
-    assert generate.edition_start(wu, []) is None
+    none = (None, None)
+    assert generate.edition_start(wu, ["2024-03-01", "2024-11-16"]) == ("2024-11-16", None)   # events on both sides
+    assert generate.edition_start(wu, ["2024-11-16", "2025-06-01"]) == none           # 2nd edition only
+    assert generate.edition_start(wu, ["2024-01-01", "2024-11-15"]) == none           # 1st edition only
+    assert generate.edition_start(wu, []) == none
+    # Kill Team: "KT24" since Hivestorm
+    assert generate.edition_start("Kill Team", ["2024-09-01", "2024-10-05"]) == ("2024-10-05", "KT24")
+    assert generate.edition_start("Kill Team", ["2024-10-05", "2026-06-01"]) == none
+    assert generate.edition_start("Age of Sigmar", ["2020-01-01", "2026-06-01"]) == none     # other games

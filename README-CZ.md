@@ -60,8 +60,8 @@ režimů jsou definované jako proměnné CSS na začátku `template/style.css`.
 ### Ovládání dashboardu
 
 - **Region**: kliknutím na kontinent nebo zemi (v tabulce nebo v grafu) se přiblížíte; zpět vede drobečková navigace nahoře.
-- **Časové období**: tlačítka vedle regionu – „Vše“, „2. edice“ (jen Warhammer Underworlds, když data obsahují
-  turnaje před 16. 11. 2024 – Embergard – i po něm; od toho dne do nejnovějšího turnaje; výchozí volba, „Vše“ je třeba
+- **Časové období**: tlačítka vedle regionu – „Vše“, aktuální edice – „2. edice“ u Warhammer Underworlds (od 16. 11. 2024 –
+  Embergard), „KT24“ u Kill Teamu (od 5. 10. 2024 – Hivestorm); jen když data obsahují turnaje před tímto dnem i po něm; od toho dne do nejnovějšího turnaje; výchozí volba, „Vše“ je třeba
   zvolit), nejnovější kalendářní rok (jen když data pokrývají víc
   let), „Poslední měsíc“, „Poslední 3 měsíce“ a „Posledních 6 měsíců“ (klouzavě zpět od nejnovějšího
   turnaje v datech, např. 1. 10.–31. 10. nebo 10. 9.–9. 10., i přes přelom roku; jen když jsou kratší než celá data). Starší kalendářní roky jsou v nabídce „Starší“,
@@ -93,7 +93,7 @@ režimů jsou definované jako proměnné CSS na začátku `template/style.css`.
   a 10 s největším zhoršením win rate ve zvoleném období proti stejně dlouhému období těsně před ním
   (rok proti předchozímu roku, posledních N měsíců proti N měsícům před nimi), jen frakce s alespoň nastaveným
   minimem výskytů v každém z obou období (vlastní posuvník; výchozí 10, u Warhammer Underworlds 3); u „Vše“,
-  „2. edice“ a nejstaršího roku není s čím srovnávat, panel se tam nezobrazuje.
+  „2. edice“ / „KT24“ a nejstaršího roku není s čím srovnávat, panel se tam nezobrazuje.
 - **Povolené na turnajích / Legacy** (jen Warhammer Underworlds, záložka Warbandy): zobrazí všechny warbandy,
   jen povolené na turnajích nebo jen Legacy (viz níže).
 - **Classified / Declassified** (jen Kill Team, záložka Týmy): zobrazí všechny týmy, jen Classified nebo jen

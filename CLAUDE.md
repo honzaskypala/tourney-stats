@@ -237,9 +237,10 @@ the only source of 1st-edition history. New Recruit has very few tournaments (Ao
 ## Dashboard behaviour (agreed with the user)
 
 - Language follows the browser (cs, otherwise English) and light/dark follows the OS – no switchers.
-- Period filter ("Časové období" / "Period", hash `p`): "All", Warhammer Underworlds "2. edice" / "2nd Edition"
-  (`e2`: 2024-11-16 = Embergard → the newest event; only when the data has events before and since that day –
-  `generate.edition_start` → `meta.edition`; then it is the **default** and "All" is hash `p=all`; winners &
+- Period filter ("Časové období" / "Period", hash `p`): "All", the current edition – Warhammer Underworlds
+  "2. edice" / "2nd Edition" (2024-11-16 = Embergard), Kill Team "KT24" (2024-10-05 = Hivestorm) – (`e2`: that day →
+  the newest event; only when the data has events before and since that day – `generate.EDITIONS` / `edition_start`
+  → `meta.edition`, `meta.editionName` = the label, null = translated "2nd Edition"; then it is the **default** and "All" is hash `p=all`; winners &
   losers is hidden under it), the newest calendar year (only when the
   data spans ≥2 years), last 1 / 3 / 6 months rolling back from the newest
   event in the data (`LATEST`; not calendar months and not from today: newest event 9 Oct → "last month" =
