@@ -30,7 +30,8 @@ Keep any other logs there too.
 There are no tests or linters. Verify changes by running `generate.py` (it prints event counts per
 source, formats, excluded events and every removed duplicate) and checking syntax of the dashboard
 with `node --check template/app.js template/i18n.js`. To look at a dashboard in a browser, serve
-`dashboards/` with `python3 -m http.server`; the browser caches `app.js`/`style.css` aggressively.
+`dashboards/` with `python3 -m http.server`; the browser caches `app.js`/`style.css` aggressively – `generate.write_index` therefore adds `?v=<content hash>` to every script
+and stylesheet in `index.html` (a template-only change must be regenerated, not just copied, to reach browsers).
 
 Rules that matter when running the crawler:
 - The user requires **at most one API call every 2 s** (`--delay`, shared `common.Client`). Crawls

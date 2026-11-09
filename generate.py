@@ -12,6 +12,7 @@ import argparse
 import collections
 import datetime as dt
 import difflib
+import hashlib
 import json
 import os
 import re
@@ -464,6 +465,18 @@ def write_excel(path, data, meta, lang):
     wb.save(path)
 
 
+def write_index(out):
+    """index.html with ?v=<content hash> on every script and stylesheet: browsers cache them hard,
+    so a changed file needs a new URL (on the web hosting, not only via file://)."""
+    def versioned(m):
+        with open(os.path.join(out, m.group(2)), "rb") as fh:
+            return f'{m.group(1)}="{m.group(2)}?v={hashlib.sha1(fh.read()).hexdigest()[:10]}"'
+    with open(os.path.join(TEMPLATE, "index.html"), encoding="utf-8") as fh:
+        page = re.sub(r'\b(src|href)="([\w.-]+\.(?:js|css))"', versioned, fh.read())
+    with open(os.path.join(out, "index.html"), "w", encoding="utf-8") as fh:
+        fh.write(page)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--game", required=True, help="game name, approximate is fine")
@@ -549,12 +562,13 @@ def main():
 
     out = args.out or os.path.join("dashboards", f"{slug}_{start}_{end}")
     os.makedirs(out, exist_ok=True)
-    for f in ("index.html", "app.js", "i18n.js", "style.css", "echarts.min.js", "world.js"):
+    for f in ("app.js", "i18n.js", "style.css", "echarts.min.js", "world.js"):
         shutil.copy(os.path.join(TEMPLATE, f), out)
     with open(os.path.join(out, "data.js"), "w", encoding="utf-8") as fh:
         fh.write("window.TOURNEY_DATA = ")
         json.dump(data, fh, ensure_ascii=False, separators=(",", ":"))
         fh.write(";\n")
+    write_index(out)
     for lang, xlsx in (meta["excel"] or {}).items():
         write_excel(os.path.join(out, xlsx), data, meta, lang)
 
