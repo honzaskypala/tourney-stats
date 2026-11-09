@@ -1,0 +1,189 @@
+"""Sources: raw data → normalised events (W/D/L without byes and mirrors, placings, towns), on an in-memory database."""
+import json
+import sqlite3
+
+import common
+from sources import bcp, championshub, newrecruit, shadeglass
+
+
+def database():
+    db = sqlite3.connect(":memory:")
+    db.executescript(common.SCHEMA)
+    return db
+
+
+def store(db, source, event_id, game_id, start, event, details=None, **extra):
+    db.execute("INSERT INTO events VALUES (?,?,?,?,?,?,'')", (source, event_id, game_id, start, "v", json.dumps(event)))
+    if details is not None:
+        db.execute("INSERT INTO event_details VALUES (?,?,?,?,'')", (source, event_id, "v", json.dumps(details)))
+    for kind, raw in extra.items():
+        db.execute("INSERT INTO event_extra VALUES (?,?,?,?,?,'')", (source, event_id, kind, "v", json.dumps(raw)))
+
+
+def wtl(r):
+    return (r["w"], r["t"], r["l"], r["mirrors"])
+
+
+# ---------------------------------------------------------------- Best Coast Pairings
+
+def bcp_player(pid, faction, placing, **kw):
+    return dict({"id": pid, "placing": placing, "faction": {"name": "Sub " + faction, "parentFaction": {"name": faction}}}, **kw)
+
+
+def test_bcp_pairings():
+    db = database()
+    players = [bcp_player("p1", "Orks", 1, listId="L1"), bcp_player("p2", "Necrons", 3),
+               bcp_player("p3", "Kasrkin", 2, dropped=True), bcp_player("p4", "Kasrkin", 4)]
+    pairs = [{"round": 1, "p1": "p1", "p2": "p2", "r1": 2, "r2": 0},
+             {"round": 1, "p1": "p3", "p2": "p4", "r1": 2, "r2": 0},      # mirror: left out of W/D/L
+             {"round": 2, "p1": "p1", "p2": None, "r1": 2, "r2": None},   # bye: left out
+             {"round": 2, "p1": "p3", "p2": "p2", "r1": 1, "r2": 1},      # draw
+             {"round": 3, "p1": "p1", "p2": "p4", "r1": None, "r2": None}]   # not played
+    event = {"id": "E1", "name": " BCP GT ", "dates": {"start": "2025-06-01T09:00:00Z", "end": "2025-06-02T18:00:00Z"},
+             "location": {"city": "", "country": "UK", "formatted_address": "Unit 3, Addlestone KT15 2GB, UK",
+                          "zip": "KT15 2GB", "point": {"latitude": 51.37, "longitude": -0.49}},
+             "status": {"currentRound": 3, "ended": False}, "playerCounts": {"total": 9}, "gameSystem": {"id": "G"}}
+    store(db, "bcp", "E1", "G", "2025-06-01T09:00:00Z", event, {"active": players}, pairings=pairs,
+          lists={"L1": {"text": "BA+CC", "type": "text"}})
+    [e] = bcp.SOURCE.load(db, {"id": "G"}, "2025-06-01", "2025-06-01")
+    assert (e["name"], e["date"], e["end"], e["city"], e["players"]) == ("BCP GT", "2025-06-01", "2025-06-02", "Addlestone", 4), e
+    assert e["rounds_hint"] == 2              # round 3 is current and the event has not ended
+    r = {x["placing"]: x for x in e["results"]}
+    assert r[1]["fname"] == "Orks" and wtl(r[1]) == (1, 0, 0, 0) and r[1]["opp"] == [("necrons", "w")]
+    assert wtl(r[2]) == (0, 1, 0, 1) and r[2]["dropped"]
+    assert wtl(r[3]) == (0, 1, 1, 0) and wtl(r[4]) == (0, 0, 0, 1)
+    assert r[1]["decklist"] == {"text": "BA+CC"} and r[2]["decklist"] is None
+    assert all(x["field"] == 4 for x in e["results"])
+
+
+def test_bcp_without_pairings_and_town_from_region():
+    db = database()
+    games = [{"gameResult": 2}, {"gameResult": 1}, {"gameResult": 0}, {"gameResult": 2}]
+    event = {"id": "E2", "name": "Praha", "dates": {"start": "2025-06-01T09:00:00Z"},
+             "location": {"country": "Czechia", "state": "Hlavní město Praha", "formatted_address": "Vinohrady, Praha 2, Czechia"},
+             "status": {"currentRound": 4, "ended": True}, "playerCounts": {"total": 2}}
+    store(db, "bcp", "E2", "G", "2025-06-01T09:00:00Z", event, {"active": [bcp_player("a", "Orks", 1, total_games=games)]})
+    store(db, "bcp", "E3", "G", "2025-06-01T09:00:00Z", dict(event, id="E3"))      # details not downloaded
+    e2, e3 = bcp.SOURCE.load(db, {"id": "G"}, "2025-06-01", "2025-06-01")
+    assert wtl(e2["results"][0]) == (2, 1, 1, 0) and e2["results"][0]["opp"] is None
+    assert e2["city"] == "Praha" and e2["rounds_hint"] == 4
+    assert not e3["fetched"] and e3["players"] == 2 and e3["results"] == []
+
+
+# ---------------------------------------------------------------- Shadeglass
+
+SG_GAME = {"id": "wh_uw", "factions": [{"Code": "SC", "Name": "Steelheart's Champions"}, {"Code": "MF", "Name": "Magore's Fiends"}],
+           "decks": [{"EntityGuid": "g1", "Name": "Blazing Assault"}, {"EntityGuid": "g2", "Name": "Reckless Fury"}]}
+
+
+def sg_details(tie_breaker):
+    return {"TieBreaker": tie_breaker, "NumberGamesInRound": 1, "Players": [
+        {"uid": "a", "name": "A", "band": "SC", "points": 6, "oponentsPoints": 3, "glory": 10, "DeckA": "g1", "DeckB": "g2"},
+        {"uid": "b", "name": "B", "band": "SC", "points": 6, "oponentsPoints": 9, "glory": 2},
+        {"uid": "c", "name": "C", "band": "Unknown", "points": 3, "dnf": True, "deckUrl": "https://udb/x"},
+        {"uid": "d", "name": "D", "band": "MF", "points": 0}],
+        "Rounds": [{"pairs": [{"A": "a", "B": "b", "Winner1": "A"},           # mirror (same warband)
+                              {"A": "c", "B": "d", "Winner1": "R"},           # draw
+                              {"A": "d", "B": None, "Winner1": "A"}]},        # bye: not a game
+                   {"pairs": [{"A": "a", "B": "d", "Winner1": "A"}, {"A": "b", "B": "c", "Winner1": "B"},
+                              {"A": "a", "B": "c", "Winner1": None}]}]}       # not played
+
+
+def test_shadeglass():
+    db = database()
+    event = {"EntityGuid": "S1", "Name": "SG", "StartDate": "2025-06-01T00:00:00", "Status": 3, "City": "Polska - Kraków", "PlayFormat": 6}
+    store(db, "shadeglass", "S1", "wh_uw", "2025-06-01T00:00:00", event, sg_details(2))
+    store(db, "shadeglass", "S2", "wh_uw", "2025-06-01T00:00:00", dict(event, EntityGuid="S2", City="Vassal - Online", PlayFormat=1),
+          sg_details(1))
+    store(db, "shadeglass", "S3", "wh_uw", "2025-06-01T00:00:00", dict(event, EntityGuid="S3", Status=2))   # not finished
+    s1, s2 = shadeglass.SOURCE.load(db, SG_GAME, "2025-06-01", "2025-06-01")
+    # ranked by points, then the tie-breaker: 2 = opponents' points (B before A), otherwise glory (A before B)
+    assert [r["placing"] for r in s1["results"]] == [1, 2, 3, 4]
+    assert [r["fname"] for r in s1["results"]][:2] == ["Steelheart's Champions"] * 2
+    b, a, c, d = s1["results"]
+    assert wtl(a) == (1, 0, 0, 1) and wtl(b) == (0, 0, 1, 1) and wtl(c) == (1, 1, 0, 0) and wtl(d) == (0, 1, 1, 0)
+    assert c["fname"] == "" and c["fkey"] is None and c["dropped"]          # "Unknown" = no warband
+    assert a["decklist"] == {"decks": ["Blazing Assault", "Reckless Fury"], "text": ""}
+    assert c["decklist"] == {"decks": [], "text": "https://udb/x"} and d["decklist"] is None
+    assert (s1["raw_country"], s1["city"], s1["online"], s1["format_hint"]) == ("Polska", "Kraków", False, "Nemesis")
+    assert [r["fname"][:1] for r in s2["results"]] == ["S", "S", "", "M"]   # glory: A (10) before B (2)
+    assert s2["results"][0]["w"] == 1 and s2["online"] and s2["raw_country"] is None
+    assert (s2["format_hint"], s2["format_fallback"]) == (None, "Championship")
+
+
+# ---------------------------------------------------------------- New Recruit
+
+def test_new_recruit():
+    db = database()
+    game = {"id": "kill-team", "books": {"10": "Kasrkin", "11": "Pathfinders - Something", "12": "Legionaries [LEGENDS]"}}
+    rep = lambda m, p1, b1, p2, b2, s1, s2: {"id_match": m, "players": [{"id_participant": p1, "id_book": b1},   # noqa: E731
+                                                                     {"id_participant": p2, "id_book": b2}], "score": [s1, s2]}
+    details = {"tourny": {"participant_list": [{"_id": p, "lists": [{"list_key": "k" + p}]} for p in ("p1", "p2", "p3", "p4")],
+                          "matches": [{"_id": "w", "walkover": True}], "rounds": [{"dropouts": ["p4"]}], "rankings": {},
+                          "cost_limits": [{"typeId": "points", "value": 0}], "end": "2025-06-02T18:00:00Z"},
+               "lists": [{"list_key": "kp4", "id_book": 12, "text": "my list"}],
+               "reports": [rep("m1", "p1", 10, "p2", 11, 15, 10), rep("m2", "p3", 10, "p4", 12, 12, 12),   # win, draw
+                           rep("m3", "p1", 10, "p3", 10, 20, 0),       # mirror: left out
+                           rep("w", "p2", 11, "p4", 12, 20, 0),        # walkover: left out
+                           dict(rep("m4", "p2", 11, "p3", 10, 5, 4), ignore=True)]}
+    store(db, "newrecruit", "N1", "kill-team", "2025-06-01T08:00:00Z",
+          {"_id": "N1", "name": "NR", "start": "2025-06-01T08:00:00Z", "country": {"code": "PL"}}, details)
+    [e] = newrecruit.SOURCE.load(db, game, "2025-06-01", "2025-06-01")
+    r = {x["fname"] + str(x["placing"]): x for x in e["results"]}
+    # ranked by points (win = 1, draw = ½), then the total score: p1 1 win; p3 draw 12 pts; p4 draw 12 pts; p2 loss
+    assert sorted(r) == ["Kasrkin1", "Kasrkin2", "Legionaries3", "Pathfinders4"], sorted(r)
+    assert wtl(r["Kasrkin1"]) == (1, 0, 0, 1) and r["Kasrkin1"]["opp"] == [("pathfinders", "w")]
+    assert wtl(r["Legionaries3"]) == (0, 1, 0, 0) and r["Legionaries3"]["dropped"]
+    assert r["Legionaries3"]["decklist"] == {"text": "my list"}
+    assert (e["raw_country"], e["end"], e["format_hint"], e["players"]) == ("PL", "2025-06-02", None, 4)
+
+
+# ---------------------------------------------------------------- ChampionsHub
+
+def test_championshub_local_date():
+    # local midnight stored as UTC: 16 Oct 22:00Z = 17 Oct in Poland; daytime stays on its day
+    assert championshub._local_date("2026-10-16T22:00:00.000Z", "PL") == "2026-10-17"
+    assert championshub._local_date("2026-10-17T09:00:00.000Z", "Polska") == "2026-10-17"
+    assert championshub._local_date("2026-10-17T04:00:00.000Z", "US") == "2026-10-17"
+    assert championshub._local_date(None, "PL") is None
+
+
+def test_championshub():
+    db = database()
+    people = [{"status": "APPROVED", "army": {"name": "Orks "}, "finalResult": {"place": 1, "wins": 3, "draws": 0, "loss": 1},
+               "metadata": {"deck1": "Blazing Assault", "deck2": "Reckless Fury"}},
+              {"status": "APPROVED", "army": {"name": "Necrons"}, "finalResult": {"place": 2, "wins": 2, "loss": 2}},
+              {"status": "REJECTED", "army": {"name": "Tau"}, "finalResult": {}}]
+    event = {"id": "C1", "name": "CH", "startsAt": "2025-05-31T22:00:00.000Z", "country": "PL", "city": {"name": "Gliwice"},
+             "pointsLimit": "Nemezis", "type": "TOURNAMENT", "submissionsCount": 3}
+    store(db, "championshub", "C1", "wh_uw", event["startsAt"], event,
+          {"event": {"description": "<p>Turniej &amp; pizza</p>"}, "submission": {"people": people}})
+    [e] = championshub.SOURCE.load(db, {"id": "wh_uw"}, "2025-06-01", "2025-06-01")
+    assert (e["date"], e["city"], e["players"], e["format_hint"]) == ("2025-06-01", "Gliwice", 2, "Nemezis")   # only APPROVED
+    assert e["description"].split() == ["Turniej", "&", "pizza"]
+    orks = e["results"][0]
+    assert orks["fname"] == "Orks" and wtl(orks) == (3, 0, 1, 0) and orks["field"] == 2
+    assert orks["decklist"] == {"decks": ["Blazing Assault", "Reckless Fury"]} and e["results"][1]["decklist"] is None
+
+
+# ---------------------------------------------------------------- download progress
+
+def test_progress():
+    class Db:
+        commits = 0
+
+        def commit(self):
+            Db.commits += 1
+
+    class Client:
+        delay = 2.0
+
+    import contextlib
+    import io
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        done = [x for x in common.progress(Db(), Client(), "[T]", "results", list(range(25)), "up to date: 3", str, calls=2)]
+    assert done == list(range(25)) and Db.commits == 4      # after 10, 20, the last one and at the end
+    lines = out.getvalue().splitlines()
+    assert lines == ["[T] downloading results: 25 events (up to date: 3), estimated 0:01:40",
+                     "[T]   10/25  9", "[T]   20/25  19", "[T]   25/25  24"], lines

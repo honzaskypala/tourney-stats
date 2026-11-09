@@ -346,5 +346,7 @@ su user -c "HOME=/home/user /home/user/tourney-stats/cron/run-daily.sh > /home/u
 - `wu_nemesis.py`: Warhammer Underworlds card catalogue (UnderworldsDB) and decklist recognition
 - `template/`: dashboard HTML, CSS, JS, translations (`i18n.js`), a local copy of Apache ECharts 5.6.0 and
   `world.js` (country outlines for the world map: Natural Earth 1:50m, public domain, simplified, keyed by ISO 3166 alpha-2)
+- `tests/`: regression tests of the data rules – `python3 tests/run.py` (no extra libraries, no internet, no database;
+  `python3 tests/run.py formats` runs only the tests whose name contains "formats")
 
 All sources are unofficial APIs; they may change at any time.

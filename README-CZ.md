@@ -338,5 +338,7 @@ su user -c "HOME=/home/user /home/user/tourney-stats/cron/run-daily.sh > /home/u
 - `wu_nemesis.py`: katalog karet Warhammer Underworlds (UnderworldsDB) a rozpoznávání decklistů
 - `template/`: HTML, CSS, JS dashboardu, překlady (`i18n.js`), lokální kopie knihovny Apache ECharts 5.6.0 a
   `world.js` (hranice zemí pro mapu světa: Natural Earth 1:50m, volné dílo, zjednodušené, klíčem je kód ISO 3166 alpha-2)
+- `tests/`: regresní testy pravidel pro data – `python3 tests/run.py` (bez dalších knihoven, internetu i databáze;
+  `python3 tests/run.py formats` spustí jen testy, které mají v názvu „formats“)
 
 Všechny zdroje jsou neoficiální API; jejich podoba se může kdykoli změnit.

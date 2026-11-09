@@ -27,7 +27,12 @@ Both scripts copy their stdout/stderr to `logs/<script>-<YYYYmmdd-HHMMSS>-<game>
 (`common.start_log`), so a background run needs no output redirection – read its log in `logs/`.
 Keep any other logs there too.
 
-There are no tests or linters. Verify changes by running `generate.py` (it prints event counts per
+**Tests:** `python3 tests/run.py [name filter]` – regression tests of the data rules below (the agreed examples:
+formats, Classified texts, countries/towns, dedupe incl. the Connecticut case, faction merging, Nemesis decklists,
+each source's W/D/L/placings on an in-memory database). Plain `assert` functions `test_*` in `tests/test_*.py`,
+no framework, no internet, no `data/` – they run on the server Python 3.6 too. Run them after every rule change;
+when the user agrees a new rule or example, add it as a test. A test fixture must be realistic (e.g. every card
+copy has its own code, as in UnderworldsDB). There is no linter. Also verify changes by running `generate.py` (it prints event counts per
 source, formats, excluded events and every removed duplicate) and checking syntax of the dashboard
 with `node --check template/app.js template/i18n.js`. To look at a dashboard in a browser, serve
 `dashboards/` with `python3 -m http.server`; the browser caches `app.js`/`style.css` aggressively – `generate.write_index` therefore adds `?v=<content hash>` to every script
@@ -62,7 +67,8 @@ dashboards; `daily.py` crawls the last 7 days with `--refresh`, regenerates into
 documented in `sources/__init__.py` (name, date, country, players, league/test flags, format hints,
 `results: [{fkey, fname, placing, field, w, t, l}]`). Everything after that is source-independent.
 To add a source: write the module and append it to `SOURCES` (the order is also the tie-breaker
-when de-duplicating).
+when de-duplicating). Per-event downloads loop over `common.progress` (estimated time, a commit and a progress
+line every 10 events).
 
 **Game resolution** (`sources.resolve`): the user's approximate game name (`common.find_game`:
 exact → acronym/nicknames → substring → words → fuzzy) is matched in the first source that knows

@@ -1,0 +1,47 @@
+"""Game and faction names (common.py, sources, wu_nemesis.warband_legal)."""
+import common
+import wu_nemesis
+from sources import newrecruit
+
+# names as in the BCP / ChampionsHub catalogues
+CATALOGUE = [{"id": str(i), "name": n} for i, n in enumerate([
+    "Age of Sigmar", "Age of Sigmar: Champions", "Age of Sigmar: Spearhead", "Kill Team", "Warhammer 40,000",
+    "Warhammer The Old World", "Warhammer Underworlds", "Magic: The Gathering", "Star Wars: Unlimited"])]
+
+
+def test_find_game():
+    for query, want in [("underworlds", "Warhammer Underworlds"), ("warhammer-underworlds", "Warhammer Underworlds"),
+                        ("whu", "Warhammer Underworlds"), ("AoS", "Age of Sigmar"), ("sigmar", "Age of Sigmar"),
+                        ("40k", "Warhammer 40,000"), ("kt", "Kill Team"), ("tow", "Warhammer The Old World"),
+                        ("mtg", "Magic: The Gathering"), ("Undrworlds", "Warhammer Underworlds")]:
+        game, _ = common.find_game(query, CATALOGUE)
+        assert game and game["name"] == want, (query, game, want)
+
+
+def test_find_game_without_fuzzy():
+    # another source must match the canonical name closely: Old World is not Underworlds
+    only_wu = [{"id": "1", "name": "Warhammer Underworlds"}]
+    assert common.find_game("Warhammer The Old World", only_wu, fuzzy=False) == (None, [])
+    assert common.find_game("Warhammer: Underworlds", only_wu, fuzzy=False)[0]["id"] == "1"
+
+
+def test_name_key():
+    assert common.name_key("Borgit’s Beastgrabbaz") == common.name_key("Borgit's Beastgrabbaz")
+    assert common.name_key("The Jaws of Itzl") == common.name_key("Jaws of Itzl") == "jawsofitzl"
+    assert common.name_key("Ylthári’s Guardians") == common.name_key("ylthari's guardians")
+    assert common.name_key("Garrek's Blood Reavers") == common.name_key("Garrek's Reavers")   # FACTION_ALIASES
+    assert common.norm("40k") == "40000"
+
+
+def test_new_recruit_names():
+    assert newrecruit.base_name("Age of Sigmar 4.0") == "Age of Sigmar"
+    assert newrecruit.base_name("Warhammer 40,000 11th Edition") == "Warhammer 40,000"
+    assert newrecruit.base_name("Kill Team (2021)") == "Kill Team"
+    assert newrecruit.faction_name("Blades of Khorne - Gorechosen Champions") == "Blades of Khorne"   # army of renown
+    assert newrecruit.faction_name("Space Wolves [LEGENDS]") == "Space Wolves"
+
+
+def test_warband_legality():
+    for name, want in [("Ironsoul's Condemnors", True), ("Skittershanks's Clawpack", True), ("The Farstriders", True),
+                       ("Hedrakka's Madmob", False), ("Garrek's Reavers", False), ("Some Unknown Band", None)]:
+        assert wu_nemesis.warband_legal(name) is want, (name, wu_nemesis.warband_legal(name), want)
