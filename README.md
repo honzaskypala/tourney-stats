@@ -61,7 +61,9 @@ both modes are defined as CSS variables at the top of `template/style.css`.
 ### Dashboard controls
 
 - **Region**: click a continent or country (in a table or a chart) to drill down; the breadcrumb at the top goes back.
-- **Period**: buttons next to the region – "All", the newest calendar year (only when the data spans more than
+- **Period**: buttons next to the region – "All", "2nd Edition" (Warhammer Underworlds only, when the data has events
+  both before and since 16 Nov 2024 – Embergard; from that day to the newest event; the default view, "All" must be
+  chosen), the newest calendar year (only when the data spans more than
   one year), "Last month", "Last 3 months" and "Last 6 months" (rolling back from the newest
   event in the data, e.g. 1 – 31 Oct or 10 Sep – 9 Oct, across years; only when shorter than the whole data). Older calendar years are in the "Older" drop-down,
   which then shows the selected year. On phones the month buttons are shorter ("3 months").
@@ -92,7 +94,7 @@ both modes are defined as CSS variables at the top of `template/style.css`.
   factions whose win rate improved most and the 10 that declined most in the selected period against the
   period of the same length just before it (a year against the previous year, the last N months against
   the N months before), only factions with at least the minimum entries in each period (own slider; default 10, 3 for
-  Warhammer Underworlds); "All" and the oldest year have nothing to compare with, so the panel is hidden there.
+  Warhammer Underworlds); "All", "2nd Edition" and the oldest year have nothing to compare with, so the panel is hidden there.
 - **Tournament legal / Legacy** (Warhammer Underworlds only, Factions tab): show all warbands, only those
   allowed at tournaments or only Legacy ones (see below).
 - **Classified / Declassified** (Kill Team only, Teams tab): show all teams, only Classified or only

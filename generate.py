@@ -490,6 +490,14 @@ def write_index(out):
         fh.write(page)
 
 
+def edition_start(name, dates):
+    """Start of the "2nd Edition" period (Warhammer Underworlds, Embergard) when the data has events both
+    before and since it, else None."""
+    if not wu_nemesis.applies(name) or not dates:
+        return None
+    return wu_nemesis.SECOND_EDITION if min(dates) < wu_nemesis.SECOND_EDITION <= max(dates) else None
+
+
 def generated_at():
     """Local time with its time zone: "2026-11-09 10:07 CET (UTC+1)", or "… UTC"."""
     now = dt.datetime.now().astimezone()
@@ -581,6 +589,8 @@ def main():
             "legalKind": "classified" if classified else "wu" if wu_nemesis.applies(name) else None,
             # default minimum entries of "winners & losers" (Underworlds has far fewer events)
             "trendMin": 3 if wu_nemesis.applies(name) else 10,
+            # the "2nd Edition" period, the dashboard's default (Warhammer Underworlds only)
+            "edition": edition_start(name, data["events"]["date"]),
             "excel": None if args.no_excel else {lang: f"{slug}_{start}_{end}_{lang}.xlsx" for lang in LANGS}}
     if catalog:
         meta["decklists"] = {"recognised": sum(n for k, n in deck_stats.items() if isinstance(k, tuple) and k[1] != "unrecognised"),

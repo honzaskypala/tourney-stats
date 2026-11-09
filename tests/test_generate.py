@@ -168,3 +168,12 @@ def test_generated_at_has_time_zone():
     import re
     assert re.match(r"^\d{4}-\d\d-\d\d \d\d:\d\d (UTC|\S+ \(UTC[+−]\d{1,2}(:\d\d)?\)|UTC[+−]\d{1,2}(:\d\d)?)$",
                     generate.generated_at()), generate.generated_at()
+
+
+def test_edition_start():
+    wu = "Warhammer Underworlds"
+    assert generate.edition_start(wu, ["2024-03-01", "2024-11-16"]) == "2024-11-16"   # events on both sides
+    assert generate.edition_start(wu, ["2024-11-16", "2025-06-01"]) is None           # 2nd edition only
+    assert generate.edition_start(wu, ["2024-01-01", "2024-11-15"]) is None           # 1st edition only
+    assert generate.edition_start("Kill Team", ["2024-03-01", "2025-06-01"]) is None  # other games
+    assert generate.edition_start(wu, []) is None

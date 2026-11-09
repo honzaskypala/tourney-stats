@@ -36,7 +36,8 @@
     state.cont = h.get("c") || null;
     state.country = h.get("k") || null;
     state.faction = h.has("f") ? +h.get("f") : null;
-    state.period = PERIODS.includes(h.get("p")) ? h.get("p") : null;
+    // no "p" = the default period; "All" is then written as p=all
+    state.period = h.get("p") === "all" ? null : PERIODS.includes(h.get("p")) ? h.get("p") : DEFAULT_PERIOD;
     state.formatOnly = ONLY_FMT >= 0 && h.get("n") === "1";
     state.gtOnly = HAS_GT && h.get("g") === "1";
     state.legal = LEGAL && ["legal", "legacy"].includes(h.get("l")) ? h.get("l") : "all";
@@ -49,7 +50,7 @@
     if (state.cont) h.set("c", state.cont);
     if (state.country) h.set("k", state.country);
     if (state.faction !== null) h.set("f", state.faction);
-    if (state.period) h.set("p", state.period);
+    if (state.period !== DEFAULT_PERIOD) h.set("p", state.period || "all");
     if (state.formatOnly) h.set("n", "1");
     if (state.gtOnly) h.set("g", "1");
     if (state.legal !== "all") h.set("l", state.legal);
@@ -96,12 +97,16 @@
   const OPEN_MONTH = ALL_MONTHS.length && monthEnd(ALL_MONTHS[ALL_MONTHS.length - 1]) > DATA_END ? ALL_MONTHS[ALL_MONTHS.length - 1] : null;
   // a rolling period starts the day after "n months back", so it is exactly n months (1 – 31 Oct, not 30 Sep – 31 Oct)
   const dayAfter = (iso) => new Date(Date.parse(iso + "T00:00:00Z") + 864e5).toISOString().slice(0, 10);
-  const PERIODS = [...(NEWEST_YEAR ? YEARS : []), ...LAST_N.map((n) => `${n}m`)];
+  // Warhammer Underworlds: "2nd Edition" = since Embergard (M.edition, set only when the data has events before
+  // and since it) up to the newest event; it is the default period, "All" has to be chosen
+  const EDITION = M.edition && LATEST >= M.edition ? M.edition : null;
+  const PERIODS = [...(EDITION ? ["e2"] : []), ...(NEWEST_YEAR ? YEARS : []), ...LAST_N.map((n) => `${n}m`)];
+  const DEFAULT_PERIOD = EDITION ? "e2" : null;
   // first and last day of a period (null = everything)
-  const periodRange = (p) => !p ? null : p.endsWith("m") ? [dayAfter(monthsBack(parseInt(p, 10))), LATEST] : [`${p}-01-01`, `${p}-12-31`];
+  const periodRange = (p) => !p ? null : p === "e2" ? [EDITION, LATEST] : p.endsWith("m") ? [dayAfter(monthsBack(parseInt(p, 10))), LATEST] : [`${p}-01-01`, `${p}-12-31`];
   // the period of the same length just before (winners & losers); null = nothing to compare with
   const prevRange = (p) => {
-    if (!p) return null;
+    if (!p || p === "e2") return null;
     if (p.endsWith("m")) {
       const n = parseInt(p, 10), r = [dayAfter(monthsBack(2 * n)), monthsBack(n)];
       return r[0] >= M.start ? r : null;
@@ -742,7 +747,7 @@
   // at least state.trendMin entries (slider) in each of the two periods
   function renderTrend(all, vsCls) {
     const pr = prevRange(state.period);
-    // nothing to compare with ("All", the oldest year): the panel is hidden (agreed with the user)
+    // nothing to compare with ("All", the oldest year, "2nd Edition"): the panel is hidden (agreed with the user)
     $("fa-trend").hidden = !pr;
     if (!pr) return;
     const prev = new Map();
@@ -1032,6 +1037,7 @@
       + (short ? `<span class="long">${esc(label)}</span><span class="short">${esc(short)}</span>` : esc(label)) + `</button>`;
     const olderOn = OLDER_YEARS.includes(state.period);
     box.innerHTML = `<span class="lbl">${t("period")}</span>` + button(null, t("allYears"))
+      + (EDITION ? button("e2", t("edition2")) : "")
       + (NEWEST_YEAR ? button(NEWEST_YEAR, NEWEST_YEAR) : "")
       + LAST_N.map((n) => button(`${n}m`, window.I18N.plural("lastMonthsN", n), window.I18N.plural("lastMonthsShortN", n))).join("")
       + (OLDER_YEARS.length ? `<select class="${olderOn ? "on" : ""}" aria-label="${esc(t("olderYears"))}">`
