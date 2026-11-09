@@ -246,6 +246,11 @@ the only source of 1st-edition history. New Recruit has very few tournaments (Ao
   and wraps just as badly at 360 px), then an "Older" drop-down with the remaining years (newest
   first) showing the selected one. The 3-month moving average is computed over the whole period, so
   the first month of a filtered period still uses the previous months.
+- Counts per month (Overview "events per month", Events tab events per month, Players tab attendance per month;
+  `lineChart` option `closedOnly`) leave out `OPEN_MONTH` – the newest month when the data ends (`meta.end`, the
+  generation day or today, the earliest) before its last day: a third of a month looked like a sudden drop. The
+  LED totals still count it; not cut when fewer than 2 months would remain ("last month" = two partial months).
+  Averages per month (avg players, faction share, win rate) and the stacked bar charts keep it.
 - Region drill-down and the period filter apply to everything; they must not make panels disappear.
 - Touch targets on phones (≤640 px): period pills, selects, switches and chips ≥36 px high, the label
   "Časové období:" on its own line, invisible padding around crumb / Nemesis table links and sliders.

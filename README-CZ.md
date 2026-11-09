@@ -64,6 +64,9 @@ režimů jsou definované jako proměnné CSS na začátku `template/style.css`.
   let), „Poslední měsíc“, „Poslední 3 měsíce“ a „Posledních 6 měsíců“ (klouzavě zpět od nejnovějšího
   turnaje v datech, např. 1. 10.–31. 10. nebo 10. 9.–9. 10., i přes přelom roku; jen když jsou kratší než celá data). Starší kalendářní roky jsou v nabídce „Starší“,
   která pak ukazuje vybraný rok. Na telefonu mají tlačítka měsíců kratší text („3 měsíce“).
+- **Turnaje a účasti za měsíc** (Přehled, Turnaje, Hráči): měsíc, který ještě neskončil (data končí před jeho
+  posledním dnem, např. u denně aktualizovaného dashboardu), se v těchto grafech nezobrazuje – třetina měsíce
+  by vypadala jako prudký propad; součty v nadpisech ho započítávají. „Poslední měsíc“ ukazuje oba své neúplné měsíce.
 - **Pouze Nemesis / Pouze Classified** (Warhammer Underworlds / Kill Team, za tlačítky časového období; výchozí vypnuto):
   všechny statistiky se počítají jen z turnajů, u kterých byl rozpoznán formát Nemesis / Classified.
 - **Pouze Grand Tournamenty** (všechny hry, vedle přepínače výše; výchozí vypnuto): všechny statistiky se počítají

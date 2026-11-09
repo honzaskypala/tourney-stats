@@ -65,6 +65,9 @@ both modes are defined as CSS variables at the top of `template/style.css`.
   one year), "Last month", "Last 3 months" and "Last 6 months" (rolling back from the newest
   event in the data, e.g. 1 – 31 Oct or 10 Sep – 9 Oct, across years; only when shorter than the whole data). Older calendar years are in the "Older" drop-down,
   which then shows the selected year. On phones the month buttons are shorter ("3 months").
+- **Events and players per month** (Overview, Events, Players): a month that is not over yet (the data ends before
+  its last day, e.g. a dashboard updated daily) is left out of these charts, so a third of a month does not look
+  like a sudden drop; the totals in the titles still count it. "Last month" keeps both its partial months.
 - **Nemesis only / Classified only** (Warhammer Underworlds / Kill Team, after the period buttons; off by
   default): all statistics are computed only from events whose format was detected as Nemesis / Classified.
 - **Grand Tournaments only** (every game, next to the switch above; off by default): all statistics are

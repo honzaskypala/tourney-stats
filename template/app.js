@@ -90,6 +90,10 @@
     return `${t.getUTCFullYear()}-${String(t.getUTCMonth() + 1).padStart(2, "0")}-${String(Math.min(d, last)).padStart(2, "0")}`;
   };
   const LAST_N = [1, 3, 6].filter((n) => monthsBack(n) > M.start);
+  // the newest month when the data ends before its last day (the end of the period, the generation day or today)
+  const DATA_END = [M.end, (M.generated || M.end).slice(0, 10), today].sort()[0];
+  const monthEnd = (k) => new Date(Date.UTC(+k.slice(0, 4), +k.slice(5, 7), 0)).toISOString().slice(0, 10);
+  const OPEN_MONTH = ALL_MONTHS.length && monthEnd(ALL_MONTHS[ALL_MONTHS.length - 1]) > DATA_END ? ALL_MONTHS[ALL_MONTHS.length - 1] : null;
   // a rolling period starts the day after "n months back", so it is exactly n months (1 – 31 Oct, not 30 Sep – 31 Oct)
   const dayAfter = (iso) => new Date(Date.parse(iso + "T00:00:00Z") + 864e5).toISOString().slice(0, 10);
   const PERIODS = [...(NEWEST_YEAR ? YEARS : []), ...LAST_N.map((n) => `${n}m`)];
@@ -229,8 +233,8 @@
     const n = parseInt(hex.slice(1), 16);
     return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`;
   }
-  function timeAxis() {
-    return { type: "category", data: MONTHS.map(monthLabel), boundaryGap: false,
+  function timeAxis(months = MONTHS) {
+    return { type: "category", data: months.map(monthLabel), boundaryGap: false,
       axisLine: { show: false }, axisTick: { show: false }, axisLabel: { color: C.ink2, hideOverlap: true },
       splitLine: { show: true, lineStyle: { color: C.grid } } };
   }
@@ -259,15 +263,21 @@
     return { name: t("seriesMovingAvg"), type: "line", data: MONTHS.map((k) => ma[ALL_MONTHS.indexOf(k)]), smooth: false, symbol: "none",
       lineStyle: { width: 2, type: "dashed", color: C.ink2 }, itemStyle: { color: C.ink2 } };
   }
+  // opts.closedOnly: counts per month leave out the newest month while it is not over (a third of a month
+  // looked like a sudden drop) – unless fewer than two months would be left (a line needs two points; "last month"
+  // spans two partial months anyway)
   function lineChart(id, series, color, opts = {}) {
+    const cut = opts.closedOnly && OPEN_MONTH && MONTHS.length > 2 && MONTHS[MONTHS.length - 1] === OPEN_MONTH;
+    const months = cut ? MONTHS.slice(0, -1) : MONTHS;
+    if (cut) series = series.map((s) => ({ ...s, data: s.data.slice(0, -1) }));
     const grid = tintGrid(color);
     if (opts.zoom) grid.bottom = 60;
     chart(id).setOption({
       animationDuration: 500, grid, tooltip: { ...tooltip(), trigger: "axis",
         axisPointer: { type: "line", lineStyle: { color: C.muted } }, valueFormatter: opts.fmt || ((v) => (v == null ? "–" : nf.format(v))) },
       legend: series.length > 1 ? { top: 0, right: 0, textStyle: { color: C.ink2 }, itemWidth: 16, itemHeight: 3, icon: "rect" } : { show: false },
-      xAxis: timeAxis(), yAxis: valueAxis(color, opts.y || {}),
-      dataZoom: opts.zoom && MONTHS.length > 12 ? [zoomSlider()] : [], series,
+      xAxis: timeAxis(months), yAxis: valueAxis(color, opts.y || {}),
+      dataZoom: opts.zoom && months.length > 12 ? [zoomSlider()] : [], series,
     }, true);
   }
 
@@ -423,7 +433,7 @@
   function renderOverview(idx) {
     const m = byMonth(idx);
     totalLed($("ov-ev-led"), idx.length);
-    lineChart("ov-ev-chart", [glowLine(t("seriesEvents"), m.events, C.cat[0]), movingAvgLine()], C.cat[0], { y: { minInterval: 1 } });
+    lineChart("ov-ev-chart", [glowLine(t("seriesEvents"), m.events, C.cat[0]), movingAvgLine()], C.cat[0], { y: { minInterval: 1 }, closedOnly: true });
     $("ov-reg-title").textContent = childTitle();
     $("ov-reg-led").textContent = regionLabel();
     regionTable($("ov-reg-table"), idx, true);
@@ -521,7 +531,7 @@
     lineChart("ev-chart", [
       glowLine(t("seriesEvents"), m.events, C.cat[0], { showSymbol: true }),
       movingAvgLine(),
-    ], C.cat[0], { y: { minInterval: 1 }, zoom: true });
+    ], C.cat[0], { y: { minInterval: 1 }, zoom: true, closedOnly: true });
 
     const split = $("ev-split-panel");
     split.hidden = !!state.country;
@@ -582,7 +592,7 @@
     lineChart("pl-avg-chart", [glowLine(t("avgPlayersPerEvent"), m.avg, C.cat[2], { showSymbol: true })], C.cat[2],
       { fmt: (v) => (v == null ? "–" : nf1.format(v)) });
     totalLed($("pl-sum-led"), s.players);
-    lineChart("pl-sum-chart", [glowLine(t("seriesAttendance"), m.players, C.cat[0], { showSymbol: true })], C.cat[0]);
+    lineChart("pl-sum-chart", [glowLine(t("seriesAttendance"), m.players, C.cat[0], { showSymbol: true })], C.cat[0], { closedOnly: true });
 
     const buckets = [[2, 8], [9, 16], [17, 32], [33, 64], [65, Infinity]];
     const counts = buckets.map(([a, b]) => idx.filter((i) => E.players[i] >= a && E.players[i] <= b).length);
