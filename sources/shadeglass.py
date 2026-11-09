@@ -76,7 +76,7 @@ class Shadeglass:
         factions = self._api(client, "ApiFaction/List", {}, token) or []
         decks = self._api(client, "ApiDeck/List", {"Deck": True}, token) or []
         db.execute("INSERT OR REPLACE INTO games VALUES (?,?,?,?,?)",
-                   (self.key, game["id"], game["name"], json.dumps(game | {"factions": factions, "decks": decks}),
+                   (self.key, game["id"], game["name"], json.dumps(dict(game, factions=factions, decks=decks)),
                     common.now_iso()))
         t = common.now_iso()
         selected = []

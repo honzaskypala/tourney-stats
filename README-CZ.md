@@ -301,7 +301,7 @@ doplněné detaily, třeba decklisty), přegeneruje dashboard (od `start` do dne
 a nahraje ho pomocí `publish.py`. Webhosting nespouští žádné skripty: `publish.py` nahraje přes FTP (lftp, explicit TLS)
 jen soubory, jejichž obsah se od minulého uploadu změnil (SHA-256 v `data/published/<slug>.json`),
 `index.html` jako poslední, a smaže soubory, které už neexistují. Přihlášení k hostingu je
-v `secrets/hosting.json` (`{"host", "port", "user", "password"}`, FTP).
+v `secrets/hosting.json` (`{"host", "port", "user", "password"}`, FTP; `tls_fingerprint` = SHA-1 self-signed certifikátu hostingu, jen ten se přijme).
 
 ```bash
 python3 daily.py [--only SLUG] [--days 7] [--no-upload]

@@ -237,9 +237,9 @@ def load(db, found, start, end, game_formats, catalog=None, kill_team=False, cla
                 deck_stats["formatFromDecks"] += 1
         if fmt is None and game_formats and e.get("format_fallback"):
             fmt = formats.detect(game_formats, "", "", e["date"], e["format_fallback"])
-        events.append({k: e[k] for k in ("source", "url", "name", "date", "city", "raw_country", "lat", "lon", "online", "players")}
-                      | {"format": fmt, "has_results": any(r["placing"] for r in e["results"]), "gt": is_gt(e),
-                         "gt_unknown": (e["players"] or len(e["results"])) >= GT_MIN_PLAYERS and not rounds_known(e)})
+        events.append({**{k: e[k] for k in ("source", "url", "name", "date", "city", "raw_country", "lat", "lon", "online", "players")},
+                       "format": fmt, "has_results": any(r["placing"] for r in e["results"]), "gt": is_gt(e),
+                       "gt_unknown": (e["players"] or len(e["results"])) >= GT_MIN_PLAYERS and not rounds_known(e)})
         faction_out["mirrors"] += sum(r.get("mirrors") or 0 for r in e["results"])
         if len(e["results"]) and (e["players"] or len(e["results"])) < MIN_FACTION_FIELD:
             faction_out["smallEvent"] += len(e["results"])

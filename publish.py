@@ -7,7 +7,9 @@ changed ones uploaded (index.html last), files that no longer exist deleted. Use
 is encrypted with explicit TLS when the server offers it (certificates from SSL_CERT_FILE when set).
 
 The hosting login is in secrets/hosting.json (never printed):
-    {"host": "ftp.example.com", "port": 21, "user": "name", "password": "secret"}
+    {"host": "ftp.example.com", "port": 21, "user": "name", "password": "secret",
+     "tls_fingerprint": "AB:CD:…"}
+"tls_fingerprint" (SHA-1, optional) accepts the server's self-signed certificate – only that one.
 
 Example:
     python3 publish.py warhammer-underworlds            # dashboards/<slug> → its "remote" from dashboards.json
@@ -77,6 +79,8 @@ def publish(slug, folder, remote, upload_all=False):
              "set ftp:ssl-allow yes", "set ftp:ssl-force no", "set ftp:ssl-protect-data yes"]
     if os.environ.get("SSL_CERT_FILE"):
         lines.append(f"set ssl:ca-file {_q(os.environ['SSL_CERT_FILE'])}")
+    if host.get("tls_fingerprint"):
+        lines.append(f"set ssl:verify-certificate/{host['tls_fingerprint']} no")
     lines += [f"open -u {_q(host['user'] + ',' + host['password'])} -p {int(host.get('port', 21))} ftp://{host['host']}",
              f"mkdir -p -f {_q(remote)}", f"cd {_q(remote)}", f"lcd {_q(folder)}"]
     for d in sorted({os.path.dirname(f) for f in changed} - {""}):

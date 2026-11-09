@@ -111,8 +111,8 @@ class NewRecruit:
             for k in range(0, len(keys), 50):
                 lists += [x for x in self._rpc(client, "get_list_bulk", keys[k:k + 50], False) or [] if x]
             # the lists' full text is not needed – keep only what identifies the army (and the decklist text)
-            lists = [{"list_key": x.get("list_key"), "id_book": x.get("id_book"), "id_system": x.get("id_system")}
-                     | ({"text": x.get("text") or ""} if with_text else {}) for x in lists]
+            lists = [{"list_key": x.get("list_key"), "id_book": x.get("id_book"), "id_system": x.get("id_system"),
+                      **({"text": x.get("text") or ""} if with_text else {})} for x in lists]
             ids = [m["id_report"] for m in d.get("matches") or [] if m.get("id_report")]
             reports = []
             for k in range(0, len(ids), 300):
