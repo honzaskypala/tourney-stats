@@ -11,7 +11,7 @@ která funguje bez internetu i bez serveru, a k ní sešit Excelu.
 
 ## Instalace (jednou)
 
-Potřeba je Python 3.10+. Crawler používá jen standardní knihovnu,
+Potřeba je Python 3.6+ (server, na kterém běží denní aktualizace, má 3.6). Crawler používá jen standardní knihovnu,
 pro export do Excelu je potřeba `openpyxl` a pro seznam Classified týmů Kill Teamu `pypdf`:
 
 ```bash
@@ -286,9 +286,41 @@ která není v žádném seznamu, generátor vypíše a zobrazí se jen pod volb
 **Přidání zdroje**: napište modul ve složce `sources/` s funkcemi `list_games`, `crawl` a `load` (převod dat
 zdroje na společný formát turnaje popsaný v `sources/__init__.py`) a přidejte ho do `SOURCES`.
 
+## Denní aktualizace a publikování
+
+Veřejné dashboardy (např. Warhammer Underworlds na http://underworlds.example.com/) aktualizuje jednou denně
+server. Seznam dashboardů je v `dashboards.json`:
+
+```json
+{"slug": "warhammer-underworlds", "game": "underworlds", "start": "2018-01-01", "excel": true,
+ "remote": "/underworlds", "url": "http://underworlds.example.com/"}
+```
+
+`daily.py` je projde: znovu stáhne turnaje za posledních 7 dní (`--refresh`, aby se zachytily později
+doplněné detaily, třeba decklisty), přegeneruje dashboard (od `start` do dneška) do `dashboards/<slug>/`
+a nahraje ho pomocí `publish.py`. Webhosting nespouští žádné skripty: `publish.py` nahraje přes FTP (lftp, explicit TLS)
+jen soubory, jejichž obsah se od minulého uploadu změnil (SHA-256 v `data/published/<slug>.json`),
+`index.html` jako poslední, a smaže soubory, které už neexistují. Přihlášení k hostingu je
+v `secrets/hosting.json` (`{"host", "port", "user", "password"}`, FTP).
+
+```bash
+python3 daily.py [--only SLUG] [--days 7] [--no-upload]
+python3 publish.py SLUG [--all]       # ruční upload; --all = všechny soubory
+```
+
+**Přidání dashboardu**: přidat položku do `dashboards.json`, jednou ručně stáhnout historii
+(`crawl.py --game … --start …`; velké hry trvají hodiny), pushnout na GitHub – další denní běh ho převezme.
+Kill Team potřebuje na serveru ještě `pypdf` (verzi pro Python 3.6, tj. 3.x).
+
+**Server** (Python 3.6): repozitář je naklonovaný
+v `~/tourney-stats` s read-only deploy klíčem GitHubu; v `~/tourney-stats-local/` je klíč, `git-ssh.sh`
+a aktuální certifikáty CA (`cacert.pem` – systémové jsou zastaralé). Cron spouští `cron/run-daily.sh`,
+který udělá `git pull` (push na GitHub se tedy nasadí při dalším běhu) a pak `daily.py`.
+
 ## Soubory
 
 - `crawl.py`: stahování dat ze všech zdrojů do SQLite
+- `daily.py`, `publish.py`, `dashboards.json`, `cron/run-daily.sh`: denní aktualizace a upload na webhosting
 - `generate.py`: spojení zdrojů (ligy, duplicity), výpočty a sestavení dashboardu a Excelu
 - `sources/`: modul pro každý zdroj (`bcp.py`, `championshub.py`, `shadeglass.py`, `newrecruit.py`) a společné rozhraní (`__init__.py`)
 - `common.py`: HTTP klient (omezení rychlosti, opakování při chybě), databáze, párování názvů

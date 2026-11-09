@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Upload a generated dashboard to the web hosting over SFTP – only the files that changed.
+"""Upload a generated dashboard to the web hosting over FTP – only the files that changed.
 
 The hosting runs no scripts, so the dashboard folder is copied as it is. What was uploaded last time is
 remembered in data/published/<slug>.json (SHA-256 of every file): unchanged files are skipped, new and
-changed ones uploaded (index.html last), files that no longer exist deleted. Uses lftp.
+changed ones uploaded (index.html last), files that no longer exist deleted. Uses lftp; the connection
+is encrypted with explicit TLS when the server offers it (certificates from SSL_CERT_FILE when set).
 
 The hosting login is in secrets/hosting.json (never printed):
-    {"host": "ftp.example.com", "port": 22, "user": "name", "password": "secret"}
-("password" may be left out when the hosting accepts the SSH key of this computer.)
+    {"host": "ftp.example.com", "port": 21, "user": "name", "password": "secret"}
 
 Example:
     python3 publish.py warhammer-underworlds            # dashboards/<slug> → its "remote" from dashboards.json
@@ -72,9 +72,12 @@ def publish(slug, folder, remote, upload_all=False):
     for f in removed:
         print(f"  - {f}")
 
-    login = host["user"] + ("," + host["password"] if host.get("password") else ",")
-    lines = ["set cmd:fail-exit yes", "set net:max-retries 3", "set net:timeout 60", "set sftp:auto-confirm yes",
-             f"open -u {_q(login)} -p {int(host.get('port', 22))} sftp://{host['host']}",
+    lines = ["set cmd:fail-exit yes", "set net:max-retries 3", "set net:timeout 60",
+             # explicit FTP over TLS when the server offers it
+             "set ftp:ssl-allow yes", "set ftp:ssl-force no", "set ftp:ssl-protect-data yes"]
+    if os.environ.get("SSL_CERT_FILE"):
+        lines.append(f"set ssl:ca-file {_q(os.environ['SSL_CERT_FILE'])}")
+    lines += [f"open -u {_q(host['user'] + ',' + host['password'])} -p {int(host.get('port', 21))} ftp://{host['host']}",
              f"mkdir -p -f {_q(remote)}", f"cd {_q(remote)}", f"lcd {_q(folder)}"]
     for d in sorted({os.path.dirname(f) for f in changed} - {""}):
         lines.append(f"mkdir -p -f {_q(d)}")

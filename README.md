@@ -11,7 +11,7 @@ all with drill-down World → continent → country. The output is a folder with
 
 ## Installation (once)
 
-Requires Python 3.10+. The crawler uses only the standard library; the Excel
+Requires Python 3.6+ (the server that runs the daily update has 3.6). The crawler uses only the standard library; the Excel
 export needs `openpyxl` and the Kill Team Classified list `pypdf`:
 
 ```bash
@@ -294,9 +294,41 @@ under "All".
 **Adding a source**: write a module in `sources/` with `list_games`, `crawl` and `load` (converting the
 source's data to the common event format described in `sources/__init__.py`) and add it to `SOURCES`.
 
+## Daily update and publishing
+
+The public dashboards (e.g. Warhammer Underworlds at http://underworlds.example.com/) are updated by the
+server once a day. The dashboards are listed in `dashboards.json`:
+
+```json
+{"slug": "warhammer-underworlds", "game": "underworlds", "start": "2018-01-01", "excel": true,
+ "remote": "/underworlds", "url": "http://underworlds.example.com/"}
+```
+
+`daily.py` goes through them: it downloads the events of the last 7 days again (`--refresh`, so
+details added later, such as decklists, are picked up), regenerates the dashboard (from `start` until today)
+into `dashboards/<slug>/` and uploads it with `publish.py`. The web hosting runs no scripts: `publish.py`
+uploads over FTP (lftp, explicit TLS) only the files whose content changed since the last upload (SHA-256 kept in
+`data/published/<slug>.json`), `index.html` last, and deletes files that no longer exist. The hosting
+login is in `secrets/hosting.json` (`{"host", "port", "user", "password"}`, FTP).
+
+```bash
+python3 daily.py [--only SLUG] [--days 7] [--no-upload]
+python3 publish.py SLUG [--all]       # upload by hand; --all = every file
+```
+
+**Adding a dashboard**: add an entry to `dashboards.json`, download its history once by hand
+(`crawl.py --game … --start …`; big games take hours), push to GitHub – the next daily run picks it up.
+Kill Team also needs `pypdf` on the server (a version for Python 3.6, i.e. 3.x).
+
+**The server** (Python 3.6): the repository is cloned in
+`~/tourney-stats` with a read-only GitHub deploy key; `~/tourney-stats-local/` holds the key, `git-ssh.sh`
+and current CA certificates (`cacert.pem` – the system ones are outdated). Cron runs `cron/run-daily.sh`,
+which does `git pull` (so a push to GitHub is deployed by the next run) and then `daily.py`.
+
 ## Files
 
 - `crawl.py`: downloads the data of all sources into SQLite
+- `daily.py`, `publish.py`, `dashboards.json`, `cron/run-daily.sh`: daily update and upload to the web hosting
 - `generate.py`: combines the sources (leagues, duplicates), calculations, builds the dashboard and the Excel workbooks
 - `sources/`: one module per source (`bcp.py`, `championshub.py`, `shadeglass.py`, `newrecruit.py`) and the common interface (`__init__.py`)
 - `common.py`: HTTP client (rate limiting, retries on errors), database, name matching

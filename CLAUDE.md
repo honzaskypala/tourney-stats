@@ -12,6 +12,11 @@ in sync when behaviour changes.
 
 ## Commands
 
+**The code must run on Python 3.6** (production is a server with Python 3.6): no `:=`, no dict `|`
+(use `dict(a, k=v)`), no `date/datetime.fromisoformat` (`common.parse_date`), no `match`, no 3.7+ library
+calls. `vermin -t=3.6- --violations *.py sources/*.py` catches most, but not dict unions on values of
+unknown type – the real test is a run on the server.
+
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt   # openpyxl (Excel), pypdf (Kill Team Classified list)
 .venv/bin/python crawl.py --game underworlds --start 2024-01-01 --end 2026-10-31 [--sources bcp,championshub,shadeglass,newrecruit] [--refresh] [--delay 2]
@@ -40,6 +45,13 @@ Rules that matter when running the crawler:
   access token. Without it, or without premium, the lists are skipped with the warning "decklists
   cannot be downloaded from BCP" – results still download. Never print or log the token. Don't send
   browser-like headers (User-Agent/Origin spoofing) to BCP.
+
+**Production** (see README "Daily update and publishing"): `dashboards.json` lists the public
+dashboards; `daily.py` crawls the last 7 days with `--refresh`, regenerates into `dashboards/<slug>/`
+(deleted first) and `publish.py` uploads changed files (SHA-256 state in `data/published/`) over FTP
+(explicit TLS when offered) with lftp, login in `secrets/hosting.json` (never print it). On the server (`ssh server`, repo in
+`~/tourney-stats`, deploy key + `cacert.pem` in `~/tourney-stats-local/`) cron runs `cron/run-daily.sh`
+(`git pull` + `daily.py`) – push to GitHub (`honzaskypala/tourney-stats`, private) to deploy.
 
 ## Architecture
 
