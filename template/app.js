@@ -726,15 +726,16 @@
     c.on("click", (p) => { const s = top[p.dataIndex]; if (s) { state.faction = s.f; render(); } });
   }
 
-  // winners & losers: change of win rate against the same-length period just before (no minimum of entries)
+  // winners & losers: change of win rate against the same-length period just before
+  const TREND_MIN = 3;   // entries needed in each of the two periods
   function renderTrend(all, vsCls) {
     const pr = prevRange(state.period);
     const prev = new Map();
     if (pr) {
       const idx = regionEvents(state.cont, state.country, true).filter((i) => E.date[i] >= pr[0] && E.date[i] <= pr[1]);
-      for (const s of factionStats(idx, vsCls)) if (s.wr != null) prev.set(s.f, s);
+      for (const s of factionStats(idx, vsCls)) if (s.wr != null && s.n >= TREND_MIN) prev.set(s.f, s);
     }
-    const rows = all.filter((s) => s.wr != null && prev.has(s.f)).map((s) => ({ ...s, before: prev.get(s.f).wr, d: s.wr - prev.get(s.f).wr }));
+    const rows = all.filter((s) => s.wr != null && s.n >= TREND_MIN && prev.has(s.f)).map((s) => ({ ...s, before: prev.get(s.f).wr, d: s.wr - prev.get(s.f).wr }));
     const maxD = Math.max(1, ...rows.map((r) => Math.abs(r.d)));
     const sign = (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + nf1.format(Math.abs(v));
     const pctCell = (v) => `${nf1.format(v)} %`;
@@ -753,7 +754,7 @@
     show($("fa-up-table"), rows.filter((r) => r.d > 0).sort((a, b) => b.d - a.d || b.n - a.n).slice(0, 10));
     show($("fa-down-table"), rows.filter((r) => r.d < 0).sort((a, b) => a.d - b.d || b.n - a.n).slice(0, 10));
     $("fa-trend-led").textContent = pr ? (state.period.endsWith("m") ? "" : `vs ${pr[0].slice(0, 4)}`) : "";
-    $("fa-trend-note").textContent = pr ? t("noteTrend", { range: `${pr[0]} – ${pr[1]}`, factions: FLP.toLowerCase() }) : t("noteTrendNone");
+    $("fa-trend-note").textContent = pr ? t("noteTrend", { range: `${pr[0]} – ${pr[1]}`, factions: FLP.toLowerCase(), n: TREND_MIN }) : t("noteTrendNone");
   }
 
   // ------------------------------------------------------------------ world map (Events tab)

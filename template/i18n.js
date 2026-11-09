@@ -87,7 +87,7 @@ window.I18N = (function () {
       // winners & losers: win rate in the period against the same-length period before it
       trendTitle: "Winners & losers", trendTitleShort: "Trends", trendUp: "Biggest improvement", trendDown: "Biggest decline",
       thBefore: "Before", thNow: "Now", thChange: "Change",
-      noteTrend: "Win rate in the selected period compared with the period of the same length just before it ({range}); the change is in percentage points. Only {factions} with games in both periods; there is no minimum of entries, so rarely played ones may change by chance.",
+      noteTrend: "Win rate in the selected period compared with the period of the same length just before it ({range}); the change is in percentage points. Only {factions} with at least {n} entries in each of the two periods.",
       noteTrendNone: "There is no previous period to compare with – choose a year (except the oldest) or the last 1 / 3 / 6 months.",
       notePodium: "Podium = 1st to 3rd place at an event. Podium rate = podiums / entries with a known placing. Uses the same results and minimum entries as the table above.",
       legalAll: "All", legalOnly: "Tournament legal", legacyOnly: "Legacy", classifiedOnly: "Classified", declassifiedOnly: "Declassified",
@@ -169,7 +169,7 @@ window.I18N = (function () {
       seriesFirst: "1. místo", seriesSecond: "2. místo", seriesThird: "3. místo",
       trendTitle: "Vzestupy a pády", trendTitleShort: "Trendy", trendUp: "Největší zlepšení", trendDown: "Největší zhoršení",
       thBefore: "Předtím", thNow: "Nyní", thChange: "Změna",
-      noteTrend: "Win rate ve zvoleném období proti stejně dlouhému období těsně před ním ({range}); změna je v procentních bodech. Jen {factions} s hrami v obou obdobích; minimum výskytů se neuplatňuje, takže u málo hraných může jít o náhodu.",
+      noteTrend: "Win rate ve zvoleném období proti stejně dlouhému období těsně před ním ({range}); změna je v procentních bodech. Jen {factions} s alespoň {n} výskyty v každém z obou období.",
       noteTrendNone: "Pro toto období není předchozí období ke srovnání – zvolte rok (kromě nejstaršího) nebo posledních 1 / 3 / 6 měsíců.",
       notePodium: "Pódium = 1. až 3. místo na turnaji. Podíl pódií = pódia / výskyty se známým umístěním. Počítá se ze stejných výsledků a se stejným minimem výskytů jako tabulka výše.",
       classifiedOnly: "Classified", declassifiedOnly: "Declassified",
