@@ -33,7 +33,7 @@ LANGS = ("cs", "en")
 # Reasons for excluding events (codes; the dashboard and Excel translate the texts)
 SKIP_TEXT = {
     "test": ("testovací turnaj", "test event"),
-    "testName": ("slovo „test“ v názvu", "the word \"test\" in the name"),
+    "testName": ("slovo „test“ v názvu (i „Test01“, „prueba“…)", "the word \"test\" in the name (also \"Test01\", \"prueba\"…)"),
     "future": ("budoucí turnaj", "future event"),
     "fewPlayers": ("méně než 2 hráči (neuskutečněný turnaj)", "fewer than 2 players (did not take place)"),
     "fewRounds": ("méně než 2 odehraná kola (testovací turnaj)", "fewer than 2 rounds played (test event)"),
@@ -42,8 +42,10 @@ SKIP_TEXT = {
     "genericName": ("obecný název bez obsahu (např. „New Tournament“)", "a generic placeholder name (e.g. \"New Tournament\")"),
 }
 
-# Events named e.g. "test", "Warhammer Underworlds Test" are not real tournaments
-TEST_NAME = re.compile(r"\btest\b", re.IGNORECASE)
+# Events named e.g. "test", "Warhammer Underworlds Test", "Fake Tester Tournament", "Test01", "PS_TEST", "testtt",
+# "Testi", Spanish "Prueba" / "Torneo Prueba" / "Testeo", or "Testing 123" are not real tournaments. Digits and
+# underscores separate words here; "Contest", "testujemy format BO2" and "Testing grounds" / "Renegade Testing RTT" stay.
+TEST_NAME = re.compile(r"(?<![^\W\d_])(?:test(?:t*|\d*|i|er|eo)|prueba|testing(?=\W*(?:\d|$)))(?![^\W\d_])", re.IGNORECASE)
 # Events whose whole name is a placeholder ("New Tournament", "Nowy turniej", "Event 2") – organisers'
 # trial events; "Warhammer Underworlds Tournament" is a real name and does not match.
 GENERIC_NAME = re.compile(r"^(?:(?:new|nuevo|nueva|nouveau|nowy|neues|novy|nuovo)\s+)?"

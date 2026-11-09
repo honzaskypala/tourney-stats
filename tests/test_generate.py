@@ -20,6 +20,13 @@ def test_test_and_placeholder_names():
     generic = lambda s: bool(generate.GENERIC_NAME.match(generate.common.norm(s)))   # noqa: E731
     assert test_name("Test event") and test_name("Underworlds TEST")
     assert not test_name("Contest of Champions") and not test_name("Testing grounds")
+    assert test_name("Prueba") and test_name("Torneo Prueba") and test_name("prueba de bley")   # Spanish "test"
+    assert not test_name("Pruebas de Fuego")
+    assert test_name("Fake Tester Tournament")
+    assert all(test_name(n) for n in ("Test01", "Test1111", "R4A Test1", "Testi", "testtt", "PS_TEST", "testing",
+                                      "Testing 123 Squad ops", "WU Testeo 2.0"))
+    assert not any(test_name(n) for n in ("Fresh Meat Contest", "CONTEST OF EQUALS", "Renegade Testing RTT",
+                                          "Warsaw Master - Lokal (testujemy format BO1)"))
     assert all(generic(n) for n in ("New Tournament", "Nowy turniej", "Event 2", "Untitled"))
     assert not generic("Warhammer Underworlds Tournament")
 

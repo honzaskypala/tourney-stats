@@ -138,7 +138,7 @@ shorter periods.
 ## How the statistics are calculated
 
 - **An event counts** if it has already taken place, is not a test event (flagged
-  as such in the source, or with the word "test" in its name, case-insensitive), is not
+  as such in the source, or with a test word in its name, case-insensitive: "test", "Test01", "PS_TEST", "Testi", "tester", "Testing 123", Spanish "prueba"/"testeo"), is not
   a league, has at least 2 players and at least 2 rounds played (fewer rounds = a test
   event; rounds are taken from the results, for BCP also from the event status; events with
   placings are always kept). Unfinished or cancelled events without players are

@@ -130,7 +130,7 @@ order (`CONT_ORDER`) so neighbouring colours stay distinguishable.
 ## Data rules (agreed with the user – keep them unless asked to change)
 
 **Excluded events** (counted per reason in the generator output and the dashboard footer):
-- test events: source flag, or the whole word "test" in the name (case-insensitive – not "Contest");
+- test events: source flag, or a test word in the name (`TEST_NAME`, case-insensitive; digits and underscores separate words): "test", "tester", "testi", "testtt", "Test01", "PS_TEST", Spanish "prueba"/"testeo", "testing" followed by digits or alone ("Testing 123") – not "Contest", "Pruebas", "testujemy format BO2", "Renegade Testing RTT";
 - placeholder names (`GENERIC_NAME`: the whole name is "New Tournament", "Nowy turniej", "Event 2"…);
 - events in the future; unfinished/cancelled events are not loaded at all (ChampionsHub only
   `FINISHED`, New Recruit only closed = status 3, Shadeglass only status 3);
