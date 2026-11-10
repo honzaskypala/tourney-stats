@@ -83,7 +83,7 @@ KW|Kuvajt|AS|Kuwait
 KZ|Kazachstán|AS|Kazakhstan;Казахстан;Қазақстан
 LB|Libanon|AS|Lebanon
 LI|Lichtenštejnsko|EU|Liechtenstein
-LT|Litva|EU|Lithuania;Lietuva
+LT|Litva|EU|Lithuania;Lietuva;Litwa
 LU|Lucembursko|EU|Luxembourg;Luxemburg
 LV|Lotyšsko|EU|Latvia;Latvija
 MA|Maroko|AF|Morocco
