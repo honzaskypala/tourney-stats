@@ -233,7 +233,7 @@ z frakčních karet warbandy a jednoho univerzálního Rivals balíčku (kombina
 Karty stejného jména jsou stejná karta a v decku smí být každé jméno jen jednou, takže karta, která je v několika
 balíčcích, může pocházet z kteréhokoli z nich.
 
-**Katalog karet**: crawler stahuje karty všech Nemesis balíčků z [UnderworldsDB](https://www.underworldsdb.com)
+**Katalog karet**: crawler stahuje karty všech Rivals balíčků pro formát Nemesis z [UnderworldsDB](https://www.underworldsdb.com)
 do tabulky `cards` – 2. edici při každém spuštění (nový balíček se objeví, jakmile ho UnderworldsDB zařadí),
 uzavřenou 1. edici jednou (znovu s `--refresh`).
 
@@ -248,7 +248,7 @@ rozpoznává v tomto pořadí:
    „DS/EoK“), i s překlepy („Cauntdown to Cataclism“, „Void cursed“) nebo španělsky („Asalto-Furia“,
    „Pillaje y saqueo“). Když text obsahuje i slova, která nejsou balíčky, počítají se jen celé názvy balíčků.
 
-Kompletní seznam karet je Nemesis deck, když všechny jeho karty pokryjí dva Nemesis balíčky (1. edice: karty
+Kompletní seznam karet je Nemesis deck, když všechny jeho karty pokryjí dva Rivals balíčky (1. edice: karty
 warbandy a jeden univerzální balíček); seznam celý z jednoho balíčku je Rivals deck. Když je možných kombinací víc,
 vyhraje ta, jejíž balíčky přispívají nejvíc karet, které jinde nejsou. Odkazy na underworlds-deckers.com (už
 nefunguje) a wunderworlds.club (jeho čísla karet nejde přeložit) se nerozpoznávají. Generátor vypíše, kolik

@@ -241,7 +241,7 @@ Rivals decks; in the **1st edition** from the warband's own cards plus one unive
 combinations exist only for the 2nd edition). Cards with the same name are the same card and a deck holds each
 name once, so a card found in several Rivals decks can come from any of them.
 
-**Card catalogue**: the crawler downloads the cards of all Nemesis decks from
+**Card catalogue**: the crawler downloads the cards of all Rivals decks of the Nemesis format from
 [UnderworldsDB](https://www.underworldsdb.com) into the `cards` table – the 2nd edition on every run (a
 new deck appears as soon as UnderworldsDB lists it), the finished 1st edition once (again with `--refresh`).
 
@@ -256,7 +256,7 @@ The text is recognised in this order:
    "DS/EoK"), also misspelt ("Cauntdown to Cataclism", "Void cursed") or in Spanish ("Asalto-Furia",
    "Pillaje y saqueo"). When the text also contains words that are not decks, only full deck names count.
 
-A complete card list is a Nemesis deck when two Nemesis decks cover all its cards (1st edition: the
+A complete card list is a Nemesis deck when two Rivals decks cover all its cards (1st edition: the
 warband's cards plus one universal deck); a list fully inside one deck is a Rivals deck. When several
 pairs are possible, the pair whose decks contribute the most cards of their own wins. Links to
 underworlds-deckers.com (no longer working) and wunderworlds.club (its card numbers cannot be resolved)
