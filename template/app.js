@@ -838,6 +838,39 @@
     return [[(x0 + x1) / 2, (y0 + y1) / 2], Math.max(1, Math.min(maxZoom, fill * Math.min(360 / Math.max(x1 - x0, 1), 160 / Math.max(y1 - y0, 1)))),
       [x0, x1, y0, y1]];
   }
+  // A country's polygons in groups: polygons whose boxes are less than 3° apart belong together (Jutland + Zealand,
+  // the islands of New Zealand, the Philippines or Japan). The town map shows the group with the most events and
+  // the other groups with events in framed insets; the Canaries, Alaska and Hawaii always get one.
+  const ALWAYS_INSET = { ES: [[-15.5, 28.3]], US: [[-150, 63], [-157, 20.5]] };
+  const clusterCache = {};
+  function countryClusters(iso) {
+    if (clusterCache[iso]) return clusterCache[iso];
+    const f = window.WORLD_GEO.features.find((x) => x.properties.name === iso);
+    if (!f) return [];
+    let groups = f.geometry.coordinates.map((poly) => {
+      let x0 = 180, x1 = -180, y0 = 90, y1 = -90;
+      for (const [x, y] of poly[0]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+      return { box: [x0, x1, y0, y1], polys: [poly] };
+    });
+    const gap = (a, b) => Math.max(a[0] - b[1], b[0] - a[1], a[2] - b[3], b[2] - a[3]);
+    for (let merged = true; merged;) {
+      merged = false;
+      for (let i = 0; i < groups.length && !merged; i++)
+        for (let j = i + 1; j < groups.length && !merged; j++)
+          if (gap(groups[i].box, groups[j].box) < 3) {
+            const a = groups[i].box, b = groups[j].box;
+            groups[i] = { box: [Math.min(a[0], b[0]), Math.max(a[1], b[1]), Math.min(a[2], b[2]), Math.max(a[3], b[3])],
+              polys: groups[i].polys.concat(groups[j].polys) };
+            groups.splice(j, 1);
+            merged = true;
+          }
+    }
+    groups.forEach((g, i) => { g.area = (g.box[1] - g.box[0]) * (g.box[3] - g.box[2]); g.map = `inset-${iso}-${i}`; });
+    return (clusterCache[iso] = groups);
+  }
+  const inBox = (b, lon, lat) => lon >= b[0] - 1 && lon <= b[1] + 1 && lat >= b[2] - 1 && lat <= b[3] + 1;
+  const insetMaps = new Set();
+
   function renderMap(idx) {
     if (!window.WORLD_GEO || !window.echarts) return;
     if (!mapReady) { echarts.registerMap("world", window.WORLD_GEO); mapReady = true; }
@@ -868,7 +901,9 @@
       textStyle: { color: C.ink2 }, showLabel: true, ...(cities ? { seriesIndex: 0 } : {}),
       pieces: bins.map(([a, b], i) => ({ min: a, max: b === Infinity ? undefined : b, color: shade(i),
         label: b === Infinity ? `${a}+` : a === b ? `${a}` : `${a}–${b}` })), outOfRange: { color: C.edge } };
-    const layout = { roam: "move", ...(narrow ? { layoutCenter: ["50%", "30%"], layoutSize: "100%" } : {}), nameProperty: "name",
+    // phones, the whole world: the map in the middle between the top and the legend (bins × ~15 px) below it
+    const mapMid = view ? "30%" : Math.round(($("ev-map").clientHeight - bins.length * 15) / 2);
+    const layout = { roam: "move", ...(narrow ? { layoutCenter: ["50%", mapMid], layoutSize: "100%" } : {}), nameProperty: "name",
       center: view ? view[0] : narrow ? undefined : [12, 18], zoom: view ? view[1] : narrow ? 1 : 1.15, scaleLimit: { min: 1, max: 40 },
       itemStyle: { areaColor: C.edge, borderColor: C.panel, borderWidth: 0.6 } };
     const eventsText = (n) => plural("eventsN", n, nf.format(n));
@@ -876,30 +911,75 @@
     // assumed a wide map and left a tall phone map mostly empty). The proportions are kept: east–west
     // degrees are shortened by cos(latitude) like on a usual map, and the size is computed here, because
     // ECharts stretches the map when it is given all four edges.
-    const fitBox = ([x0, x1, y0, y1]) => {
+    // rect = [left, top, width, height] in px (default: the whole chart minus 8 px around)
+    const mapEl = $("ev-map");
+    const fitBox = ([x0, x1, y0, y1], rect = [8, 8, mapEl.clientWidth - 16, mapEl.clientHeight - 16]) => {
       const px = 0.08 * (x1 - x0), py = 0.08 * (y1 - y0);
       const aspectScale = Math.cos((((y0 + y1) / 2) * Math.PI) / 180);
       const aspect = ((x1 - x0 + 2 * px) * aspectScale) / (y1 - y0 + 2 * py);   // width / height on screen
-      const el = $("ev-map"), W = el.clientWidth - 16, H = el.clientHeight - 16;
+      const [L, T, W, H] = rect;
       return { boundingCoords: [[x0 - px, y1 + py], [x1 + px, y0 - py]], aspectScale, center: undefined, zoom: 1,
-        layoutCenter: ["50%", "50%"], layoutSize: aspect >= 1 ? Math.min(W, H * aspect) : Math.min(H, W / aspect) };
+        layoutCenter: [L + W / 2, T + H / 2], layoutSize: aspect >= 1 ? Math.min(W, H * aspect) : Math.min(H, W / aspect) };
     };
     if (cities) {
       // circle area ∝ number of events; the biggest towns are drawn first so small ones stay on top
       const size = (n) => 6 + 30 * Math.sqrt(n / Math.max(1, max));
       const data = Object.entries(cities).sort((a, b) => b[1] - a[1])
         .map(([p, n]) => ({ name: D.places[p][0], value: [D.places[p][2], D.places[p][1], n] }));
+      // the main group (most events, else the biggest) and insets: other groups with events + ALWAYS_INSET
+      const groups = countryClusters(state.country).map((g) => ({ ...g, n: data.reduce((a, d) => a + (inBox(g.box, d.value[0], d.value[1]) ? d.value[2] : 0), 0) }));
+      const main = groups.reduce((a, g) => (!a || g.n > a.n || (g.n === a.n && g.area > a.area) ? g : a), null);
+      const always = ALWAYS_INSET[state.country] || [];
+      const insets = groups.filter((g) => g !== main && (g.n || always.some(([x, y]) => inBox(g.box, x, y))))
+        .sort((a, b) => b.n - a.n).slice(0, 3);
+      // insets in a strip: on the left of a wide map, at the top of a tall one (the legend is at the bottom left)
+      const W = mapEl.clientWidth - 16, H = mapEl.clientHeight - 16, wide = W >= H, gapPx = 8;
+      const strip = insets.length ? Math.round(wide ? Math.min(0.24 * W, 240) : Math.min(0.24 * H, 150)) : 0;
+      const mainRect = wide ? [8 + strip + (strip ? gapPx : 0), 8, W - strip - (strip ? gapPx : 0), H]
+        : [8, 8 + strip + (strip ? gapPx : 0), W, H - strip - (strip ? gapPx : 0)];
+      // each frame shaped like its inset (width / height on screen, as in fitBox); wide maps stack them from the
+      // bottom left, tall ones put them side by side from the top left
+      const shape = ([x0, x1, y0, y1]) => ((x1 - x0) * 1.16 * Math.cos((((y0 + y1) / 2) * Math.PI) / 180)) / ((y1 - y0) * 1.16);
+      const slots = [];
+      let pos = wide ? 8 + H : 8;
+      for (const g of insets) {
+        const a = shape(g.box);
+        if (wide) {
+          const h = Math.min(H / insets.length - gapPx, (strip - 12) / a + 12);
+          pos -= h;
+          slots.push([8, pos, strip, h]);
+          pos -= gapPx;
+        } else {
+          const w = Math.min(W / insets.length - gapPx, (strip - 12) * a + 12);
+          slots.push([pos, 8, w, strip]);
+          pos += w + gapPx;
+        }
+      }
+      for (const g of insets) if (!insetMaps.has(g.map)) {
+        echarts.registerMap(g.map, { type: "FeatureCollection", features: [{ type: "Feature", properties: { name: state.country },
+          geometry: { type: "MultiPolygon", coordinates: g.polys } }] });
+        insetMaps.add(g.map);
+      }
+      const countryStyle = { areaColor: mixHex(C.cat[1], C.panel, 0.12), borderColor: C.ink2, borderWidth: 1 };
+      const inMain = (d) => !insets.some((g) => inBox(g.box, d.value[0], d.value[1]));
+      const scatter = (geoIndex, rows) => ({ type: "scatter", coordinateSystem: "geo", geoIndex, z: 7, data: rows, symbolSize: (v) => size(v[2]),
+        itemStyle: { opacity: 0.85, borderColor: C.panel, borderWidth: 1 }, emphasis: { scale: 1.15 } });
       c.setOption({
         animation: false,
         tooltip: { ...tooltip(), trigger: "item", formatter: (p) => p.componentType === "series"
           ? `<b>${esc(p.name)}</b><br>${eventsText(p.value[2])}`
           : `<b>${esc(mapCountryName(p.name))}</b><br>${eventsText(counts[p.name] || 0)}` },
-        visualMap: { ...visualMap, dimension: 2 },
-        geo: { map: "world", ...layout, ...(view && view[2] ? fitBox(view[2]) : {}), selectedMode: false, silent: false,
-          emphasis: { disabled: true }, tooltip: { show: true },
-          regions: [{ name: state.country, itemStyle: { areaColor: mixHex(C.cat[1], C.panel, 0.12), borderColor: C.ink2, borderWidth: 1 } }] },
-        series: [{ type: "scatter", coordinateSystem: "geo", data, symbolSize: (v) => size(v[2]),
-          itemStyle: { opacity: 0.85, borderColor: C.panel, borderWidth: 1 }, emphasis: { scale: 1.15 } }],
+        // the legend goes to the right when the insets take the left side
+        visualMap: { ...visualMap, dimension: 2, seriesIndex: [0, ...insets.map((g, i) => i + 1)], ...(insets.length && wide ? { left: "right" } : {}) },
+        geo: [{ map: "world", ...layout, ...(main ? fitBox(main.box, mainRect) : view && view[2] ? fitBox(view[2]) : {}), selectedMode: false, silent: false,
+          emphasis: { disabled: true }, tooltip: { show: true }, regions: [{ name: state.country, itemStyle: countryStyle }] },
+        ...insets.map((g, i) => ({ map: g.map, ...fitBox(g.box, [slots[i][0] + 6, slots[i][1] + 6, slots[i][2] - 12, slots[i][3] - 12]),
+          roam: false, silent: true, z: 6, itemStyle: countryStyle }))],
+        // the inset frames cover the main map below them
+        graphic: insets.map((g, i) => ({ type: "rect", z: 5, shape: { x: slots[i][0], y: slots[i][1], width: slots[i][2], height: slots[i][3], r: 6 },
+          style: { fill: C.panel, stroke: C.edge, lineWidth: 1 } })),
+        series: [scatter(0, main ? data.filter(inMain) : data),
+          ...insets.map((g, i) => scatter(i + 1, data.filter((d) => inBox(g.box, d.value[0], d.value[1]))))],
       }, true);
       c.off("click");
       return;
@@ -1218,7 +1298,7 @@
       legendRoom.refit();
       if (mapExpanded) sizeMap();
       Object.values(charts).forEach((c) => c.resize());
-      if (state.view === "events" && state.country) renderMap(regionEvents());   // the town map's size is in pixels
+      if (state.view === "events" && (state.country || !state.cont)) renderMap(regionEvents());   // sizes in pixels (town map, world on phones)
     });
     // map: the button in its title stretches it to the screen height (minus the sticky header) and back
     const expand = $("ev-map-expand");

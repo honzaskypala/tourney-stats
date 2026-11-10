@@ -90,7 +90,8 @@ Magic: The Gathering brown-orange (only these exact game names; other games keep
 - **Map** (Events tab): events per country as a heat map in the current region and period; click a
   country to drill down to it. A continent or a country zooms the map in; the map can be dragged.
   Online events are not on it (the note under the map says how many there are). With a country selected,
-  the map shows a circle per town instead (the bigger the circle, the more events). Town positions come
+  the map shows a circle per town instead (the bigger the circle, the more events); distant parts of the
+  country with events, and always the Canaries, Alaska and Hawaii, are shown in framed insets. Town positions come
   from BCP venue coordinates; towns of the other sources are matched by name, or taken from a small table in
   `countries.py` (`CITY_COORDS`) – the generator prints towns that are still missing. A whole state or country
   given as the town (Shadeglass "USA - Connecticut", ChampionsHub "Polska") gets no circle, only the note under the map.

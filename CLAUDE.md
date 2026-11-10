@@ -312,13 +312,18 @@ the only source of 1st-edition history. New Recruit has very few tournaments (Ao
   monthly value. Up to 1200 px (phones and two panels side by side) titles are 16 px / spacing 2 px; that
   rule must stay after the base `.led` rule. Every title fits at 360, 1001, 1101, 1201 and 1440 px in
   both languages – re-check when adding a panel or a long title.
-- Events tab: a world map (between "events per month" and the continent split) – a heat map of event
+- Events tab: a world map (between "events per month" and the continent split; phones: legend below, the whole
+  world centred between the top and the legend – `mapMid`, recomputed on resize/expand) – a heat map of event
   counts per country (`template/world.js`, Natural Earth 1:50m simplified, keyed by ISO2; regenerate it
   only if a country is missing), sequential blue in bins, click = drill to that country, a continent /
   country zooms in; online events are only counted in the note. With a country selected it becomes a town
   map: a `geo` component + scatter, circle area ∝ events, colour in the same bins, showing the box of the
-  country's biggest polygon (no Alaska / Canaries) + 8 % via `boundingCoords` (`fitBox`), so it fills a
-  tall phone map as well as a wide one. Proportions: `aspectScale` = cos(latitude) and `layoutSize` in px
+  country's main polygon group + 8 % via `boundingCoords` (`fitBox`), so it fills a
+  tall phone map as well as a wide one. Groups (`countryClusters`): polygons < 3° apart belong together (Jutland +
+  Zealand with Copenhagen, New Zealand, the Philippines, Japan with Okinawa); the main group has the most events
+  (Malaysia: the peninsula, not Borneo), other groups with events get framed insets (`geo` of their own map, max 3),
+  and the Canaries, Alaska and Hawaii always do (`ALWAYS_INSET`, agreed with the user) – wide maps: frames shaped
+  like the inset stacked from the bottom left, legend on the right; tall maps: a row at the top. Proportions: `aspectScale` = cos(latitude) and `layoutSize` in px
   computed from the chart size (four edges would stretch the map) – the map is re-rendered on resize/expand. Towns are `data.places` ([name, lat, lon]) + `events.place`
   (index or -1), built by `countries.places`: key = country + normalised town name, position = median of
   the BCP venue coordinates of that town, else `countries.CITY_COORDS` (add towns the generator prints as
