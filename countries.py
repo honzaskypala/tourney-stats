@@ -98,7 +98,7 @@ NG|Nigérie|AF|Nigeria
 NI|Nikaragua|NA|Nicaragua
 NL|Nizozemsko|EU|Netherlands;Nederland;Holland;The Netherlands;Países Bajos;Paesi Bassi;Pays-Bas;Niederlande
 NO|Norsko|EU|Norway;Norge;Noruega;Norvegia;Norwegen
-NZ|Nový Zéland|OC|New Zealand;Aotearoa
+NZ|Nový Zéland|OC|New Zealand;Aotearoa;Nueva Zelanda
 OM|Omán|AS|Oman
 PA|Panama|NA|Panama;Panamá
 PE|Peru|SA|Peru;Perú

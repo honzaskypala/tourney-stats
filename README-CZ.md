@@ -309,7 +309,8 @@ zdroje na společný formát turnaje popsaný v `sources/__init__.py`) a přidej
 
 ## Denní aktualizace a publikování
 
-Veřejné dashboardy (např. Warhammer Underworlds na http://underworlds.example.com/) aktualizuje jednou denně
+Veřejné dashboardy (Warhammer Underworlds na http://underworlds.example.com/, Kill Team na
+http://kill-team.example.com/) aktualizuje jednou denně
 server. Seznam dashboardů je v `dashboards.json`:
 
 ```json
