@@ -254,7 +254,8 @@
   legendRoom.refit = () => Object.entries(legendNames).forEach(([id, [names, base]]) => {
     if (charts[id] && charts[id].getDom() === $(id) && $(id).clientWidth) charts[id].setOption({ grid: { top: legendRoom(id, names, base) } });
   });
-  const tooltip = () => ({ backgroundColor: C.tooltipBg, borderColor: C.edge, textStyle: { color: C.ink, fontSize: 13 }, confine: true });
+  const tooltip = () => ({ backgroundColor: C.tooltipBg, borderColor: C.edge, textStyle: { color: C.ink, fontSize: 13 }, confine: true,
+    valueFormatter: (v) => (typeof v === "number" ? nf.format(v) : v) });
   function tintGrid(color) {
     return { left: 46, right: 18, top: 28, bottom: 30, containLabel: false, show: true,
       backgroundColor: hexA(color, 0.05), borderColor: hexA(color, 0.45), borderWidth: 1 };
@@ -269,7 +270,8 @@
       splitLine: { show: true, lineStyle: { color: C.grid } } };
   }
   function valueAxis(color, extra = {}) {
-    return { type: "value", axisLabel: { color: C.ink2 }, splitLine: { lineStyle: { color: hexA(color, 0.15) } }, ...extra };
+    // numbers in the page's language ("1 500" in Czech; ECharts itself writes "1,500" everywhere)
+    return { type: "value", axisLabel: { color: C.ink2, formatter: (v) => nf.format(v) }, splitLine: { lineStyle: { color: hexA(color, 0.15) } }, ...extra };
   }
   function glowLine(name, data, color, extra = {}) {
     return { name, type: "line", data, smooth: false, symbol: "circle", symbolSize: 8, showSymbol: false, connectNulls: false,
@@ -641,13 +643,13 @@
     const buckets = [[2, 8], [9, 16], [17, 32], [33, 64], [65, Infinity]];
     const counts = buckets.map(([a, b]) => idx.filter((i) => E.players[i] >= a && E.players[i] <= b).length);
     chart("pl-hist-chart").setOption({
-      animationDuration: 500, grid: tintGrid(C.cat[1]), tooltip: { ...tooltip(), trigger: "axis", axisPointer: { type: "shadow" } },
+      animationDuration: 500, grid: { ...tintGrid(C.cat[1]), bottom: 44 },   // room for the axis name ("players") tooltip: { ...tooltip(), trigger: "axis", axisPointer: { type: "shadow" } },
       xAxis: { type: "category", data: buckets.map(([a, b]) => (b === Infinity ? `${a}+` : `${a}–${b}`)), name: t("axisPlayers"), nameLocation: "middle", nameGap: 26,
         nameTextStyle: { color: C.muted }, axisLabel: { color: C.ink2 }, axisTick: { show: false }, axisLine: { show: false } },
       yAxis: valueAxis(C.cat[1], { minInterval: 1 }),
       series: [{ name: t("seriesEvents"), type: "bar", data: counts, barMaxWidth: 56,
         itemStyle: { color: C.cat[1], borderRadius: [4, 4, 0, 0], shadowBlur: C.glow, shadowColor: hexA(C.cat[1], 0.5) },
-        label: { show: true, position: "top", color: C.ink2 } }],
+        label: { show: true, position: "top", color: C.ink2, formatter: (p) => nf.format(p.value) } }],
     }, true);
     $("pl-reg-title").textContent = state.country ? t("eventsTitle") : state.cont ? t("countries") : t("continents");
     regionTable($("pl-reg-table"), idx, false);

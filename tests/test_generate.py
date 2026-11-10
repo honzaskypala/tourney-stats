@@ -148,6 +148,7 @@ def test_faction_merge():
     assert build_factions({("ironsoulscondemners", "Ironsoul's Condemners"): 3,
                            ("ironsoulscondemnors", "Ironsoul's Condemnors"): 1}) == ["Ironsoul's Condemners"]   # typo
     assert build_factions({("orks", "Orks"): 2, ("orcs", "Orcs"): 1}) == ["Orcs", "Orks"]   # short, not a plural
+    assert build_factions({("hunterclade", "Hunter Clade"): 5, ("huntercadre", "Hunter Cadre"): 2}) == ["Hunter Cadre", "Hunter Clade"]   # FACTION_DISTINCT
     # the most common spelling names the faction
     assert build_factions({("jawsofitzl", "Jaws of Itzl"): 2, ("jawsofitzl", "The Jaws of Itzl"): 1}) == ["Jaws of Itzl"]
 

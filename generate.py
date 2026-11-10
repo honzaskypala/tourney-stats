@@ -322,12 +322,14 @@ def build(events, results, game_formats):
 
     # factions: key = name normalised across sources, name = most common spelling.
     # Keys that differ only by a typo ("condemners" / "condemnors") or by a plural "s" also in short names
-    # ("kasrkin" / "kasrkins", "fellgorravager" / "fellgorravagers") are merged into the more common one.
+    # ("kasrkin" / "kasrkins", "fellgorravager" / "fellgorravagers") are merged into the more common one,
+    # except pairs in common.FACTION_DISTINCT ("Hunter Cadre" ≠ "Hunter Clade").
     counts = collections.Counter(r["fkey"] for r in results if r["fkey"])
     alias, merged = {}, []
     for k in sorted(counts, key=lambda k: -counts[k]):
-        target = next((t for t in alias.values() if t == alias.get(t) and (k.rstrip("s") == t.rstrip("s") or len(k) > 8
-                       and difflib.SequenceMatcher(None, k, t).ratio() >= 0.9)), None)
+        target = next((t for t in alias.values() if t == alias.get(t) and frozenset({k, t}) not in common.FACTION_DISTINCT
+                       and (k.rstrip("s") == t.rstrip("s") or len(k) > 8
+                            and difflib.SequenceMatcher(None, k, t).ratio() >= 0.9)), None)
         alias[k] = target or k
         if target and target != k:
             merged.append((k, target))

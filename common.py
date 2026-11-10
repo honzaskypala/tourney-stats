@@ -197,6 +197,20 @@ def norm(s):
 FACTION_ALIASES = {
     "garreksbloodreavers": "garreksreavers",
     "legionaries": "legionary",        # Kill Team: New Recruit "Legionaries" = BCP "Legionary"
+    # Kill Team: older or shorter names of the same team (confirmed by the user)
+    "orkkommandos": "kommandos",
+    "intercession": "intercessionsquad",
+    "gellerpox": "gellerpoxinfected",              # "The Gellerpox"
+    "chaoscultists": "chaoscult",
+    "killteamjustinian": "strikeforcejustian",
+    "starstriders": "elucidianstarstriders",
+    "bloodedtraitors": "blooded",
+    "troupe": "voiddancertroupe",
+}
+
+# Faction keys that look alike (≥ 90 % similar) but are different factions – never merged as typos.
+FACTION_DISTINCT = {
+    frozenset({"huntercadre", "hunterclade"}),   # Kill Team: T'au Hunter Cadre ≠ Adeptus Mechanicus Hunter Clade
 }
 
 

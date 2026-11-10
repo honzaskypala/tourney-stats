@@ -60,7 +60,7 @@ FI|Finsko|EU|Finland;Suomi;Finlandia;Finnland
 FO|Faerské ostrovy|EU|Faroe Islands;Føroyar
 FR|Francie|EU|France;Francia;Frankreich;Francja;Francie
 GB|Spojené království|EU|United Kingdom;UK;Great Britain;England;Scotland;Wales;Northern Ireland;Reino Unido;Regno Unito;Royaume-Uni;Inglaterra;Inghilterra
-GE|Gruzie|AS|Georgia
+GE|Gruzie|AS|Georgia;Грузия
 GI|Gibraltar|EU|Gibraltar
 GR|Řecko|EU|Greece;Ελλάδα;Hellas;Grecia;Griechenland
 GT|Guatemala|NA|Guatemala
@@ -110,7 +110,7 @@ PT|Portugalsko|EU|Portugal;Portogallo
 PY|Paraguay|SA|Paraguay
 QA|Katar|AS|Qatar
 RO|Rumunsko|EU|Romania;România
-RS|Srbsko|EU|Serbia;Srbija;Србија
+RS|Srbsko|EU|Serbia;Srbija;Србија;Сербия
 RU|Rusko|EU|Russia;Russian Federation;Россия
 SA|Saúdská Arábie|AS|Saudi Arabia
 SE|Švédsko|EU|Sweden;Sverige;Suecia;Svezia;Schweden
