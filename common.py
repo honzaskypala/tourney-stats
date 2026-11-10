@@ -206,6 +206,9 @@ FACTION_ALIASES = {
     "starstriders": "elucidianstarstriders",
     "bloodedtraitors": "blooded",
     "troupe": "voiddancertroupe",
+    # Age of Sigmar: the 4th edition split Orruk Warclans – "Orruk Warclans - Ironjawz" is Ironjawz (confirmed by the user)
+    "orrukwarclansironjawz": "ironjawz",
+    "orrukwarclanskruleboyz": "kruleboyz",
 }
 
 # Faction keys that look alike (≥ 90 % similar) but are different factions – never merged as typos.

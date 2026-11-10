@@ -196,7 +196,8 @@ Newington, 2024-07-14, is intentionally left unmerged – BCP has no results for
 "The" ignored), then keys >90 % similar (longer than 8 characters) or differing only by a plural "s"
 (also short ones: "Kasrkin"/"Kasrkins") are merged into the more common one – the generator prints every
 such merge – `common.FACTION_DISTINCT` lists look-alikes that are never merged (Kill Team "Hunter Cadre" ≠
-"Hunter Clade"), then `common.FACTION_ALIASES` for bigger differences (e.g. "Garrek's Blood Reavers", Kill Team "Legionaries" = "Legionary", "Ork Kommandos" = "Kommandos", "The Gellerpox" = "Gellerpox Infected"…). BCP uses the parent
+"Hunter Clade"), then `common.FACTION_ALIASES` for bigger differences (e.g. "Garrek's Blood Reavers", Kill Team "Legionaries" = "Legionary", "Ork Kommandos" = "Kommandos", "The Gellerpox" = "Gellerpox Infected"…, Age of Sigmar "Orruk Warclans - Ironjawz" = "Ironjawz";
+plain "Orruk Warclans" stays apart – it could be either). BCP uses the parent
 faction; New Recruit strips armies of renown (" - …") and "[LEGENDS]"; Shadeglass "Unknown" means
 no faction. Check new data for near-duplicate faction names before trusting faction statistics.
 What factions are called: BCP's `factionLabel` (Warband, Faction…), overridden per game by
