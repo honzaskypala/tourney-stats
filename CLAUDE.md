@@ -278,6 +278,9 @@ the only source of 1st-edition history. New Recruit has very few tournaments (Ao
 - Region drill-down and the period filter apply to everything; they must not make panels disappear.
 - Panel titles that link to a tab end with an arrow drawn as an SVG mask (`.panel[data-goto] .led::after`), not the
   "↗" glyph: the glyph's height depends on the fallback font, and Safari (Mac, iPad) drew it high.
+- Stacked monthly bars (formats, GT, continents) separate their parts with a panel-coloured border of 2 / 1 / 0 px
+  by the bar width (`stackBorder`, `fitStackBorders`, again on slider zoom and resize): with 100+ months the 2 px
+  borders covered the narrow bars completely and the chart looked empty on an iPad.
 - Chart legends at the top-left wrap on phones: `app.js` `legendRoom` estimates the legend rows and moves the grid
   down (also on resize) – a fixed `grid.top` let the second row cover the chart (continents, formats, GT, podium).
 - Header filters (region, periods, switches) stay in one row when they fit (macOS window); when they do not

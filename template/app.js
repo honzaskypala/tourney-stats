@@ -281,6 +281,26 @@
       emphasis: { focus: "none" }, ...extra };
   }
   // slider for picking the period (the mouse wheel stays free for scrolling the page)
+  // Stacked monthly bars: a 2 px border in the panel colour separates the parts – but with many months the
+  // bars are only a few pixels wide and the borders covered them completely (an empty frame on an iPad over
+  // 2018–2026). The border follows the bar width, also when the slider zooms in.
+  function stackBorder(id, months) {
+    const bar = Math.min(28, (($(id).clientWidth - 70) / Math.max(1, months)) * 0.6);
+    return bar >= 14 ? 2 : bar >= 7 ? 1 : 0;
+  }
+  const stackRefits = {};   // id → refit, also run on resize
+  function fitStackBorders(c, id) {
+    const refit = () => {
+      if (c.isDisposed() || !$(id).clientWidth) return;
+      const z = (c.getOption().dataZoom || [])[0];
+      const months = z ? Math.max(1, Math.round(((z.end - z.start) / 100) * MONTHS.length)) : MONTHS.length;
+      c.setOption({ series: c.getOption().series.map(() => ({ itemStyle: { borderWidth: stackBorder(id, months) } })) });
+    };
+    c.off("datazoom");
+    c.on("datazoom", refit);
+    stackRefits[id] = refit;
+    refit();
+  }
   function zoomSlider() {
     return { type: "slider", height: 18, bottom: 6, borderColor: C.edge, backgroundColor: "transparent",
       fillerColor: hexA(C.accent, 0.12), handleStyle: { color: C.ink2, borderColor: C.ink2 },
@@ -538,6 +558,7 @@
           itemStyle: { color: fmtColor(r.key), borderColor: C.panel, borderWidth: 2 } };
       }),
     }, true);
+    fitStackBorders(chart(`${p}-fmt-chart`), `${p}-fmt-chart`);
   }
 
   // Grand Tournaments (16+ players, 4+ rounds; E.gt from the generator): GT vs other events per month
@@ -574,6 +595,7 @@
           itemStyle: { color: r.color, borderColor: C.panel, borderWidth: 2 } };
       }),
     }, true);
+    fitStackBorders(chart("ev-gt-chart"), "ev-gt-chart");
   }
 
   function renderEvents(idx) {
@@ -607,6 +629,7 @@
             itemStyle: { color: g.color, borderColor: C.panel, borderWidth: 2, borderRadius: 0 } };
         }),
       }, true);
+      fitStackBorders(c, "ev-split-chart");
       c.off("click");
       c.on("click", (p) => { const g = groups[p.seriesIndex]; if (g && g.key) drill(g.key); });
     }
@@ -1351,6 +1374,7 @@
       legendRoom.refit();
       if (mapExpanded) sizeMap();
       Object.values(charts).forEach((c) => c.resize());
+      Object.values(stackRefits).forEach((refit) => refit());
       if (state.view === "events" && (state.country || !state.cont)) renderMap(regionEvents());   // sizes in pixels (town map, world on phones)
     });
     // map: zoom buttons (+ / −) around the current centre; not below zoom 1 (the whole map as first drawn)
