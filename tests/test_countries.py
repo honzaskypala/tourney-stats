@@ -64,8 +64,10 @@ def test_places():
         {"iso": "CZ", "city": "Brno", "lat": 49.4, "lon": 16.6, "online": False},          # median of the venues
         {"iso": "CZ", "city": "", "lat": 49.25, "lon": 16.65, "online": False},           # no town: nearest ≤30 km
         {"iso": "CZ", "city": "Nowhere Town", "lat": None, "lon": None, "online": False},  # no coordinates
+        {"iso": "US", "city": "Connecticut", "lat": None, "lon": None, "online": False},   # a state (Shadeglass)
+        {"iso": "PL", "city": "Polska", "lat": None, "lon": None, "online": False},        # the country (ChampionsHub)
     ]
     places, missing = c.places(events)
-    assert [e["place"] for e in events] == [0, 0, 1, 1, 1, -1], [e["place"] for e in events]
+    assert [e["place"] for e in events] == [0, 0, 1, 1, 1, -1, -1, -1], [e["place"] for e in events]
     assert places[1] == ["Brno", 49.3, 16.6], places
     assert dict(missing) == {("CZ", "Nowhere Town"): 1}, missing

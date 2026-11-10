@@ -89,7 +89,8 @@ hnědooranžová (jen tyto přesné názvy her; ostatní hry mají neutrální p
   posouvat tažením. Online turnaje na mapě nejsou (kolik jich je, říká poznámka pod mapou). Při vybrané zemi
   ukazuje mapa místo toho kolečko za každé město (čím větší kolečko, tím víc turnajů). Polohy měst pocházejí
   ze souřadnic míst konání v BCP; města z ostatních zdrojů se přiřadí podle názvu, případně z malé tabulky
-  v `countries.py` (`CITY_COORDS`) – chybějící města vypíše generátor.
+  v `countries.py` (`CITY_COORDS`) – chybějící města vypíše generátor. Celý stát nebo země místo města
+  (Shadeglass „USA - Connecticut“, ChampionsHub „Polska“) kolečko nedostane, turnaj je jen v poznámce pod mapou.
 - **Záložka frakcí (Warbandy)**: graf úspěšnosti nad tabulkou s výskytem, win rate, percentilem, podílem,
   počtem turnajů, výher, remíz, proher, 1. míst a pódií (1. až 3. místo). Pod ní panel **Pódium**: sloupcový
   graf 15 frakcí s nejvíce pódii (rozdělený na 1., 2. a 3. místo) a vedle něj tabulka s podílem pódií

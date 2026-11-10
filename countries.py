@@ -326,6 +326,11 @@ CITY_COORDS = {
 }
 
 
+# "Towns" that are whole regions (Shadeglass "USA - Connecticut"): not drawn on the city map, which would
+# need a made-up position. A town named like its own country (ChampionsHub "Polska") is skipped as well.
+NOT_TOWNS = {("US", "connecticut")}
+
+
 def _town_key(s):
     """"Bielsko-biała" → "bielsko biala" (ł has no decomposition, so it is replaced explicitly)."""
     return _norm(s).replace("ł", "l").replace("-", " ")
@@ -336,16 +341,21 @@ def places(events):
 
     A town's position is the median of its events' venue coordinates (BCP), else CITY_COORDS; the name is
     its most common spelling. Events with coordinates but no town get the nearest town within 30 km. Returns ([[name, lat, lon], …], Counter of (iso, town) without coordinates)."""
+    def town(e):
+        if not e["city"] or lookup(e["city"]) == e["iso"]:
+            return None
+        key = (e["iso"], _town_key(e["city"]))
+        return None if key in NOT_TOWNS else key
     spell = collections.defaultdict(collections.Counter)
     for e in events:
-        if e["online"] or not e["city"] or e["iso"] in ("ONLINE", "XX"):
+        if e["online"] or not town(e) or e["iso"] in ("ONLINE", "XX"):
             continue
-        spell[(e["iso"], _town_key(e["city"]))][e["city"]] += 1
-    medians = _town_medians(events, lambda e: (e["iso"], _town_key(e["city"])) if e["city"] else None)
+        spell[town(e)][e["city"]] += 1
+    medians = _town_medians(events, town)
     out, index, missing = [], {}, collections.Counter()
     for e in events:
         e["place"] = -1
-        key = (e["iso"], _town_key(e["city"])) if e["city"] else None
+        key = town(e)
         if key not in spell:
             continue
         if key not in index:

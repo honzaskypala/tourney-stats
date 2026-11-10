@@ -309,7 +309,8 @@ the only source of 1st-edition history. New Recruit has very few tournaments (Ao
   computed from the chart size (four edges would stretch the map) – the map is re-rendered on resize/expand. Towns are `data.places` ([name, lat, lon]) + `events.place`
   (index or -1), built by `countries.places`: key = country + normalised town name, position = median of
   the BCP venue coordinates of that town, else `countries.CITY_COORDS` (add towns the generator prints as
-  missing); events with coordinates but no town take the nearest town ≤30 km, others are counted in the note.
+  missing); a "town" that is a region (`countries.NOT_TOWNS`: Shadeglass "Connecticut") or the event's own country
+  (ChampionsHub "Polska") is no town – no made-up position; events with coordinates but no town take the nearest town ≤30 km, others are counted in the note.
   A ↕ button in the map's LED title (`.led-btn`, LED colour) stretches the map to the window height minus
   the sticky header and ~140 px (`sizeMap`, kept on window resize), scrolls the panel to the top; again = back.
 - Factions tab: the scatter chart above the table (table columns include wins, draws, losses, 1st places,

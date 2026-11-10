@@ -91,7 +91,8 @@ Magic: The Gathering brown-orange (only these exact game names; other games keep
   Online events are not on it (the note under the map says how many there are). With a country selected,
   the map shows a circle per town instead (the bigger the circle, the more events). Town positions come
   from BCP venue coordinates; towns of the other sources are matched by name, or taken from a small table in
-  `countries.py` (`CITY_COORDS`) – the generator prints towns that are still missing.
+  `countries.py` (`CITY_COORDS`) – the generator prints towns that are still missing. A whole state or country
+  given as the town (Shadeglass "USA - Connecticut", ChampionsHub "Polska") gets no circle, only the note under the map.
 - **Factions tab**: the performance chart above a table with entries, win rate, percentile, share,
   events, wins, draws, losses, 1st places and podiums (1st–3rd place). Below it the **Podium** panel:
   a bar chart of the 15 factions with the most podiums (split into 1st, 2nd and 3rd place) next to a table
