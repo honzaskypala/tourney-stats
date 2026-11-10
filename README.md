@@ -170,7 +170,8 @@ shorter periods.
 - **Avg percentile** = average placing converted to 0–100 (100 = winner, 0 = last),
   so small and large events can be compared.
 - Events whose whole name is a **placeholder** ("New Tournament", "Nowy turniej"…) are excluded as trial
-  events; "Warhammer Underworlds Tournament" is a real name and stays.
+  events; "Warhammer Underworlds Tournament" is a real name and stays. Events with **another game** in the name
+  ("Unmatched" – a Prague group entered its Unmatched tournaments on BCP as Warhammer Underworlds) are excluded too.
 - **Faction statistics** leave out (the events still count in event and attendance numbers):
   events with hidden results (`hidePlacings`), events with fewer than 6 players (one result would move
   the percentile too much), and players who did not finish the event (BCP `dropped`, Shadeglass

@@ -60,7 +60,7 @@ window.I18N = (function () {
       period: "Period:", allYears: "All", editionN: "{n} Edition", editionNShort: "{n} Ed.", hintEditionN: "Data from the current {n} Edition, since {from}", hintEditionName: "Data from the current edition {name}, since {from}", hintRolling: "Rolling period back from the newest event: {from} – {to}", lastMonthsN: { one: "Last month", other: "Last {n} months" },
       lastMonthsShortN: { one: "1 month", other: "{n} months" }, olderYears: "Older", otherPeriods: "Other", mostSuccessful: "most successful: {name} (WR {p} %)", mostSuccessfulShort: "best: {name} (WR {p} %)", tileToggleHint: "Click to switch between most successful and most played",
       skip: { league: "league (long-running competition, not a single tournament)", duplicate: "duplicate – the same event in another source", test: "test event", testName: "the word \"test\" in the name (also \"Test01\", \"prueba\"…)", future: "future event", fewPlayers: "fewer than 2 players (did not take place)", fewRounds: "fewer than 2 rounds played (test event)",
-        genericName: "a generic placeholder name (e.g. \"New Tournament\")" },
+        genericName: "a generic placeholder name (e.g. \"New Tournament\")", otherGame: "another game in the name (e.g. \"Unmatched\")" },
       factionPlural: { Warband: "Warbands", Faction: "Factions", Army: "Armies", Team: "Teams", Leader: "Leaders", Alliance: "Alliances" },
       factionOf: { Warband: "warband", Faction: "faction", Army: "army", Team: "team", Leader: "leader", Alliance: "alliance" },
       // Nemesis (Warhammer Underworlds)
@@ -145,7 +145,7 @@ window.I18N = (function () {
       period: "Časové období:", allYears: "Vše", editionN: "{n} edice", editionNShort: "{n} edice", hintEditionN: "Data z aktuální {n} edice, od {from}", hintEditionName: "Data z aktuální edice {name}, od {from}", hintRolling: "Klouzavé období zpět od nejnovějšího turnaje: {from} – {to}", lastMonthsN: { one: "Poslední měsíc", few: "Poslední {n} měsíce", other: "Posledních {n} měsíců" },
       lastMonthsShortN: { one: "1 měsíc", few: "{n} měsíce", other: "{n} měsíců" }, olderYears: "Starší", otherPeriods: "Jiné", mostSuccessful: "nejúspěšnější: {name} (WR {p} %)", mostSuccessfulShort: "nejlepší: {name} (WR {p} %)", tileToggleHint: "Kliknutím přepnete mezi nejúspěšnější a nejhranější",
       skip: { league: "liga (dlouhodobá soutěž, ne jednorázový turnaj)", duplicate: "duplicita – stejný turnaj v jiném zdroji", test: "testovací turnaj", testName: "slovo „test“ v názvu (i „Test01“, „prueba“…)", future: "budoucí turnaj", fewPlayers: "méně než 2 hráči (neuskutečněný turnaj)", fewRounds: "méně než 2 odehraná kola (testovací turnaj)",
-        genericName: "obecný název bez obsahu (např. „New Tournament“)" },
+        genericName: "obecný název bez obsahu (např. „New Tournament“)", otherGame: "jiná hra v názvu (např. „Unmatched“)" },
       factionSingular: { Warband: "Warbanda", Faction: "Frakce", Army: "Armáda", Team: "Tým", Alliance: "Aliance" },
       factionPlural: { Warband: "Warbandy", Faction: "Frakce", Army: "Armády", Team: "Týmy", Leader: "Leadeři", Alliance: "Aliance" },
       factionOf: { Warband: "warband", Faction: "frakcí", Army: "armád", Team: "týmů", Leader: "leaderů", Alliance: "aliancí" },

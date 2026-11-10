@@ -15,6 +15,12 @@ def event(source="bcp", name="Event", date="2025-06-01", end=None, country="CZ",
             "format_hint": None, "faction_label": None}
 
 
+def test_other_game_names():
+    other = lambda s: bool(generate.OTHER_GAME.search(s))                     # noqa: E731
+    assert other("Turnaj Unmatched ÚDKH") and other("UDKH Unmatched turnaj")   # Prague Unmatched events entered as Underworlds
+    assert not other("Warhammer Underworlds Nemesis") and not other("Unmatchedness")
+
+
 def test_test_and_placeholder_names():
     test_name = lambda s: bool(generate.TEST_NAME.search(s))                  # noqa: E731
     generic = lambda s: bool(generate.GENERIC_NAME.match(generate.common.norm(s)))   # noqa: E731

@@ -40,7 +40,12 @@ SKIP_TEXT = {
     "league": ("liga (dlouhodobá soutěž, ne jednorázový turnaj)", "league (long-running competition, not a single tournament)"),
     "duplicate": ("duplicita – stejný turnaj v jiném zdroji", "duplicate – the same event in another source"),
     "genericName": ("obecný název bez obsahu (např. „New Tournament“)", "a generic placeholder name (e.g. \"New Tournament\")"),
+    "otherGame": ("jiná hra v názvu (např. „Unmatched“)", "another game in the name (e.g. \"Unmatched\")"),
 }
+
+# Events of another game entered under this one: a Prague group ran its Unmatched tournaments on BCP as
+# Warhammer Underworlds events ("Turnaj Unmatched ÚDKH")
+OTHER_GAME = re.compile(r"\bunmatched\b", re.IGNORECASE)
 
 # Events named e.g. "test", "Warhammer Underworlds Test", "Fake Tester Tournament", "Test01", "PS_TEST", "testtt",
 # "Testi", Spanish "Prueba" / "Torneo Prueba" / "Testeo", or "Testing 123" are not real tournaments. Digits and
@@ -218,6 +223,8 @@ def load(db, found, start, end, game_formats, catalog=None, kill_team=False, cla
             skipped["testName"] += 1
         elif GENERIC_NAME.match(common.norm(e["name"])):
             skipped["genericName"] += 1
+        elif OTHER_GAME.search(e["name"]):
+            skipped["otherGame"] += 1
         elif e["date"] > today:
             skipped["future"] += 1
         elif is_league(e):

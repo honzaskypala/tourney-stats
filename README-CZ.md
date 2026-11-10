@@ -170,7 +170,8 @@ kratších obdobích.
 - **Ø percentil** = průměrné umístění přepočtené na 0–100 (100 = vítěz, 0 = poslední),
   takže je srovnatelné mezi malými a velkými turnaji.
 - Turnaje, jejichž celý název je jen **obecné slovo** („New Tournament“, „Nowy turniej“…), se vyřazují jako
-  pokusy pořadatelů; „Warhammer Underworlds Tournament“ je skutečný název a zůstává.
+  pokusy pořadatelů; „Warhammer Underworlds Tournament“ je skutečný název a zůstává. Vyřazují se i turnaje s **jinou
+  hrou** v názvu („Unmatched“ – pražská skupina zapisovala své turnaje Unmatched v BCP jako Warhammer Underworlds).
 - **Statistiky frakcí** nezahrnují (do počtu turnajů a účastí se vše počítá dál): turnaje se skrytými
   výsledky (`hidePlacings`), turnaje s méně než 6 hráči (jeden výsledek by příliš pohnul percentilem)
   a hráče, kteří turnaj nedohráli (BCP `dropped`, Shadeglass `dnf`, odhlášení v New Recruit).
