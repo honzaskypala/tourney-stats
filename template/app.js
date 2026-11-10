@@ -1175,11 +1175,21 @@
   // enough to tap, and iOS zooms the page into a select with text under 16 px). All = period null.
   const PHONE_PERIODS = [EDITION ? "e2" : "all", NEWEST_YEAR, "3m"].filter(Boolean);
   const onPhone = (p) => PHONE_PERIODS.includes(p || "all");
+  // hover texts: the edition and since when, the rolling periods from – to (periodRange, so exactly what is filtered)
+  const dayFmt = new Intl.DateTimeFormat(S.locale, { dateStyle: "medium", timeZone: "UTC" });
+  const day = (iso) => dayFmt.format(new Date(iso + "T00:00:00Z"));
+  const periodHint = (p) => {
+    if (p === "e2") return M.editionName ? t("hintEditionName", { name: M.editionName, from: day(EDITION) })
+      : t("hintEditionN", { n: ordinal(M.editionNumber || 2), from: day(EDITION) });
+    if (p && p.endsWith("m")) { const [a, b] = periodRange(p); return t("hintRolling", { from: day(a), to: day(b) }); }
+    return "";
+  };
+  const titleAttr = (p) => (periodHint(p) ? ` title="${esc(periodHint(p))}"` : "");
   function renderPeriods() {
     const box = $("years");
     box.hidden = !PERIODS.length;
     if (box.hidden) return;
-    const button = (p, label, short) => `<button data-p="${p || ""}" class="${state.period === p ? "on" : ""}${onPhone(p) ? "" : " wide"}">`
+    const button = (p, label, short) => `<button data-p="${p || ""}" class="${state.period === p ? "on" : ""}${onPhone(p) ? "" : " wide"}"${titleAttr(p)}>`
       + (short ? `<span class="long">${esc(label)}</span><span class="short">${esc(short)}</span>` : esc(label)) + `</button>`;
     const olderOn = OLDER_YEARS.includes(state.period);
     const other = [[null, t("allYears")], ...LAST_N.filter((n) => n !== 3).map((n) => [`${n}m`, window.I18N.plural("lastMonthsShortN", n)]),
@@ -1196,7 +1206,7 @@
       + `<span class="other"><button class="other-btn${otherOn ? " on" : ""}" aria-haspopup="true" aria-expanded="false">`
       + `${esc(otherOn ? other.find(([p]) => p === state.period)[1] : t("otherPeriods"))}</button>`
       + `<span class="other-menu" hidden>${other.map(([p, label]) =>
-        `<button data-p="${p || ""}" class="${state.period === p ? "on" : ""}">${esc(label)}</button>`).join("")}</span></span>`;
+        `<button data-p="${p || ""}" class="${state.period === p ? "on" : ""}"${titleAttr(p)}>${esc(label)}</button>`).join("")}</span></span>`;
   }
   function toggleOtherMenu(open) {
     const btn = document.querySelector("#years .other-btn");

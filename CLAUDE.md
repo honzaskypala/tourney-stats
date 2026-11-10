@@ -258,7 +258,9 @@ the only source of 1st-edition history. New Recruit has very few tournaments (Ao
   data; short labels "1 měsíc / 3 měsíce" – "3m" was tried
   and wraps just as badly at 360 px), then an "Older" drop-down with the remaining years (newest
   first) showing the selected one. The 3-month moving average is computed over the whole period, so
-  the first month of a filtered period still uses the previous months.
+  the first month of a filtered period still uses the previous months. Hover texts (`periodHint`, from `periodRange`):
+  the edition button "Data z aktuální 2. edice, od 16. 11. 2024", the last 1 / 3 / 6 months "Klouzavé období zpět
+  od nejnovějšího turnaje: 1. 8. 2026 – 31. 10. 2026" (also in the phones' "Jiné" menu).
 - Counts per month (Overview "events per month", Events tab events per month, Players tab attendance per month;
   `lineChart` option `closedOnly`) leave out `OPEN_MONTH` – the newest month when the data ends (`meta.end`, the
   generation day or today, the earliest) before its last day: a third of a month looked like a sudden drop. The
