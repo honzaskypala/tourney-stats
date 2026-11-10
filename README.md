@@ -66,7 +66,8 @@ Magic: The Gathering brown-orange (only these exact game names; other games keep
 
 - **Region**: click a continent or country (in a table or a chart) to drill down; the breadcrumb at the top goes back.
 - **Period**: buttons next to the region – "All", the current edition – "2nd Edition" for Warhammer Underworlds (since
-  16 Nov 2024 – Embergard), "KT24" for Kill Team (since 5 Oct 2024 – Hivestorm); only when the data has events both
+  16 Nov 2024 – Embergard), "KT24" for Kill Team (since 5 Oct 2024 – Hivestorm), "4th Edition" for Age of Sigmar
+  (since 13 Jul 2024), "11th Edition" for Warhammer 40,000 (since 20 Jun 2026); only when the data has events both
   before and since that day; from that day to the newest event; the default view, "All" must be
   chosen), the newest calendar year (only when the data spans more than
   one year), "Last month", "Last 3 months" and "Last 6 months" (rolling back from the newest

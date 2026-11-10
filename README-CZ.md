@@ -65,7 +65,8 @@ hnědooranžová (jen tyto přesné názvy her; ostatní hry mají neutrální p
 
 - **Region**: kliknutím na kontinent nebo zemi (v tabulce nebo v grafu) se přiblížíte; zpět vede drobečková navigace nahoře.
 - **Časové období**: tlačítka vedle regionu – „Vše“, aktuální edice – „2. edice“ u Warhammer Underworlds (od 16. 11. 2024 –
-  Embergard), „KT24“ u Kill Teamu (od 5. 10. 2024 – Hivestorm); jen když data obsahují turnaje před tímto dnem i po něm; od toho dne do nejnovějšího turnaje; výchozí volba, „Vše“ je třeba
+  Embergard), „KT24“ u Kill Teamu (od 5. 10. 2024 – Hivestorm), „4. edice“ u Age of
+  Sigmar (od 13. 7. 2024), „11. edice“ u Warhammer 40,000 (od 20. 6. 2026); jen když data obsahují turnaje před tímto dnem i po něm; od toho dne do nejnovějšího turnaje; výchozí volba, „Vše“ je třeba
   zvolit), nejnovější kalendářní rok (jen když data pokrývají víc
   let), „Poslední měsíc“, „Poslední 3 měsíce“ a „Posledních 6 měsíců“ (klouzavě zpět od nejnovějšího
   turnaje v datech, např. 1. 10.–31. 10. nebo 10. 9.–9. 10., i přes přelom roku; jen když jsou kratší než celá data). Starší kalendářní roky jsou v nabídce „Starší“,

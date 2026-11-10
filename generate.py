@@ -496,13 +496,17 @@ def write_index(out):
 
 
 # the current edition of a game: (applies to the game, first day, button label; None = "2nd Edition" translated)
-EDITIONS = [(wu_nemesis.applies, wu_nemesis.SECOND_EDITION, None),   # Warhammer Underworlds: Embergard
-            (kt_classified.applies, "2024-10-05", "KT24")]           # Kill Team: Hivestorm
+# The latest edition of a game: (applies(game name), release day, label = the edition's number – the dashboard
+# writes "4. edice" / "4th Edition" – or a fixed name)
+EDITIONS = [(wu_nemesis.applies, wu_nemesis.SECOND_EDITION, 2),                                      # Underworlds: Embergard
+            (kt_classified.applies, "2024-10-05", "KT24"),                                          # Kill Team: Hivestorm
+            (lambda n: common.norm(n) in ("age of sigmar", "warhammer age of sigmar"), "2024-07-13", 4),  # Age of Sigmar 4th
+            (lambda n: common.norm(n) == "warhammer 40 000", "2026-06-20", 11)]                      # Warhammer 40,000 11th
 
 
 def edition_start(name, dates):
-    """(first day, label) of the current-edition period when the data has events both before and since
-    that day, else (None, None)."""
+    """(first day, label: edition number or name) of the current-edition period when the data has events both
+    before and since that day, else (None, None)."""
     for applies, start, label in EDITIONS:
         if applies(name) and dates and min(dates) < start <= max(dates):
             return start, label
@@ -590,6 +594,7 @@ def main():
     # the faction label from the game list is more reliable than the one in event search results
     label = FACTION_LABEL.get(common.norm(name)) or (found.get("bcp") or {}).get("factionLabel") or faction_label
     by_src = collections.Counter(data["sources"][i] for i in data["events"]["src"])
+    edition, edition_label = edition_start(name, data["events"]["date"])
     meta = {"game": name, "factionLabel": label or "Faction", "start": start, "end": end,
             "generated": generated_at(), "skipped": dict(skipped),
             "notFetched": sum(1 for e in events if not e["fetched"]),
@@ -600,9 +605,10 @@ def main():
             "legalKind": "classified" if classified else "wu" if wu_nemesis.applies(name) else None,
             # default minimum entries of "winners & losers" (Underworlds has far fewer events)
             "trendMin": 3 if wu_nemesis.applies(name) else 10,
-            # the current-edition period, the dashboard's default (Warhammer Underworlds, Kill Team)
-            "edition": edition_start(name, data["events"]["date"])[0],
-            "editionName": edition_start(name, data["events"]["date"])[1],
+            # the current-edition period, the dashboard's default (EDITIONS): its first day and number or name
+            "edition": edition,
+            "editionName": edition_label if isinstance(edition_label, str) else None,
+            "editionNumber": edition_label if isinstance(edition_label, int) else None,
             "excel": None if args.no_excel else {lang: f"{slug}_{start}_{end}_{lang}.xlsx" for lang in LANGS}}
     if catalog:
         meta["decklists"] = {"recognised": sum(n for k, n in deck_stats.items() if isinstance(k, tuple) and k[1] != "unrecognised"),

@@ -183,11 +183,16 @@ def test_generated_at_has_time_zone():
 def test_edition_start():
     wu = "Warhammer Underworlds"
     none = (None, None)
-    assert generate.edition_start(wu, ["2024-03-01", "2024-11-16"]) == ("2024-11-16", None)   # events on both sides
+    assert generate.edition_start(wu, ["2024-03-01", "2024-11-16"]) == ("2024-11-16", 2)      # events on both sides
     assert generate.edition_start(wu, ["2024-11-16", "2025-06-01"]) == none           # 2nd edition only
     assert generate.edition_start(wu, ["2024-01-01", "2024-11-15"]) == none           # 1st edition only
     assert generate.edition_start(wu, []) == none
     # Kill Team: "KT24" since Hivestorm
     assert generate.edition_start("Kill Team", ["2024-09-01", "2024-10-05"]) == ("2024-10-05", "KT24")
     assert generate.edition_start("Kill Team", ["2024-10-05", "2026-06-01"]) == none
-    assert generate.edition_start("Age of Sigmar", ["2020-01-01", "2026-06-01"]) == none     # other games
+    assert generate.edition_start("Age of Sigmar", ["2024-01-01", "2026-06-01"]) == ("2024-07-13", 4)
+    assert generate.edition_start("Warhammer: Age of Sigmar", ["2024-01-01", "2026-06-01"]) == ("2024-07-13", 4)   # ChampionsHub
+    assert generate.edition_start("Age of Sigmar: Spearhead", ["2024-01-01", "2026-06-01"]) == none   # not spin-offs
+    assert generate.edition_start("Warhammer 40,000", ["2026-01-01", "2026-11-01"]) == ("2026-06-20", 11)
+    assert generate.edition_start("Warhammer 40,000: Kill Team", ["2024-01-01", "2026-11-01"]) == none
+    assert generate.edition_start("Magic: The Gathering", ["2020-01-01", "2026-06-01"]) == none     # other games

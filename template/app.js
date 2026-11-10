@@ -101,6 +101,9 @@
   // M.edition, set only when the data has events before and since it, up to the newest event; it is the
   // default period, "All" has to be chosen
   const EDITION = M.edition && LATEST >= M.edition ? M.edition : null;
+  // edition numbers: "4." in Czech ("4. edice"), "4th" in English ("4th Edition")
+  const ordinal = (n) => (window.I18N.lang === "en"
+    ? n + ({ one: "st", two: "nd", few: "rd" }[new Intl.PluralRules("en", { type: "ordinal" }).select(n)] || "th") : `${n}.`);
   const PERIODS = [...(EDITION ? ["e2"] : []), ...(NEWEST_YEAR ? YEARS : []), ...LAST_N.map((n) => `${n}m`)];
   const DEFAULT_PERIOD = EDITION ? "e2" : null;
   // first and last day of a period (null = everything)
@@ -1181,7 +1184,8 @@
       ...OLDER_YEARS.map((y) => [y, y])].filter(([p]) => !onPhone(p));
     const otherOn = other.some(([p]) => p === state.period);
     box.innerHTML = `<span class="lbl">${t("period")}</span>` + button(null, t("allYears"))
-      + (EDITION ? button("e2", M.editionName || t("edition2"), M.editionName ? null : t("edition2Short")) : "")
+      + (EDITION ? button("e2", M.editionName || t("editionN", { n: ordinal(M.editionNumber || 2) }),
+        M.editionName ? null : t("editionNShort", { n: ordinal(M.editionNumber || 2) })) : "")
       + (NEWEST_YEAR ? button(NEWEST_YEAR, NEWEST_YEAR) : "")
       + LAST_N.map((n) => button(`${n}m`, window.I18N.plural("lastMonthsN", n), window.I18N.plural("lastMonthsShortN", n))).join("")
       + (OLDER_YEARS.length ? `<select class="older${olderOn ? " on" : ""}" aria-label="${esc(t("olderYears"))}">`

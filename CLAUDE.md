@@ -242,10 +242,13 @@ the only source of 1st-edition history. New Recruit has very few tournaments (Ao
   are told apart at a glance (agreed with the user: only a slight tint, only the header – the statistics below stay neutral): `app.js` `GAME_TINT` (exact names only,
   not spin-offs) → `html[data-game]` in `style.css` – Underworlds crimson, AoS scarlet, Kill Team orange, 40k slate
   blue, Magic brown-orange of the card back; 10 % (light) / 11 % (dark) over `--bg`.
-- Period filter ("Časové období" / "Period", hash `p`): "All", the current edition – Warhammer Underworlds
-  "2. edice" / "2nd Edition" (2024-11-16 = Embergard), Kill Team "KT24" (2024-10-05 = Hivestorm) – (`e2`: that day →
+- Period filter ("Časové období" / "Period", hash `p`): "All", the latest edition (the day the newest edition was
+  released, agreed with the user) – Warhammer Underworlds "2. edice" / "2nd Edition" (2024-11-16 = Embergard), Kill Team
+  "KT24" (2024-10-05 = Hivestorm), Age of Sigmar "4. edice" / "4th Edition" (2024-07-13), Warhammer 40,000 "11. edice" /
+  "11th Edition" (2026-06-20; exact game names, not spin-offs) – (`e2`: that day →
   the newest event; only when the data has events before and since that day – `generate.EDITIONS` / `edition_start`
-  → `meta.edition`, `meta.editionName` = the label, null = translated "2nd Edition"; then it is the **default** and "All" is hash `p=all`; winners &
+  → `meta.edition`, `meta.editionNumber` (translated `editionN`, English ordinal) or `meta.editionName` (a fixed
+  name such as KT24); then it is the **default** and "All" is hash `p=all`; winners &
   losers is hidden under it), the newest calendar year (only when the
   data spans ≥2 years), last 1 / 3 / 6 months rolling back from the newest
   event in the data (`LATEST`; not calendar months and not from today: newest event 9 Oct → "last month" =
