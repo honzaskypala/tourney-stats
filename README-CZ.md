@@ -69,7 +69,8 @@ hnědooranžová (jen tyto přesné názvy her; ostatní hry mají neutrální p
   zvolit), nejnovější kalendářní rok (jen když data pokrývají víc
   let), „Poslední měsíc“, „Poslední 3 měsíce“ a „Posledních 6 měsíců“ (klouzavě zpět od nejnovějšího
   turnaje v datech, např. 1. 10.–31. 10. nebo 10. 9.–9. 10., i přes přelom roku; jen když jsou kratší než celá data). Starší kalendářní roky jsou v nabídce „Starší“,
-  která pak ukazuje vybraný rok. Na telefonu mají tlačítka měsíců kratší text („3 měsíce“).
+  která pak ukazuje vybraný rok. Na telefonu jsou jen tři tlačítka – edice (bez ní „Vše“), nejnovější rok a „3 měsíce“ –
+  a ostatní období jsou v nabídce „Jiné“; přepínače tam jsou bez slova „Pouze“.
 - **Turnaje a účasti za měsíc** (Přehled, Turnaje, Hráči): měsíc, který ještě neskončil (data končí před jeho
   posledním dnem, např. u denně aktualizovaného dashboardu), se v těchto grafech nezobrazuje – třetina měsíce
   by vypadala jako prudký propad; součty v nadpisech ho započítávají. „Poslední měsíc“ ukazuje oba své neúplné měsíce.

@@ -230,6 +230,27 @@
     }
     return charts[id];
   }
+  // A legend at the top-left wraps on narrow charts (phones): room above the grid for all its rows, so the
+  // second row does not cover the chart. ECharts' legend: 12 px text, 12 px icon + 5 px, 10 px between items,
+  // 5 px padding, rows ~24 px apart. Kept per chart and re-applied on resize (legendRoom.refit).
+  const legendCtx = document.createElement("canvas").getContext("2d");
+  const legendNames = {};
+  function legendRoom(id, names, base) {
+    legendNames[id] = [names, base];
+    const width = $(id).clientWidth - 10;
+    if (width <= 0) return base;   // a hidden view; it is laid out again when shown
+    legendCtx.font = "12px sans-serif";
+    let rows = 1, x = 0;
+    for (const n of names) {
+      const w = 17 + legendCtx.measureText(n).width;
+      if (x > 0 && x + w > width) { rows += 1; x = 0; }
+      x += w + 10;
+    }
+    return base + (rows - 1) * 24;
+  }
+  legendRoom.refit = () => Object.entries(legendNames).forEach(([id, [names, base]]) => {
+    if (charts[id] && charts[id].getDom() === $(id) && $(id).clientWidth) charts[id].setOption({ grid: { top: legendRoom(id, names, base) } });
+  });
   const tooltip = () => ({ backgroundColor: C.tooltipBg, borderColor: C.edge, textStyle: { color: C.ink, fontSize: 13 }, confine: true });
   function tintGrid(color) {
     return { left: 46, right: 18, top: 28, bottom: 30, containLabel: false, show: true,
@@ -483,7 +504,7 @@
     ], rows);
     const slider = zoom && MONTHS.length > 12;
     chart(`${p}-fmt-chart`).setOption({
-      animationDuration: 500, grid: { ...tintGrid(C.cat[1]), top: 36, bottom: slider ? 60 : 30 },
+      animationDuration: 500, grid: { ...tintGrid(C.cat[1]), top: legendRoom(`${p}-fmt-chart`, rows.map((r) => fmtName(r.key)), 36), bottom: slider ? 60 : 30 },
       dataZoom: slider ? [zoomSlider()] : [],
       tooltip: { ...tooltip(), trigger: "axis", axisPointer: { type: "shadow" } },
       legend: { top: 0, left: 0, textStyle: { color: C.ink2 }, itemWidth: 12, itemHeight: 12 },
@@ -519,7 +540,7 @@
     ], rows.filter((r) => r.events));
     const slider = MONTHS.length > 12;
     chart("ev-gt-chart").setOption({
-      animationDuration: 500, grid: { ...tintGrid(C.cat[1]), top: 36, bottom: slider ? 60 : 30 },
+      animationDuration: 500, grid: { ...tintGrid(C.cat[1]), top: legendRoom("ev-gt-chart", rows.filter((r) => r.events).map((r) => r.name), 36), bottom: slider ? 60 : 30 },
       dataZoom: slider ? [zoomSlider()] : [],
       tooltip: { ...tooltip(), trigger: "axis", axisPointer: { type: "shadow" } },
       legend: { top: 0, left: 0, textStyle: { color: C.ink2 }, itemWidth: 12, itemHeight: 12 },
@@ -552,7 +573,7 @@
       if (rest.length) groups.push({ name: state.cont ? t("otherCountries") : t("otherOnline"), key: null, keys: rest, color: C.other });
       const c = chart("ev-split-chart");
       c.setOption({
-        animationDuration: 500, grid: { ...tintGrid(C.cat[1]), top: 36, bottom: MONTHS.length > 12 ? 60 : 30 },
+        animationDuration: 500, grid: { ...tintGrid(C.cat[1]), top: legendRoom("ev-split-chart", groups.map((g) => g.name), 36), bottom: MONTHS.length > 12 ? 60 : 30 },
         dataZoom: MONTHS.length > 12 ? [zoomSlider()] : [],
         tooltip: { ...tooltip(), trigger: "axis", axisPointer: { type: "shadow" } },
         legend: { top: 0, left: 0, textStyle: { color: C.ink2 }, itemWidth: 12, itemHeight: 12 },
@@ -731,7 +752,7 @@
     const places = [["first", t("seriesFirst"), C.gold], ["second", t("seriesSecond"), C.other], ["third", t("seriesThird"), C.cat[2]]];
     const c = chart("fa-pod-chart");
     c.setOption({
-      animationDuration: 500, grid: { ...tintGrid(C.gold), left: 8, right: 18, top: 30, bottom: 26, containLabel: true },
+      animationDuration: 500, grid: { ...tintGrid(C.gold), left: 8, right: 18, top: legendRoom("fa-pod-chart", places.map((p) => p[1]), 30), bottom: 26, containLabel: true },
       tooltip: { ...tooltip(), trigger: "axis", axisPointer: { type: "shadow" } },
       legend: { top: 0, left: 0, textStyle: { color: C.ink2 }, itemWidth: 12, itemHeight: 12 },
       xAxis: valueAxis(C.gold, { minInterval: 1 }),
@@ -1030,20 +1051,38 @@
   // ------------------------------------------------------------------ main render
   // Buttons: All, the newest year, the last 1 / 3 / 6 months (short labels on phones); older years in a
   // drop-down that shows the selected older year.
+  // Phones show only the edition (without one: All, then the default), the newest year and the last 3 months;
+  // the other periods are in an "Other" menu (CSS .wide / .older / .other; own buttons, not a <select>: big
+  // enough to tap, and iOS zooms the page into a select with text under 16 px). All = period null.
+  const PHONE_PERIODS = [EDITION ? "e2" : "all", NEWEST_YEAR, "3m"].filter(Boolean);
+  const onPhone = (p) => PHONE_PERIODS.includes(p || "all");
   function renderPeriods() {
     const box = $("years");
     box.hidden = !PERIODS.length;
     if (box.hidden) return;
-    const button = (p, label, short) => `<button data-p="${p || ""}" class="${state.period === p ? "on" : ""}">`
+    const button = (p, label, short) => `<button data-p="${p || ""}" class="${state.period === p ? "on" : ""}${onPhone(p) ? "" : " wide"}">`
       + (short ? `<span class="long">${esc(label)}</span><span class="short">${esc(short)}</span>` : esc(label)) + `</button>`;
     const olderOn = OLDER_YEARS.includes(state.period);
+    const other = [[null, t("allYears")], ...LAST_N.filter((n) => n !== 3).map((n) => [`${n}m`, window.I18N.plural("lastMonthsShortN", n)]),
+      ...OLDER_YEARS.map((y) => [y, y])].filter(([p]) => !onPhone(p));
+    const otherOn = other.some(([p]) => p === state.period);
     box.innerHTML = `<span class="lbl">${t("period")}</span>` + button(null, t("allYears"))
-      + (EDITION ? button("e2", M.editionName || t("edition2")) : "")
+      + (EDITION ? button("e2", M.editionName || t("edition2"), M.editionName ? null : t("edition2Short")) : "")
       + (NEWEST_YEAR ? button(NEWEST_YEAR, NEWEST_YEAR) : "")
       + LAST_N.map((n) => button(`${n}m`, window.I18N.plural("lastMonthsN", n), window.I18N.plural("lastMonthsShortN", n))).join("")
-      + (OLDER_YEARS.length ? `<select class="${olderOn ? "on" : ""}" aria-label="${esc(t("olderYears"))}">`
+      + (OLDER_YEARS.length ? `<select class="older${olderOn ? " on" : ""}" aria-label="${esc(t("olderYears"))}">`
         + `<option value="" disabled ${olderOn ? "" : "selected"}>${esc(t("olderYears"))}</option>`
-        + OLDER_YEARS.map((y) => `<option value="${y}" ${state.period === y ? "selected" : ""}>${y}</option>`).join("") + `</select>` : "");
+        + OLDER_YEARS.map((y) => `<option value="${y}" ${state.period === y ? "selected" : ""}>${y}</option>`).join("") + `</select>` : "")
+      + `<span class="other"><button class="other-btn${otherOn ? " on" : ""}" aria-haspopup="true" aria-expanded="false">`
+      + `${esc(otherOn ? other.find(([p]) => p === state.period)[1] : t("otherPeriods"))}</button>`
+      + `<span class="other-menu" hidden>${other.map(([p, label]) =>
+        `<button data-p="${p || ""}" class="${state.period === p ? "on" : ""}">${esc(label)}</button>`).join("")}</span></span>`;
+  }
+  function toggleOtherMenu(open) {
+    const btn = document.querySelector("#years .other-btn");
+    if (!btn) return;
+    btn.nextElementSibling.hidden = !open;
+    btn.setAttribute("aria-expanded", String(open));
   }
   // the header filters in one row when they fit, else in two (CSS .top.stacked); phones have their own layout
   function fitFilters() {
@@ -1081,7 +1120,8 @@
     if (tint) document.documentElement.dataset.game = tint;
     document.title = t("pageTitle", { game: M.game });
     $("title").textContent = M.game;
-    $("subtitle").textContent = `${M.start} – ${M.end} · ${(D.sourcesShort || D.sources).join("+")}`;
+    $("subtitle").innerHTML = `${esc(M.start)} – ${esc(M.end)}<span class="sep"> · </span>`
+      + `<span class="srcs">${esc((D.sourcesShort || D.sources).join("+"))}</span>`;
     $("subtitle").title = D.sources.join(" + ");
     $("tab-factions").textContent = FLP;
     const xlsx = M.excel && (M.excel[window.I18N.lang] || M.excel.en);
@@ -1122,8 +1162,12 @@
     }
     $("years").addEventListener("click", (e) => {
       const b = e.target.closest("button");
+      if (b && b.classList.contains("other-btn")) { toggleOtherMenu(b.getAttribute("aria-expanded") !== "true"); return; }
       if (b) { state.period = b.dataset.p || null; render(); }
     });
+    // the phones' "Other" menu closes on a tap elsewhere or Escape
+    document.addEventListener("click", (e) => { if (!e.target.closest("#years .other")) toggleOtherMenu(false); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") toggleOtherMenu(false); });
     $("years").addEventListener("change", (e) => {
       if (e.target.tagName === "SELECT") { state.period = e.target.value || null; render(); }
     });
@@ -1135,7 +1179,7 @@
     if (ONLY_FMT >= 0) {
       const sw = $("nem-only"), f = D.formats[ONLY_FMT];
       sw.hidden = false;
-      sw.querySelector("span").textContent = t("formatOnly", { f });
+      window.I18N.setText(sw.querySelector("span"), t("formatOnly", { f }), f);   // phones: just the format
       sw.title = t("formatOnlyHint", { f });
       sw.addEventListener("click", () => { state.formatOnly = !state.formatOnly; render(); });
     }
@@ -1164,6 +1208,7 @@
     $("ev-search").addEventListener("input", (e) => { state.search = e.target.value; renderEventList(regionEvents()); });
     window.addEventListener("resize", () => {
       fitFilters();
+      legendRoom.refit();
       if (mapExpanded) sizeMap();
       Object.values(charts).forEach((c) => c.resize());
       if (state.view === "events" && state.country) renderMap(regionEvents());   // the town map's size is in pixels

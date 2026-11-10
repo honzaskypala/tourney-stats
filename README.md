@@ -71,7 +71,8 @@ Magic: The Gathering brown-orange (only these exact game names; other games keep
   chosen), the newest calendar year (only when the data spans more than
   one year), "Last month", "Last 3 months" and "Last 6 months" (rolling back from the newest
   event in the data, e.g. 1 – 31 Oct or 10 Sep – 9 Oct, across years; only when shorter than the whole data). Older calendar years are in the "Older" drop-down,
-  which then shows the selected year. On phones the month buttons are shorter ("3 months").
+  which then shows the selected year. Phones show only three buttons – the edition (without one "All"), the newest
+  year and "3 months" – and the other periods in an "Other" drop-down; the switches drop the word "only" there.
 - **Events and players per month** (Overview, Events, Players): a month that is not over yet (the data ends before
   its last day, e.g. a dashboard updated daily) is left out of these charts, so a third of a month does not look
   like a sudden drop; the totals in the titles still count it. "Last month" keeps both its partial months.

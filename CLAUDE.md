@@ -251,7 +251,7 @@ the only source of 1st-edition history. New Recruit has very few tournaments (Ao
   event in the data (`LATEST`; not calendar months and not from today: newest event 9 Oct → "last month" =
   10 Sep – 9 Oct; `monthsBack` + `dayAfter`, events filtered by date, charts show every month the period
   touches, "N months"/"avg per month" use exactly N), across years (each only when shorter than the whole
-  data; phones show "1 měsíc / 3 měsíce" – "3m" was tried
+  data; short labels "1 měsíc / 3 měsíce" – "3m" was tried
   and wraps just as badly at 360 px), then an "Older" drop-down with the remaining years (newest
   first) showing the selected one. The 3-month moving average is computed over the whole period, so
   the first month of a filtered period still uses the previous months.
@@ -261,12 +261,20 @@ the only source of 1st-edition history. New Recruit has very few tournaments (Ao
   LED totals still count it; not cut when fewer than 2 months would remain ("last month" = two partial months).
   Averages per month (avg players, faction share, win rate) and the stacked bar charts keep it.
 - Region drill-down and the period filter apply to everything; they must not make panels disappear.
+- Chart legends at the top-left wrap on phones: `app.js` `legendRoom` estimates the legend rows and moves the grid
+  down (also on resize) – a fixed `grid.top` let the second row cover the chart (continents, formats, GT, podium).
 - Header filters (region, periods, switches) stay in one row when they fit (macOS window); when they do not
   (tablets, a long region path – `app.js` `fitFilters` measures it on render and resize, above 640 px) `.top.stacked`
   puts the region with the switches on the right and the periods below: three rows with a 28 px gap made the
-  sticky header take half of an iPad screen. Phones keep their own layout.
-- Touch targets on phones (≤640 px): period pills, selects, switches and chips ≥36 px high, the label
-  "Časové období:" on its own line, invisible padding around crumb / Nemesis table links and sliders.
+  sticky header take half of an iPad screen. Phones (≤640 px) always use that arrangement, with a compact header
+  (it took more than half of the screen): title on its own line (28 px), dates with the sources in small print
+  below and Excel beside them; the switches without "Pouze"/"only" ("Nemesis", "Classified", "GT"); only three period
+  buttons – the edition (2. edice / "2nd Ed." / KT24; without an edition "Vše"/"All" instead), the newest year,
+  3 months – and an "Jiné"/"Other" menu with the rest (`PHONE_PERIODS`, CSS `.wide`/`.older`/`.other`; own buttons
+  `.other-btn` + `.other-menu`, 16 px items ≥44 px high, closes on a tap elsewhere / Escape – not a <select>: its list was
+  tiny in a narrow desktop window and iOS zooms the page into a select with text under 16 px);
+  no "Časové období:" label. Checked at 360 and 412 px in both languages: periods in one row.
+- Touch targets on phones (≤640 px): period pills, selects, switches and chips ≥36 px high, invisible padding around crumb / Nemesis table links and sliders.
   Tabs on phones (≤600 px) wrap onto two rows as bordered buttons (no horizontal scrolling – the last tab
   used to be off screen and unreachable).
 - A global "<format> only" switch (`meta.onlyFormat`: Underworlds "Pouze Nemesis", Kill Team "Pouze
@@ -274,7 +282,7 @@ the only source of 1st-edition history. New Recruit has very few tournaments (Ao
   `regionEvents` keeps only events of that format, so it applies to everything like the period filter.
 - Grand Tournament = ≥16 players (`players`, else results) and ≥4 rounds played (`generate.rounds_known`: most
   games of one player or BCP `rounds_hint`; unknown rounds = not a GT) → `events.gt`. A global "Pouze Grand
-  Tournamenty" / "Grand Tournaments only" switch (phones "Pouze GT"/"GT only", hash `g=1`, combinable with the
+  Tournamenty" / "Grand Tournaments only" switch (phones "GT", hash `g=1`, combinable with the
   format switch) filters `regionEvents`; the Events tab has a "Grand Tournamenty" panel (GT / other: table + monthly
   stacked bars; phone title "GT") after the format panel, and the event list a GT column.
 - Minimum entries (factions slider, overview top table, faction tile): when fewer than 5 factions
