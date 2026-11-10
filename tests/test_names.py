@@ -30,6 +30,7 @@ def test_name_key():
     assert common.name_key("The Jaws of Itzl") == common.name_key("Jaws of Itzl") == "jawsofitzl"
     assert common.name_key("Ylthári’s Guardians") == common.name_key("ylthari's guardians")
     assert common.name_key("Garrek's Blood Reavers") == common.name_key("Garrek's Reavers")   # FACTION_ALIASES
+    assert common.name_key("Legionaries") == common.name_key("Legionary")   # Kill Team: New Recruit vs BCP
     assert common.norm("40k") == "40000"
 
 

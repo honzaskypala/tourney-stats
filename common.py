@@ -196,6 +196,7 @@ def norm(s):
 # Faction names that differ too much to be matched automatically (key → key of the official name).
 FACTION_ALIASES = {
     "garreksbloodreavers": "garreksreavers",
+    "legionaries": "legionary",        # Kill Team: New Recruit "Legionaries" = BCP "Legionary"
 }
 
 
