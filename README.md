@@ -324,7 +324,7 @@ source's data to the common event format described in `sources/__init__.py`) and
 ## Daily update and publishing
 
 The public dashboards (Warhammer Underworlds at http://underworlds.example.com/, Kill Team at
-http://kill-team.example.com/) are updated by the
+http://kill-team.example.com/, Age of Sigmar at http://age-of-sigmar.example.com/) are updated by the
 server once a day. The dashboards are listed in `dashboards.json`:
 
 ```json
