@@ -43,7 +43,7 @@ Oba skripty navíc zapisují vše, co vypisují, do logu ve složce `logs/`
 ### Jazyky
 
 Dashboard je v **češtině a angličtině**. Jazyk se volí automaticky podle nastavení
-prohlížeče a systému (pořadí preferovaných jazyků). Když mezi nimi není žádný
+prohlížeče a systému (pořadí preferovaných jazyků); slovenština dostane českou verzi. Když mezi nimi není žádný
 podporovaný jazyk, použije se **angličtina**. Excel se generuje v obou jazycích
 (`…_cs.xlsx`, `…_en.xlsx`) a dashboard odkazuje na ten, který odpovídá zvolenému
 jazyku. Názvy turnajů, měst a frakcí zůstávají tak, jak jsou ve zdroji.

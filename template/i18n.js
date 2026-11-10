@@ -1,5 +1,6 @@
 /* Dashboard translations. The language comes from the browser / OS settings
-   (navigator.languages); if none of them is supported, English is used.
+   (navigator.languages); Slovak readers get Czech (the two languages are mutually intelligible); if none of
+   them is supported, English is used.
    New language = add a block with the same keys to STR. */
 window.I18N = (function () {
   "use strict";
@@ -182,8 +183,9 @@ window.I18N = (function () {
   const supported = Object.keys(STR);
   const prefs = (navigator.languages && navigator.languages.length) ? navigator.languages : [navigator.language || "en"];
   let lang = "en";
+  const ALIAS = { sk: "cs" };   // Slovak → Czech
   for (const l of prefs) {
-    const p = String(l).toLowerCase().split("-")[0];
+    const base = String(l).toLowerCase().split("-")[0], p = ALIAS[base] || base;
     if (supported.includes(p)) { lang = p; break; }
   }
   const S = STR[lang];

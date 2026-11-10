@@ -122,7 +122,7 @@ both → unknown) → bare mention (only formats whose name is not an ordinary w
 
 **Dashboard** (`template/`): `app.js` does all aggregation client-side from `window.TOURNEY_DATA`
 (region drill-down world → continent → country, period filter, format panels), using ECharts (vendored,
-offline). All UI text lives in `i18n.js` (cs/en, chosen from the browser language, English default;
+offline). All UI text lives in `i18n.js` (cs/en, chosen from the browser language, Slovak → Czech, English default;
 use `plural()` for counts). Colours are CSS variables with separate light/dark values following the
 OS setting; chart colours were validated for colour-blind contrast – continents use a fixed stack
 order (`CONT_ORDER`) so neighbouring colours stay distinguishable.
@@ -237,7 +237,7 @@ the only source of 1st-edition history. New Recruit has very few tournaments (Ao
 
 ## Dashboard behaviour (agreed with the user)
 
-- Language follows the browser (cs, otherwise English) and light/dark follows the OS – no switchers.
+- Language follows the browser (cs – Slovak gets Czech too, agreed with the user –, otherwise English) and light/dark follows the OS – no switchers.
 - The sticky header (`.top`: game name, tabs, global filters; `--page`) has a faint tint of the game's colour so games
   are told apart at a glance (agreed with the user: only a slight tint, only the header – the statistics below stay neutral): `app.js` `GAME_TINT` (exact names only,
   not spin-offs) → `html[data-game]` in `style.css` – Underworlds crimson, AoS scarlet, Kill Team orange, 40k slate

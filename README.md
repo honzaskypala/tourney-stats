@@ -44,7 +44,7 @@ Both scripts also write everything they print to a log in `logs/`
 
 The dashboard is available in **English and Czech**. The language is picked
 automatically from the browser and operating-system settings (the order of
-preferred languages). If none of them is supported, **English** is used. The Excel
+preferred languages); Slovak gets the Czech version. If none of them is supported, **English** is used. The Excel
 workbook is generated in both languages (`…_en.xlsx`, `…_cs.xlsx`), and the
 dashboard links to the one matching the selected language. Event, city and faction
 names are kept as they are in the source.
