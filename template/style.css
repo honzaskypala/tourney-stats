@@ -181,6 +181,8 @@ main { padding: 20px 28px 40px; max-width: 1700px; margin: 0 auto; }
 }
 
 .chart { width: 100%; height: 300px; }
+/* every chart its own stacking context: an ECharts tooltip (z-index 9999999) stays under the sticky header */
+[_echarts_instance_] { position: relative; z-index: 0; }
 .chart.tall { height: 400px; }
 .chart.map { height: 480px; }
 @media (max-width: 640px) { .chart.map { height: 360px; } }
