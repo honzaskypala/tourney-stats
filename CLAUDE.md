@@ -261,6 +261,10 @@ the only source of 1st-edition history. New Recruit has very few tournaments (Ao
   LED totals still count it; not cut when fewer than 2 months would remain ("last month" = two partial months).
   Averages per month (avg players, faction share, win rate) and the stacked bar charts keep it.
 - Region drill-down and the period filter apply to everything; they must not make panels disappear.
+- Header filters (region, periods, switches) stay in one row when they fit (macOS window); when they do not
+  (tablets, a long region path – `app.js` `fitFilters` measures it on render and resize, above 640 px) `.top.stacked`
+  puts the region with the switches on the right and the periods below: three rows with a 28 px gap made the
+  sticky header take half of an iPad screen. Phones keep their own layout.
 - Touch targets on phones (≤640 px): period pills, selects, switches and chips ≥36 px high, the label
   "Časové období:" on its own line, invisible padding around crumb / Nemesis table links and sliders.
   Tabs on phones (≤600 px) wrap onto two rows as bordered buttons (no horizontal scrolling – the last tab

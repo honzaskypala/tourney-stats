@@ -1045,6 +1045,15 @@
         + `<option value="" disabled ${olderOn ? "" : "selected"}>${esc(t("olderYears"))}</option>`
         + OLDER_YEARS.map((y) => `<option value="${y}" ${state.period === y ? "selected" : ""}>${y}</option>`).join("") + `</select>` : "");
   }
+  // the header filters in one row when they fit, else in two (CSS .top.stacked); phones have their own layout
+  function fitFilters() {
+    const top = document.querySelector(".top");
+    top.classList.remove("stacked");
+    if (window.innerWidth <= 640) return;
+    const mids = [$("crumbs"), ...$("years").children, ...document.querySelectorAll(".switch:not([hidden])")]
+      .filter((e) => e.getClientRects().length).map((e) => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; });
+    if (Math.max(...mids) - Math.min(...mids) > 8) top.classList.add("stacked");
+  }
   function render() {
     MONTHS = periodMonths(state.period);
     RANGE = periodRange(state.period);
@@ -1055,6 +1064,7 @@
     document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("on", b.dataset.view === state.view));
     document.querySelectorAll("section.view").forEach((s) => (s.hidden = s.dataset.view !== state.view));
     renderCrumbs();
+    fitFilters();
     const idx = regionEvents();
     renderTiles(idx);
     ({ overview: renderOverview, events: renderEvents, players: renderPlayers, factions: renderFactions, nemesis: renderNemesis })[state.view](idx);
@@ -1153,6 +1163,7 @@
     }
     $("ev-search").addEventListener("input", (e) => { state.search = e.target.value; renderEventList(regionEvents()); });
     window.addEventListener("resize", () => {
+      fitFilters();
       if (mapExpanded) sizeMap();
       Object.values(charts).forEach((c) => c.resize());
       if (state.view === "events" && state.country) renderMap(regionEvents());   // the town map's size is in pixels
