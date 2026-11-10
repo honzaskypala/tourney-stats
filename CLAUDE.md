@@ -261,6 +261,8 @@ the only source of 1st-edition history. New Recruit has very few tournaments (Ao
   LED totals still count it; not cut when fewer than 2 months would remain ("last month" = two partial months).
   Averages per month (avg players, faction share, win rate) and the stacked bar charts keep it.
 - Region drill-down and the period filter apply to everything; they must not make panels disappear.
+- Panel titles that link to a tab end with an arrow drawn as an SVG mask (`.panel[data-goto] .led::after`), not the
+  "↗" glyph: the glyph's height depends on the fallback font, and Safari (Mac, iPad) drew it high.
 - Chart legends at the top-left wrap on phones: `app.js` `legendRoom` estimates the legend rows and moves the grid
   down (also on resize) – a fixed `grid.top` let the second row cover the chart (continents, formats, GT, podium).
 - Header filters (region, periods, switches) stay in one row when they fit (macOS window); when they do not

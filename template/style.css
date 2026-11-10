@@ -137,8 +137,11 @@ main { padding: 20px 28px 40px; max-width: 1700px; margin: 0 auto; }
 .panel[data-goto] .led { cursor: pointer; }
 /* the arrow links to the tab with details: LED colour and glow like the title, so it is noticed;
    the value is pushed right next to it (with three flex items the value would sit in the middle) */
-.panel[data-goto] .led::after { content: "↗"; color: var(--led); text-shadow: 0 0 6px rgba(62, 230, 242, .55);
-  margin-left: 6px; font-size: 1.1em; letter-spacing: 0; transform: translateY(-0.12em); }  /* the glyph sits low */
+/* drawn as an SVG mask, not the "↗" glyph: its height depends on the fallback font (Safari drew it high) */
+.panel[data-goto] .led::after { content: ""; flex: 0 0 auto; width: 0.72em; height: 0.72em; margin-left: 8px;
+  background: var(--led); filter: drop-shadow(0 0 3px rgba(62, 230, 242, .55));
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 13 13 3M5.5 3H13v7.5' fill='none' stroke='%23000' stroke-width='2.4'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 13 13 3M5.5 3H13v7.5' fill='none' stroke='%23000' stroke-width='2.4'/%3E%3C/svg%3E") center / contain no-repeat; }
 .panel[data-goto] .led b, .led b:has(+ .led-btn) { margin-left: auto; }
 /* a button in the LED title (map: stretch to the full screen height) – LED colour and glow like the title */
 .led .led-btn { background: none; border: 0; padding: 0 0 0 10px; color: var(--led); font: inherit; font-size: 1.5em;
@@ -212,7 +215,7 @@ main { padding: 20px 28px 40px; max-width: 1700px; margin: 0 auto; }
 /* panel titles with a shorter variant for phones */
 .led .short { display: none; }
 @media (max-width: 640px) {
-  .panel[data-goto] .led::after { margin-left: 0; letter-spacing: 0; }
+  .panel[data-goto] .led::after { margin-left: 4px; }
   #ov-reg-led { display: none; }                  /* the region is in the breadcrumb */
   #fa-detail-title { white-space: normal; }       /* long faction names wrap instead of being cut */
   .led .long { display: none; } .led .short { display: inline; }
