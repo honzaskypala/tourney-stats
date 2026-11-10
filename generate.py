@@ -318,7 +318,7 @@ def build(events, results, game_formats):
     unknown = countries.resolve_all(events)
     places, no_place = countries.places(events)
     used = sorted({e["iso"] for e in events})
-    country_info = {iso: list(countries.describe(iso)) for iso in used}  # [cs, en, continent]
+    country_info = {iso: list(countries.describe(iso)) + [countries.POPULATION.get(iso)] for iso in used}  # [cs, en, continent, population in millions]
 
     # factions: key = name normalised across sources, name = most common spelling.
     # Keys that differ only by a typo ("condemners" / "condemnors") or by a plural "s" also in short names

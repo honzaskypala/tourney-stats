@@ -83,6 +83,9 @@ hnědooranžová (jen tyto přesné názvy her; ostatní hry mají neutrální p
   velikost a měsíční graf) a seznam turnajů má sloupec GT.
 - **Box frakce (Warband)**: kliknutím přepnete mezi nejúspěšnější frakcí (výchozí; nejvyšší win rate mezi frakcemi
   s alespoň minimálním počtem hráčů) a nejhranější.
+- **Box Zemí**: kliknutím přepnete mezi zemí s nejvíc turnaji (výchozí) a zemí s nejvíc turnaji na milion obyvatel
+  (jen země s aspoň 1 milionem obyvatel; `countries.POPULATION`). Mapa světa na záložce Turnaje má nad sebou
+  stejný přepínač („Počet turnajů | Na milion obyvatel“).
 - **Box Zdroje**: malý prstencový graf s podílem turnajů z jednotlivých zdrojů v aktuálním výběru
   (po najetí myší plný název a počet); zobrazí se, když data pocházejí aspoň ze dvou zdrojů.
 - **Mapa** (záložka Turnaje): počet turnajů v jednotlivých zemích jako teplotní mapa pro aktuální region

@@ -294,6 +294,7 @@ td a:hover { text-decoration: underline; }
 /* segmented switch: all / tournament legal / Legacy warbands */
 .seg { display: inline-flex; border: 1px solid var(--panel-edge); border-radius: 999px; overflow: hidden; }
 .seg button { background: none; border: 0; color: var(--ink-2); font: inherit; font-size: 13px; padding: 4px 12px; cursor: pointer; }
+.map-mode { margin-bottom: 8px; }
 .seg button + button { border-left: 1px solid var(--panel-edge); }
 .seg button:hover { color: var(--ink); }
 .seg button.on { color: var(--ink); background: color-mix(in srgb, var(--accent) 14%, transparent); }

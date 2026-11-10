@@ -29,7 +29,7 @@
 
   // ------------------------------------------------------------------ state
   const state = { view: "overview", cont: null, country: null, faction: null, minN: 10, sort: "wr", search: "",
-    period: null, formatOnly: false, gtOnly: false, legal: "all", tileFaction: "best", nemWarband: null, nemDeck: null, nemMin: 5, nemSort: "n", trendMin: M.trendMin || 10 };
+    period: null, formatOnly: false, gtOnly: false, legal: "all", tileFaction: "best", tileCountry: "most", mapPerCapita: false, nemWarband: null, nemDeck: null, nemMin: 5, nemSort: "n", trendMin: M.trendMin || 10 };
   function readHash() {
     const h = new URLSearchParams(location.hash.slice(1));
     state.view = h.get("v") || "overview";
@@ -316,7 +316,7 @@
       `<div class="segs" title="${nf1.format(share)} %">${Array.from({ length: 20 }, (_, i) => `<i class="${i < Math.round(share / 5) ? "on" : ""}"></i>`).join("")}</div>`;
     // thousands separators (cs: no-break space) get a span so phones can narrow them
     if (!val.includes("<")) val = val.replace(/[\u00a0\u202f]/g, '<span class="ts">$&</span>');
-    const attrs = toggle ? ` class="tile toggle" data-toggle="${toggle}" title="${esc(t("tileToggleHint"))}"` : ` class="tile"`;
+    const attrs = toggle ? ` class="tile toggle" data-toggle="${toggle}" title="${esc(extra.hint || t("tileToggleHint"))}"` : ` class="tile"`;
     return `<div${attrs} style="--tc:${color}"><div class="row"><span class="name">${extra.shortName ? `<span class="long">${esc(name)}</span><span class="short">${esc(extra.shortName)}</span>` : esc(name)}${toggle ? `<span class="flip">⇄</span>` : ""}</span><span class="val">${extra.label ? `<span class="val-label">${esc(extra.label)}</span>` : ""}${val}</span></div>
       <div class="sub"><span>${sub}</span>${extra.subRight ? `<span>${extra.subRight}</span>` : ""}</div>${segs}</div>`;
   }
@@ -329,7 +329,7 @@
     const fs = factionStats(idx).sort((a, b) => b.n - a.n);
     const perCountry = {};
     for (const i of idx) perCountry[E.country[i]] = (perCountry[E.country[i]] || 0) + 1;
-    const topIso = Object.keys(perCountry).sort((a, b) => perCountry[b] - perCountry[a])[0];
+
     $("tiles").innerHTML = [
       tile(C.cat[1], t("tileEvents"), nf.format(s.events),
         regional ? t("shareOfWorld", { p: nf1.format(share(s.events, w.events)) })
@@ -342,8 +342,7 @@
         null, { shortName: t("tileAvgShort") }),
       state.country
         ? tile(C.cat[3], t("tileCountry"), esc(countryName(state.country)), esc(contName(contOf(state.country))), null)
-        : tile(C.cat[3], t("tileCountries"), nf.format(s.countries),
-          topIso ? t("mostEvents", { name: esc(countryName(topIso)), n: plural("eventsN", perCountry[topIso], nf.format(perCountry[topIso])) }) : "", null),
+        : countryTile(s, perCountry),
       factionTile(fs),
       sourcesTile(idx),
       ...nemesisTiles(idx),
@@ -382,6 +381,23 @@
         itemStyle: { borderColor: C.panel, borderWidth: 2 },
         data: D.sources.map((s, i) => ({ name: s, value: counts[i], itemStyle: { color: srcColor(i) } })).filter((x) => x.value) }],
     }, true);
+  }
+  // the countries tile switches on click between the country with the most events (default) and the most
+  // events per million inhabitants – only countries with at least 1 million (San Marino would win with one event)
+  const POP_MIN = 1;
+  function countryTile(s, perCountry) {
+    const pop = (iso) => (D.countries[iso] || [])[3];
+    let sub = "";
+    if (state.tileCountry === "most") {
+      const top = Object.keys(perCountry).sort((a, b) => perCountry[b] - perCountry[a])[0];
+      if (top) sub = t("mostEvents", { name: esc(countryName(top)), n: plural("eventsN", perCountry[top], nf.format(perCountry[top])) });
+    } else {
+      const top = Object.keys(perCountry).filter((iso) => pop(iso) >= POP_MIN)
+        .sort((a, b) => perCountry[b] / pop(b) - perCountry[a] / pop(a))[0];
+      const args = top && { name: esc(countryName(top)), n: nf1.format(perCountry[top] / pop(top)) };
+      sub = top ? `<span class="long">${t("mostPerCapita", args)}</span><span class="short">${t("mostPerCapitaShort", args)}</span>` : t("noData");
+    }
+    return tile(C.cat[3], t("tileCountries"), nf.format(s.countries), sub, null, "country", { hint: t("tileCountryToggleHint") });
   }
   // the faction tile switches on click between the most successful (default) and the most played faction
   function factionTile(fs) {
@@ -803,6 +819,9 @@
   // events per country as a heat map; online events have no place on it. Bins instead of a
   // continuous scale: a few countries have hundreds of events, most of them only a few.
   const MAP_BINS = [[1, 1], [2, 5], [6, 20], [21, 50], [51, 150], [151, Infinity]];
+  // events per million inhabitants (world / continent map, switch "Per million inhabitants"): [from, below]
+  const PC_BINS = [[0, 0.2], [0.2, 0.5], [0.5, 1], [1, 2], [2, 5], [5, 10], [10, Infinity]];
+  const nfv = (x) => (Number.isInteger(x) ? nf.format(x) : nf1.format(x));   // "0,5", "1", "10"
   const MAP_VIEW = { EU: [[19, 53], 4.2], NA: [[-98, 42], 2.6], SA: [[-60, -22], 2.4], AS: [[95, 30], 1.8], OC: [[145, -28], 3.2], AF: [[20, 2], 2.2] };
   function mixHex(a, b, w) {   // w = share of a
     const x = parseInt(a.slice(1), 16), y = parseInt(b.slice(1), 16);
@@ -881,9 +900,15 @@
     const cities = state.country && D.places && E.place ? {} : null;
     let noTown = 0;
     if (cities) for (const i of idx) { const p = E.place[i]; if (p >= 0) cities[p] = (cities[p] || 0) + 1; else if (MAP_ISO.has(E.country[i])) noTown++; }
-    const values = Object.values(cities || counts);
+    // the world / a continent can be coloured by events per million inhabitants (countries with ≥ POP_MIN million)
+    $("ev-map-mode").hidden = !!state.country;
+    $("ev-map-mode").querySelectorAll("button").forEach((b) => b.classList.toggle("on", (b.dataset.m === "pc") === state.mapPerCapita));
+    const pop = (iso) => (D.countries[iso] || [])[3];
+    const perCap = !state.country && state.mapPerCapita;
+    const pcValue = (iso) => (pop(iso) >= POP_MIN ? counts[iso] / pop(iso) : null);
+    const values = perCap ? Object.keys(counts).map(pcValue).filter((v) => v != null) : Object.values(cities || counts);
     const max = Math.max(0, ...values);
-    const bins = MAP_BINS.filter(([a]) => a <= Math.max(1, max));
+    const bins = perCap ? PC_BINS.filter(([a], i) => i === 0 || a <= max) : MAP_BINS.filter(([a]) => a <= Math.max(1, max));
     // one hue, light → dark (sequential); in dark mode the strongest bin is the brightest
     // (blue mixed with the panel colour for low counts, with the text colour for the highest ones)
     const shade = (i) => {
@@ -893,14 +918,17 @@
     $("ev-map-led").textContent = cities ? plural("townsN", values.length, nf.format(values.length))
       : plural("countriesN", Object.keys(counts).length, nf.format(Object.keys(counts).length));
     $("ev-map-note").textContent = cities ? t("noteMapTowns") + (noTown ? " " + t("mapNoTown", { n: nf.format(noTown) }) : "")
-      : t("noteMap") + (online ? " " + t("mapOnline", { n: nf.format(online) }) : "");
+      : (perCap ? t("noteMapPerCapita") : t("noteMap")) + (online ? " " + t("mapOnline", { n: nf.format(online) }) : "");
     const view = state.country ? (cities ? countryView(state.country, 0.85, 40, true) : countryView(state.country)) : state.cont ? MAP_VIEW[state.cont] : null;
     const c = chart("ev-map");
     const narrow = $("ev-map").clientWidth < 600;   // phones: the legend goes below the map
     const visualMap = { type: "piecewise", left: 0, bottom: 0, orient: "vertical", itemWidth: 14, itemHeight: 10, itemGap: 4,
       textStyle: { color: C.ink2 }, showLabel: true, ...(cities ? { seriesIndex: 0 } : {}),
-      pieces: bins.map(([a, b], i) => ({ min: a, max: b === Infinity ? undefined : b, color: shade(i),
-        label: b === Infinity ? `${a}+` : a === b ? `${a}` : `${a}–${b}` })), outOfRange: { color: C.edge } };
+      pieces: bins.map(([a, b], i) => (perCap
+        ? { gte: a, lt: b === Infinity ? undefined : b, color: shade(i),
+          label: b === Infinity ? `${nfv(a)}+` : a === 0 ? `< ${nfv(b)}` : `${nfv(a)}–${nfv(b)}` }
+        : { min: a, max: b === Infinity ? undefined : b, color: shade(i),
+          label: b === Infinity ? `${a}+` : a === b ? `${a}` : `${a}–${b}` })), outOfRange: { color: C.edge } };
     // phones, the whole world: the map in the middle between the top and the legend (bins × ~15 px) below it
     const mapMid = view ? "30%" : Math.round(($("ev-map").clientHeight - bins.length * 15) / 2);
     const layout = { roam: "move", ...(narrow ? { layoutCenter: ["50%", mapMid], layoutSize: "100%" } : {}), nameProperty: "name",
@@ -986,11 +1014,12 @@
     }
     c.setOption({
       animation: false,
-      tooltip: { ...tooltip(), trigger: "item", formatter: (p) => `<b>${esc(mapCountryName(p.name))}</b><br>${eventsText(counts[p.name] || 0)}` },
+      tooltip: { ...tooltip(), trigger: "item", formatter: (p) => `<b>${esc(mapCountryName(p.name))}</b><br>${eventsText(counts[p.name] || 0)}`
+        + (perCap && counts[p.name] ? `<br>${pcValue(p.name) == null ? t("mapSmallCountry") : t("mapPerMillion", { n: nf1.format(pcValue(p.name)) })}` : "") },
       visualMap,
       series: [{ type: "map", map: "world", ...layout, selectedMode: false,
         emphasis: { label: { show: false }, itemStyle: { areaColor: C.accent } },
-        data: Object.entries(counts).map(([name, value]) => ({ name, value,
+        data: Object.entries(counts).filter(([name]) => !perCap || pcValue(name) != null).map(([name, n]) => ({ name, value: perCap ? pcValue(name) : n,
           itemStyle: name === state.country ? { borderColor: C.ink, borderWidth: 1.5 } : undefined })) }],
     }, true);
     c.off("click");
@@ -1259,8 +1288,10 @@
       if (e.target.tagName === "SELECT") { state.period = e.target.value || null; render(); }
     });
     $("tiles").addEventListener("click", (e) => {
-      if (!e.target.closest(".tile.toggle")) return;
-      state.tileFaction = state.tileFaction === "best" ? "played" : "best";
+      const tl = e.target.closest(".tile.toggle");
+      if (!tl) return;
+      if (tl.dataset.toggle === "country") state.tileCountry = state.tileCountry === "most" ? "capita" : "most";
+      else state.tileFaction = state.tileFaction === "best" ? "played" : "best";
       renderTiles(regionEvents());
     });
     if (ONLY_FMT >= 0) {
@@ -1292,6 +1323,10 @@
       });
       if (M.decklists) $("footer").insertAdjacentHTML("beforeend", `<br>${esc(t("decklistsFooter", { n: nf.format(M.decklists.recognised), nem: nf.format(M.decklists.nemesis) }))}`);
     }
+    $("ev-map-mode").addEventListener("click", (e) => {
+      const b = e.target.closest("button");
+      if (b) { state.mapPerCapita = b.dataset.m === "pc"; renderMap(regionEvents()); }
+    });
     $("ev-search").addEventListener("input", (e) => { state.search = e.target.value; renderEventList(regionEvents()); });
     window.addEventListener("resize", () => {
       fitFilters();

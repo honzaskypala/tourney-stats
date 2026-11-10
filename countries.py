@@ -212,6 +212,23 @@ def resolve_all(events):
     return unknown
 
 
+# Population in millions (2024 estimates, rounded) – the dashboard's "events per million inhabitants".
+POPULATION = {
+    "AD": 0.08, "AE": 10.5, "AL": 2.4, "AM": 2.8, "AR": 45.7, "AT": 9.1, "AU": 27.2, "AZ": 10.2, "BA": 3.2,
+    "BD": 173.6, "BE": 11.8, "BG": 6.4, "BH": 1.6, "BO": 12.4, "BR": 211.9, "BY": 9.1, "CA": 41.3, "CH": 9.0,
+    "CL": 19.8, "CN": 1409, "CO": 52.9, "CR": 5.1, "CU": 11.0, "CY": 1.3, "CZ": 10.9, "DE": 83.5, "DK": 6.0,
+    "DO": 11.4, "DZ": 46.8, "EC": 18.1, "EE": 1.4, "EG": 116.5, "ES": 48.8, "FI": 5.6, "FO": 0.055, "FR": 68.4,
+    "GB": 69.1, "GE": 3.7, "GI": 0.033, "GR": 10.4, "GT": 18.4, "HK": 7.5, "HN": 10.8, "HR": 3.9, "HU": 9.6,
+    "ID": 283.5, "IE": 5.3, "IL": 9.9, "IM": 0.084, "IN": 1451, "IS": 0.39, "IT": 59.0, "JE": 0.104, "JP": 123.8,
+    "KE": 56.4, "KR": 51.7, "KW": 4.9, "KZ": 20.6, "LB": 5.8, "LI": 0.04, "LT": 2.9, "LU": 0.67, "LV": 1.9,
+    "MA": 38.1, "MC": 0.039, "MD": 2.4, "ME": 0.62, "MK": 1.8, "MT": 0.56, "MX": 130.9, "MY": 35.6, "NG": 232.7,
+    "NI": 7.0, "NL": 18.0, "NO": 5.6, "NZ": 5.3, "OM": 5.3, "PA": 4.5, "PE": 34.2, "PH": 115.8, "PK": 251.3,
+    "PL": 36.6, "PR": 3.2, "PT": 10.6, "PY": 6.9, "QA": 3.0, "RO": 19.0, "RS": 6.6, "RU": 144.8, "SA": 33.9,
+    "SE": 10.6, "SG": 5.9, "SI": 2.1, "SK": 5.4, "SM": 0.034, "SV": 6.3, "TH": 71.7, "TN": 12.3, "TR": 85.5,
+    "TT": 1.5, "TW": 23.4, "UA": 37.9, "US": 340.1, "UY": 3.4, "UZ": 36.4, "VE": 28.4, "VN": 101.0, "ZA": 64.0,
+}
+
+
 def describe(iso):
     """ISO2 -> (Czech name, English name, continent code)."""
     if iso == "ONLINE":
