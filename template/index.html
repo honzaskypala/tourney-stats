@@ -79,7 +79,10 @@
       <div class="seg map-mode" id="ev-map-mode" hidden>
         <button data-m="n" data-i18n="mapModeCount"></button><button data-m="pc" data-i18n="mapModePerCapita"></button>
       </div>
-      <div class="chart map" id="ev-map"></div>
+      <div class="map-wrap">
+        <div class="chart map" id="ev-map"></div>
+        <div class="map-zoom"><button type="button" data-z="in">+</button><button type="button" data-z="out">−</button></div>
+      </div>
       <p class="note" id="ev-map-note"></p>
     </div>
     <div class="panel" id="ev-split-panel">

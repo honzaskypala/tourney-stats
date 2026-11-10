@@ -335,7 +335,9 @@ the only source of 1st-edition history. New Recruit has very few tournaments (Ao
   the BCP venue coordinates of that town, else `countries.CITY_COORDS` (add towns the generator prints as
   missing); a "town" that is a region (`countries.NOT_TOWNS`: Shadeglass "Connecticut") or the event's own country
   (ChampionsHub "Polska") is no town – no made-up position; events with coordinates but no town take the nearest town ≤30 km, others are counted in the note.
-  A ↕ button in the map's LED title (`.led-btn`, LED colour) stretches the map to the window height minus
+  Zoom buttons + / − in the map's top right corner (`.map-zoom`, like Google Maps; ×1.5 around the current centre,
+  not below zoom 1 = the map as first drawn; a tall map's inset row leaves room for them; the main map's circles
+  have z 2, under the inset frames). A ↕ button in the map's LED title (`.led-btn`, LED colour) stretches the map to the window height minus
   the sticky header and ~140 px (`sizeMap`, kept on window resize), scrolls the panel to the top; again = back.
 - Factions tab: the scatter chart (narrower than 600 px: axis labels inside equal 6 px margins on both sides
   (`containLabel`), "50 %" inside above the line, point labels on the left from the middle on) above the table (table columns include wins, draws, losses, 1st places,

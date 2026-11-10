@@ -90,7 +90,7 @@ hnědooranžová (jen tyto přesné názvy her; ostatní hry mají neutrální p
   (po najetí myší plný název a počet); zobrazí se, když data pocházejí aspoň ze dvou zdrojů.
 - **Mapa** (záložka Turnaje): počet turnajů v jednotlivých zemích jako teplotní mapa pro aktuální region
   a období; kliknutím na zemi se na ni přiblížíte. Při vybraném kontinentu nebo zemi se mapa přiblíží; dá se
-  posouvat tažením. Online turnaje na mapě nejsou (kolik jich je, říká poznámka pod mapou). Při vybrané zemi
+  posouvat tažením a přibližovat tlačítky + / −. Online turnaje na mapě nejsou (kolik jich je, říká poznámka pod mapou). Při vybrané zemi
   ukazuje mapa místo toho kolečko za každé město (čím větší kolečko, tím víc turnajů); vzdálené části země
   s turnaji a vždy Kanárské ostrovy, Aljaška a Havaj jsou v orámovaných výřezech. Polohy měst pocházejí
   ze souřadnic míst konání v BCP; města z ostatních zdrojů se přiřadí podle názvu, případně z malé tabulky

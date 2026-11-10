@@ -958,6 +958,7 @@
         .sort((a, b) => b.n - a.n).slice(0, 3);
       // insets in a strip: on the left of a wide map, at the top of a tall one (the legend is at the bottom left)
       const W = mapEl.clientWidth - 16, H = mapEl.clientHeight - 16, wide = W >= H, gapPx = 8;
+      const rowW = W - 48;   // a tall map's inset row leaves room for the zoom buttons on the right
       const strip = insets.length ? Math.round(wide ? Math.min(0.24 * W, 240) : Math.min(0.24 * H, 150)) : 0;
       const mainRect = wide ? [8 + strip + (strip ? gapPx : 0), 8, W - strip - (strip ? gapPx : 0), H]
         : [8, 8 + strip + (strip ? gapPx : 0), W, H - strip - (strip ? gapPx : 0)];
@@ -974,7 +975,7 @@
           slots.push([8, pos, strip, h]);
           pos -= gapPx;
         } else {
-          const w = Math.min(W / insets.length - gapPx, (strip - 12) * a + 12);
+          const w = Math.min(rowW / insets.length - gapPx, (strip - 12) * a + 12);
           slots.push([pos, 8, w, strip]);
           pos += w + gapPx;
         }
@@ -986,7 +987,8 @@
       }
       const countryStyle = { areaColor: mixHex(C.cat[1], C.panel, 0.12), borderColor: C.ink2, borderWidth: 1 };
       const inMain = (d) => !insets.some((g) => inBox(g.box, d.value[0], d.value[1]));
-      const scatter = (geoIndex, rows) => ({ type: "scatter", coordinateSystem: "geo", geoIndex, z: 7, data: rows, symbolSize: (v) => size(v[2]),
+      // the main map's circles stay under the inset frames (z 5) when it is zoomed or moved, the insets' above them
+      const scatter = (geoIndex, rows) => ({ type: "scatter", coordinateSystem: "geo", geoIndex, z: geoIndex ? 7 : 2, data: rows, symbolSize: (v) => size(v[2]),
         itemStyle: { opacity: 0.85, borderColor: C.panel, borderWidth: 1 }, emphasis: { scale: 1.15 } });
       c.setOption({
         animation: false,
@@ -1329,6 +1331,15 @@
       Object.values(charts).forEach((c) => c.resize());
       if (state.view === "events" && (state.country || !state.cont)) renderMap(regionEvents());   // sizes in pixels (town map, world on phones)
     });
+    // map: zoom buttons (+ / −) around the current centre; not below zoom 1 (the whole map as first drawn)
+    document.querySelector(".map-zoom").addEventListener("click", (e) => {
+      const b = e.target.closest("button"), c = charts["ev-map"];
+      if (!b || !c) return;
+      const o = c.getOption(), geo = o.geo && o.geo.length;
+      const zoom = Math.min(40, Math.max(1, ((geo ? o.geo[0].zoom : o.series[0].zoom) || 1) * (b.dataset.z === "in" ? 1.5 : 1 / 1.5)));
+      c.setOption(geo ? { geo: [{ zoom }] } : { series: [{ zoom }] });
+    });
+    document.querySelectorAll(".map-zoom button").forEach((b) => { b.title = t(b.dataset.z === "in" ? "zoomIn" : "zoomOut"); b.setAttribute("aria-label", b.title); });
     // map: the button in its title stretches it to the screen height (minus the sticky header) and back
     const expand = $("ev-map-expand");
     const expandLabel = () => { expand.title = t(mapExpanded ? "mapCollapse" : "mapExpand"); expand.setAttribute("aria-label", expand.title);

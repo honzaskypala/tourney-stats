@@ -298,6 +298,14 @@ td a:hover { text-decoration: underline; }
 .seg { display: inline-flex; border: 1px solid var(--panel-edge); border-radius: 999px; overflow: hidden; }
 .seg button { background: none; border: 0; color: var(--ink-2); font: inherit; font-size: 13px; padding: 4px 12px; cursor: pointer; }
 .map-mode { margin-bottom: 8px; }
+/* zoom buttons in the map's top right corner (like Google Maps) */
+.map-wrap { position: relative; }
+.map-zoom { position: absolute; top: 8px; right: 8px; z-index: 2; display: flex; flex-direction: column;
+  background: var(--panel); border: 1px solid var(--panel-edge); border-radius: 8px; box-shadow: 0 2px 6px rgba(0, 0, 0, .25); }
+.map-zoom button { width: 36px; height: 36px; background: none; border: 0; color: var(--ink); font: 400 22px/1 var(--sans, inherit);
+  cursor: pointer; padding: 0; }
+.map-zoom button + button { border-top: 1px solid var(--panel-edge); }
+.map-zoom button:hover { background: color-mix(in srgb, var(--accent) 14%, transparent); }
 .seg button + button { border-left: 1px solid var(--panel-edge); }
 .seg button:hover { color: var(--ink); }
 .seg button.on { color: var(--ink); background: color-mix(in srgb, var(--accent) 14%, transparent); }

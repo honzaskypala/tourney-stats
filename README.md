@@ -91,7 +91,7 @@ Magic: The Gathering brown-orange (only these exact game names; other games keep
 - **Sources tile**: a small donut chart with the share of events from each source in the current view
   (hover for the full name and count); shown when the data comes from at least two sources.
 - **Map** (Events tab): events per country as a heat map in the current region and period; click a
-  country to drill down to it. A continent or a country zooms the map in; the map can be dragged.
+  country to drill down to it. A continent or a country zooms the map in; the map can be dragged and zoomed with the + / − buttons.
   Online events are not on it (the note under the map says how many there are). With a country selected,
   the map shows a circle per town instead (the bigger the circle, the more events); distant parts of the
   country with events, and always the Canaries, Alaska and Hawaii, are shown in framed insets. Town positions come
