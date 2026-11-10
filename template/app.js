@@ -29,7 +29,7 @@
 
   // ------------------------------------------------------------------ state
   const state = { view: "overview", cont: null, country: null, faction: null, minN: 10, sort: "wr", search: "",
-    period: null, formatOnly: false, gtOnly: false, legal: "all", tileFaction: "best", tileCountry: "most", mapPerCapita: false, nemWarband: null, nemDeck: null, nemMin: 5, nemSort: "n", trendMin: M.trendMin || 10 };
+    period: null, formatOnly: false, gtOnly: false, legal: "all", tileFaction: "best", mapPerCapita: false, nemWarband: null, nemDeck: null, nemMin: 5, nemSort: "n", trendMin: M.trendMin || 10 };
   function readHash() {
     const h = new URLSearchParams(location.hash.slice(1));
     state.view = h.get("v") || "overview";
@@ -316,9 +316,9 @@
       `<div class="segs" title="${nf1.format(share)} %">${Array.from({ length: 20 }, (_, i) => `<i class="${i < Math.round(share / 5) ? "on" : ""}"></i>`).join("")}</div>`;
     // thousands separators (cs: no-break space) get a span so phones can narrow them
     if (!val.includes("<")) val = val.replace(/[\u00a0\u202f]/g, '<span class="ts">$&</span>');
-    const attrs = toggle ? ` class="tile toggle" data-toggle="${toggle}" title="${esc(extra.hint || t("tileToggleHint"))}"` : ` class="tile"`;
+    const attrs = toggle ? ` class="tile toggle" data-toggle="${toggle}" title="${esc(t("tileToggleHint"))}"` : ` class="tile"`;
     return `<div${attrs} style="--tc:${color}"><div class="row"><span class="name">${extra.shortName ? `<span class="long">${esc(name)}</span><span class="short">${esc(extra.shortName)}</span>` : esc(name)}${toggle ? `<span class="flip">⇄</span>` : ""}</span><span class="val">${extra.label ? `<span class="val-label">${esc(extra.label)}</span>` : ""}${val}</span></div>
-      <div class="sub"><span>${sub}</span>${extra.subRight ? `<span>${extra.subRight}</span>` : ""}</div>${segs}</div>`;
+      <div class="sub${extra.sub2 != null ? " stack" : ""}"><span>${sub}</span>${extra.subRight ? `<span>${extra.subRight}</span>` : ""}${extra.sub2 != null ? `<span>${extra.sub2}</span>` : ""}</div>${segs}</div>`;
   }
   // every tile has its own colour (blue, green, orange, purple | red, grey, cyan, gold): with 8 tiles in 4 + 4,
   // 3 + 3 or 2 per row no colour repeats, so the grid shows no vertical stripes
@@ -382,22 +382,18 @@
         data: D.sources.map((s, i) => ({ name: s, value: counts[i], itemStyle: { color: srcColor(i) } })).filter((x) => x.value) }],
     }, true);
   }
-  // the countries tile switches on click between the country with the most events (default) and the most
-  // events per million inhabitants – only countries with at least 1 million (San Marino would win with one event)
+  // the countries tile: the country with the most events and, below, the most events per million inhabitants –
+  // only countries with at least 1 million (San Marino would win with one event)
   const POP_MIN = 1;
   function countryTile(s, perCountry) {
     const pop = (iso) => (D.countries[iso] || [])[3];
-    let sub = "";
-    if (state.tileCountry === "most") {
-      const top = Object.keys(perCountry).sort((a, b) => perCountry[b] - perCountry[a])[0];
-      if (top) sub = t("mostEvents", { name: esc(countryName(top)), n: plural("eventsN", perCountry[top], nf.format(perCountry[top])) });
-    } else {
-      const top = Object.keys(perCountry).filter((iso) => pop(iso) >= POP_MIN)
-        .sort((a, b) => perCountry[b] / pop(b) - perCountry[a] / pop(a))[0];
-      const args = top && { name: esc(countryName(top)), n: nf1.format(perCountry[top] / pop(top)) };
-      sub = top ? `<span class="long">${t("mostPerCapita", args)}</span><span class="short">${t("mostPerCapitaShort", args)}</span>` : t("noData");
-    }
-    return tile(C.cat[3], t("tileCountries"), nf.format(s.countries), sub, null, "country", { hint: t("tileCountryToggleHint") });
+    const most = Object.keys(perCountry).sort((a, b) => perCountry[b] - perCountry[a])[0];
+    const capita = Object.keys(perCountry).filter((iso) => pop(iso) >= POP_MIN)
+      .sort((a, b) => perCountry[b] / pop(b) - perCountry[a] / pop(a))[0];
+    const args = capita && { name: esc(countryName(capita)), n: nf1.format(perCountry[capita] / pop(capita)) };
+    return tile(C.cat[3], t("tileCountries"), nf.format(s.countries),
+      most ? t("mostEvents", { name: esc(countryName(most)), n: plural("eventsN", perCountry[most], nf.format(perCountry[most])) }) : "", null, null,
+      { sub2: capita ? `<span class="long">${t("mostPerCapita", args)}</span><span class="short">${t("mostPerCapitaShort", args)}</span>` : "" });
   }
   // the faction tile switches on click between the most successful (default) and the most played faction
   function factionTile(fs) {
@@ -1288,10 +1284,8 @@
       if (e.target.tagName === "SELECT") { state.period = e.target.value || null; render(); }
     });
     $("tiles").addEventListener("click", (e) => {
-      const tl = e.target.closest(".tile.toggle");
-      if (!tl) return;
-      if (tl.dataset.toggle === "country") state.tileCountry = state.tileCountry === "most" ? "capita" : "most";
-      else state.tileFaction = state.tileFaction === "best" ? "played" : "best";
+      if (!e.target.closest(".tile.toggle")) return;
+      state.tileFaction = state.tileFaction === "best" ? "played" : "best";
       renderTiles(regionEvents());
     });
     if (ONLY_FMT >= 0) {

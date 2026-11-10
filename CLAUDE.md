@@ -290,9 +290,9 @@ the only source of 1st-edition history. New Recruit has very few tournaments (Ao
   (`minFor`; ties included); the slider keeps the user's value and a note says "(automaticky sníženo na N …)".
 - The faction tile toggles on click; the default is the most successful faction (highest win rate
   among factions with at least the minimum number of players), the alternative the most played one.
-- The countries tile toggles the same way (`state.tileCountry`, its own hint): the country with the most events
-  (default) or the most events per million inhabitants (`countries.POPULATION`, 2024 estimates, written as the 4th
-  item of `data.countries`; only countries with ≥1 million – `POP_MIN`, San Marino would win with one event).
+- The countries tile is not a switch (agreed with the user after trying one): two lines – the country with the most
+  events, below it the most events per million inhabitants (`countries.POPULATION`, 2024 estimates, written as the
+  4th item of `data.countries`; only countries with ≥1 million – `POP_MIN`, San Marino would win with one event).
   The world / continent map has the same choice as a switch above it ("Počet turnajů | Na milion obyvatel",
   `#ev-map-mode`, `state.mapPerCapita`, bins `PC_BINS` < 0,2 … 10+; hidden when a country is selected; smaller
   countries stay uncoloured, their tooltip says why).

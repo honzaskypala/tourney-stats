@@ -240,6 +240,9 @@ h3 { margin: 4px 0 6px; font-size: 13px; font-weight: 600; color: var(--ink-2); 
 .tile .sub { color: var(--ink-2); font-size: 12.5px; margin: 4px 0 8px; display: flex; justify-content: space-between; gap: 8px; }
 .tile .sub span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tile .sub span + span { flex-shrink: 0; }
+/* two lines under the value (countries: most events, most per million inhabitants) */
+.tile .sub.stack { flex-direction: column; gap: 2px; }
+.tile .sub.stack > span + span { flex-shrink: 1; }
 .segs { display: flex; gap: 3px; height: 16px; }
 .segs i { flex: 1; border-radius: 2px; background: color-mix(in srgb, var(--tc) 16%, var(--seg-base)); }
 .segs i.on { background: var(--tc); box-shadow: 0 0 6px color-mix(in srgb, var(--tc) 60%, transparent); }
