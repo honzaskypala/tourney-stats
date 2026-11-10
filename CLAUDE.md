@@ -144,7 +144,8 @@ order (`CONT_ORDER`) so neighbouring colours stay distinguishable.
   not games – or more by the BCP event status `rounds_hint` = `currentRound` when ended, else
   `currentRound − 1`; team and old BCP events have no per-player games). Events with placings (the
   organiser may have entered only the final standings) and events whose details are not downloaded
-  are kept. E.g. BCP "Not Real" (2018, 8 players, round 1, never ended);
+  are kept – but ≥2 players all placed equal are no placings (BCP and ChampionsHub put everyone 1st in an event
+  that never started, e.g. the empty second copy of BCP "Thunderworlds Clash! - July", 2026-07-23). E.g. BCP "Not Real" (2018, 8 players, round 1, never ended);
 - duplicates – the same event in another source (see below).
 Events with hidden placings stay in event counts but have no faction results. Events whose details are not
 downloaded yet also stay (events, attendance); they are not an exclusion reason but reported separately

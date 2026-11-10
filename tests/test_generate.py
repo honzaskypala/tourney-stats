@@ -49,6 +49,9 @@ def test_rounds():
     assert generate.rounds_known(event(results=[result("a", w=2, l=1, mirrors=1), result("b", w=1)])) == 4
     assert generate.rounds_known(event(results=[result("a", w=1)], rounds_hint=5)) == 5   # BCP event status
     assert generate.rounds_played(event(results=[result("a", placing=1)])) is None   # final standings only: kept
+    assert generate.rounds_played(event(results=[result("a", placing=p) for p in (1, 2, 3)])) is None
+    # everyone 1st and no games: an event that never started (empty copy of BCP "Thunderworlds Clash! - July")
+    assert generate.rounds_played(event(players=3, results=[result("a", placing=1)] * 3, rounds_hint=0)) == 0
     assert generate.rounds_played(event(fetched=False)) is None
 
 

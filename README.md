@@ -142,7 +142,8 @@ shorter periods.
   as such in the source, or with a test word in its name, case-insensitive: "test", "Test01", "PS_TEST", "Testi", "tester", "Testing 123", Spanish "prueba"/"testeo"), is not
   a league, has at least 2 players and at least 2 rounds played (fewer rounds = a test
   event; rounds are taken from the results, for BCP also from the event status; events with
-  placings are always kept). Unfinished or cancelled events without players are
+  placings are always kept, except when all players have the same placing – BCP puts everyone 1st in an
+  event that never started). Unfinished or cancelled events without players are
   excluded; the dashboard footer shows how many were excluded and why.
 - **Leagues** are long-running competitions, not single tournaments, so they are left out. Sources
   rarely mark them (ChampionsHub does, BCP in practice does not), so an event also counts as a league

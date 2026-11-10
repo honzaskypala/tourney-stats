@@ -138,7 +138,8 @@ kratších obdobích.
 - **Turnaj se počítá**, pokud už proběhl, není testovací (označený tak ve zdroji,
   nebo má v názvu testovací slovo bez ohledu na velikost písmen: „test“, „Test01“, „PS_TEST“, „Testi“, „tester“, „Testing 123“, španělské „prueba“/„testeo“), není to liga, má aspoň 2 hráče
   a aspoň 2 odehraná kola (méně kol = testovací turnaj; kola se berou z výsledků, u BCP i ze stavu turnaje;
-  turnaje s vyplněným umístěním se ponechávají vždy).
+  turnaje s vyplněným umístěním se ponechávají vždy, kromě případu, kdy mají všichni hráči stejné umístění –
+  BCP dává všem 1. místo v turnaji, který nikdy nezačal).
   Nedohrané nebo zrušené turnaje bez hráčů se vynechávají; dashboard v patičce
   uvádí, kolik jich bylo vynecháno a proč.
 - **Ligy** jsou dlouhodobé soutěže, ne jednorázové turnaje, proto se vynechávají. Zdroje je označují
