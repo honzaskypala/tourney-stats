@@ -78,8 +78,11 @@ Magic: The Gathering brown-orange (only these exact game names; other games keep
 - **Events and players per month** (Overview, Events, Players): a month that is not over yet (the data ends before
   its last day, e.g. a dashboard updated daily) is left out of these charts, so a third of a month does not look
   like a sudden drop; the totals in the titles still count it. "Last month" keeps both its partial months.
-- **Nemesis only / Classified only** (Warhammer Underworlds / Kill Team, after the period buttons; off by
-  default): all statistics are computed only from events whose format was detected as Nemesis / Classified.
+- **Nemesis only / Classified only / 2000 pts only** (Warhammer Underworlds / Kill Team / Age of Sigmar, after the
+  period buttons; off by default): all statistics are computed only from events whose format was detected as
+  Nemesis / Classified / 2000 points. Age of Sigmar formats are the points limit (2000, 1000, 1500 or unknown;
+  an event naming no limit counts as 2000 when it has at least 8 players or 3 rounds);
+  AoS Spearhead events are a separate game and left out of AoS.
 - **Grand Tournaments only** (every game, next to the switch above; off by default): all statistics are
   computed only from Grand Tournaments = events with at least 16 players and at least 4 rounds played. Events
   whose number of rounds is unknown (e.g. only the final standings were entered) are not Grand Tournaments.

@@ -76,8 +76,11 @@ hnědooranžová (jen tyto přesné názvy her; ostatní hry mají neutrální p
 - **Turnaje a účasti za měsíc** (Přehled, Turnaje, Hráči): měsíc, který ještě neskončil (data končí před jeho
   posledním dnem, např. u denně aktualizovaného dashboardu), se v těchto grafech nezobrazuje – třetina měsíce
   by vypadala jako prudký propad; součty v nadpisech ho započítávají. „Poslední měsíc“ ukazuje oba své neúplné měsíce.
-- **Pouze Nemesis / Pouze Classified** (Warhammer Underworlds / Kill Team, za tlačítky časového období; výchozí vypnuto):
-  všechny statistiky se počítají jen z turnajů, u kterých byl rozpoznán formát Nemesis / Classified.
+- **Pouze Nemesis / Pouze Classified / Pouze 2000 pts** (Warhammer Underworlds / Kill Team / Age of Sigmar, za tlačítky
+  časového období; výchozí vypnuto): všechny statistiky se počítají jen z turnajů, u kterých byl rozpoznán formát
+  Nemesis / Classified / 2000 bodů. Formát AoS je velikost armády (2000, 1000, 1500 nebo neznámý; turnaj, který
+  velikost neuvádí, se bere jako 2000, když má aspoň 8 hráčů nebo 3 kola); turnaje AoS
+  Spearhead jsou samostatná hra a do AoS se nepočítají.
 - **Pouze Grand Tournamenty** (všechny hry, vedle přepínače výše; výchozí vypnuto): všechny statistiky se počítají
   jen z Grand Tournamentů = turnajů s alespoň 16 hráči a alespoň 4 odehranými koly. Turnaje s neznámým počtem kol
   (např. jsou zadané jen konečné výsledky) Grand Tournamenty nejsou. Přepínač jde kombinovat s přepínačem formátu.

@@ -40,12 +40,37 @@ SKIP_TEXT = {
     "league": ("liga (dlouhodobá soutěž, ne jednorázový turnaj)", "league (long-running competition, not a single tournament)"),
     "duplicate": ("duplicita – stejný turnaj v jiném zdroji", "duplicate – the same event in another source"),
     "genericName": ("obecný název bez obsahu (např. „New Tournament“)", "a generic placeholder name (e.g. \"New Tournament\")"),
-    "otherGame": ("jiná hra v názvu (např. „Unmatched“)", "another game in the name (e.g. \"Unmatched\")"),
+    "otherGame": ("jiná hra v názvu (např. „Unmatched“, u AoS „Spearhead“)", "another game in the name (e.g. \"Unmatched\", for AoS \"Spearhead\")"),
 }
 
 # Events of another game entered under this one: a Prague group ran its Unmatched tournaments on BCP as
-# Warhammer Underworlds events ("Turnaj Unmatched ÚDKH")
+# Warhammer Underworlds events ("Turnaj Unmatched ÚDKH"); Age of Sigmar Spearhead (its own game, own armies)
+# is entered as Age of Sigmar on ChampionsHub and often on BCP too ("4 Spearhead w Poznańskim Wargamerze!")
 OTHER_GAME = re.compile(r"\bunmatched\b", re.IGNORECASE)
+
+
+def is_aos(name):
+    return common.norm(name) in ("age of sigmar", "warhammer age of sigmar")
+
+
+# Age of Sigmar events that name no points limit are most likely the standard 2000 points – when they are real
+# tournaments (at least 8 players or 3 rounds) and the source does not name another format (ChampionsHub "OTHER":
+# Path to Glory…); agreed with the user
+AOS_DEFAULT_FORMAT, DEFAULT_MIN_PLAYERS, DEFAULT_MIN_ROUNDS = "2000", 8, 3
+
+
+def is_full_event(e):
+    return not e.get("format_hint") and ((e["players"] or len(e["results"])) >= DEFAULT_MIN_PLAYERS
+                                         or rounds_known(e) >= DEFAULT_MIN_ROUNDS)
+
+
+OTHER_GAME_BY_GAME = [(is_aos, re.compile(r"\bspearhead\w*", re.IGNORECASE))]   # also Polish "Spearheady"
+
+
+def other_game(game_name):
+    """Regex of names of other games entered under `game_name`."""
+    extra = [p.pattern for applies, p in OTHER_GAME_BY_GAME if applies(game_name)]
+    return re.compile("|".join([OTHER_GAME.pattern] + extra), re.IGNORECASE)
 
 # Events named e.g. "test", "Warhammer Underworlds Test", "Fake Tester Tournament", "Test01", "PS_TEST", "testtt",
 # "Testi", Spanish "Prueba" / "Torneo Prueba" / "Testeo", or "Testing 123" are not real tournaments. Digits and
@@ -203,7 +228,8 @@ def deck_format(e):
     return None
 
 
-def load(db, found, start, end, game_formats, catalog=None, kill_team=False, classified=None):
+def load(db, found, start, end, game_formats, catalog=None, kill_team=False, classified=None, other=OTHER_GAME,
+         default_format=None):
     """Load the events of every source, drop the ones that do not count and convert them to a compact form.
     `catalog` (wu_nemesis.Catalog, Warhammer Underworlds only) recognises the players' decklists;
     Kill Team (`kill_team`) detects Classified tournaments with `classified` (kt_classified.Classified or None)."""
@@ -223,7 +249,7 @@ def load(db, found, start, end, game_formats, catalog=None, kill_team=False, cla
             skipped["testName"] += 1
         elif GENERIC_NAME.match(common.norm(e["name"])):
             skipped["genericName"] += 1
-        elif OTHER_GAME.search(e["name"]):
+        elif other.search(e["name"]):
             skipped["otherGame"] += 1
         elif e["date"] > today:
             skipped["future"] += 1
@@ -261,6 +287,8 @@ def load(db, found, start, end, game_formats, catalog=None, kill_team=False, cla
                 deck_stats["formatFromDecks"] += 1
         if fmt is None and game_formats and e.get("format_fallback"):
             fmt = formats.detect(game_formats, "", "", e["date"], e["format_fallback"])
+        if fmt is None and default_format and is_full_event(e):
+            fmt = default_format
         # events whose details are not downloaded yet still count (events, attendance) – reported separately
         events.append({**{k: e[k] for k in ("source", "url", "name", "date", "city", "raw_country", "lat", "lon", "online",
                                             "players", "fetched")},
@@ -508,7 +536,7 @@ def write_index(out):
 # writes "4. edice" / "4th Edition" – or a fixed name)
 EDITIONS = [(wu_nemesis.applies, wu_nemesis.SECOND_EDITION, 2),                                      # Underworlds: Embergard
             (kt_classified.applies, "2024-10-05", "KT24"),                                          # Kill Team: Hivestorm
-            (lambda n: common.norm(n) in ("age of sigmar", "warhammer age of sigmar"), "2024-07-13", 4),  # Age of Sigmar 4th
+            (is_aos, "2024-07-13", 4),                                                                 # Age of Sigmar 4th
             (lambda n: common.norm(n) == "warhammer 40 000", "2026-06-20", 11)]                      # Warhammer 40,000 11th
 
 
@@ -562,7 +590,8 @@ def main():
         info = kt_classified.load(common.Client(delay=2))
         classified = kt_classified.Classified(info) if info else None
     events, results, faction_label, skipped, dropped, faction_out, deck_stats = load(
-        db, found, start, end, game_formats, catalog, kill_team, classified)
+        db, found, start, end, game_formats, catalog, kill_team, classified, other_game(name),
+        AOS_DEFAULT_FORMAT if is_aos(name) else None)
     if not events:
         sys.exit(f"The database has no {name} events for {start} – {end}. Run crawl.py.")
     if classified:
@@ -576,7 +605,8 @@ def main():
             print("  Kill Team: probably new teams (first played after the Classified list, popular at once) – counted as Classified:",
                   ", ".join(new))
             events, results, faction_label, skipped, dropped, faction_out, deck_stats = load(
-                db, found, start, end, game_formats, catalog, kill_team, classified)
+                db, found, start, end, game_formats, catalog, kill_team, classified, other_game(name),
+        AOS_DEFAULT_FORMAT if is_aos(name) else None)
 
     data, unknown, no_place = build(events, results, game_formats)
     if catalog:
@@ -609,7 +639,7 @@ def main():
             "unknownCountries": sorted(unknown), "sourceCounts": dict(by_src),
             "factionExcluded": dict(faction_out), "minFactionField": MIN_FACTION_FIELD,
             # the global "<format> only" switch and the kind of the faction legality switch
-            "onlyFormat": "Nemesis" if catalog else "Classified" if kill_team else None,
+            "onlyFormat": "Nemesis" if catalog else "Classified" if kill_team else "2000 pts" if is_aos(name) else None,
             "legalKind": "classified" if classified else "wu" if wu_nemesis.applies(name) else None,
             # default minimum entries of "winners & losers" (Underworlds has far fewer events)
             "trendMin": 3 if wu_nemesis.applies(name) else 10,

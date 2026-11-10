@@ -49,3 +49,18 @@ def test_source_hints():
     check(WU, [("Underworlds", "", SECOND_ED, "Nemezis", "nemesis")])          # ChampionsHub pointsLimit
     check(WH40K, [("GT", "", SECOND_ED, "2000", "strikeforce"),                # a bare points limit
                   ("GT", "", SECOND_ED, "1000", "incursion")])
+
+
+def test_age_of_sigmar_points():
+    aos = formats.for_game("age of sigmar")
+    assert formats.for_game("warhammer age of sigmar") is not None          # ChampionsHub's name of the game
+    check(aos, [
+        ("Turniej AoS 2000 pkt", "", SECOND_ED, None, "2000"),
+        ("Age of Sigmar Season Sendoff 2K", "", SECOND_ED, None, "2000"),
+        ("Turniej AoS na 1000pkt w Dżingwinie", "", SECOND_ED, None, "1000"),
+        ("1500pkt. GHB 2026-27 w Dżingwinie", "", SECOND_ED, None, "1500"),
+        ("Rozkwit w Kielcach", "", SECOND_ED, "1500", "1500"),               # ChampionsHub pointsLimit
+        ("Lutowy Turniej w Grodzie Gryfa", "", SECOND_ED, "OTHER", None),     # ChampionsHub "OTHER" = unknown
+        ("Grand Tournament", "Format: 2,000 points matched play", SECOND_ED, None, "2000"),
+        ("AoS RTT", "", SECOND_ED, None, None),
+    ])

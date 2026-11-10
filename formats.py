@@ -146,6 +146,16 @@ GAMES = {
         ],
         "noise": [],
     },
+    # Age of Sigmar: the army's points limit – 2000 is the standard (General's Handbook / tournament packs),
+    # 1000 smaller and doubles events, 1500 occasional; Spearhead is a separate game (generate.OTHER_GAME_BY_GAME)
+    "age of sigmar": {
+        "formats": [
+            _f("2000", "2000 pts", [r"2[ .,]?000" + _PTS, r"2k"]),
+            _f("1000", "1000 pts", [r"1[ .,]?000" + _PTS, r"1k"]),
+            _f("1500", "1500 pts", [r"1[ .,]?500" + _PTS]),
+        ],
+        "noise": [],
+    },
     # Kill Team: Classified tournaments allow only Classified kill teams. Only the names live here – the
     # detection (text that often names both formats, and the teams played) is kt_classified.detect_format.
     "kill team": {
@@ -158,9 +168,12 @@ GAMES = {
 }
 
 
+ALIASES = {"warhammer age of sigmar": "age of sigmar"}   # other sources' names of the same game
+
+
 def for_game(norm_name):
     """Format definitions for a game (by normalised name), or None if formats are not tracked."""
-    g = GAMES.get(norm_name)
+    g = GAMES.get(ALIASES.get(norm_name, norm_name))
     if not g:
         return None
     return {"formats": g["formats"], "noise": [re.compile(p, re.I) for p in g["noise"]]}

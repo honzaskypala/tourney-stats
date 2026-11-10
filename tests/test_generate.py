@@ -15,10 +15,25 @@ def event(source="bcp", name="Event", date="2025-06-01", end=None, country="CZ",
             "format_hint": None, "faction_label": None}
 
 
+def test_aos_default_format():
+    # an AoS event naming no points limit counts as 2000 pts when it is a real tournament
+    full = generate.is_full_event
+    assert full(event(players=8))                                              # 8+ players
+    assert full(event(players=4, results=[result("a", w=2, l=1)]))             # 3 rounds played
+    assert full(event(players=4, rounds_hint=3))
+    assert not full(event(players=6, results=[result("a", w=1, l=1)]))         # small, 2 rounds
+    assert not full(dict(event(players=20), format_hint="OTHER"))              # the source names another format
+
+
 def test_other_game_names():
     other = lambda s: bool(generate.OTHER_GAME.search(s))                     # noqa: E731
     assert other("Turnaj Unmatched ÚDKH") and other("UDKH Unmatched turnaj")   # Prague Unmatched events entered as Underworlds
     assert not other("Warhammer Underworlds Nemesis") and not other("Unmatchedness")
+    # Age of Sigmar: Spearhead is its own game, entered as AoS on ChampionsHub and BCP
+    aos, kt = generate.other_game("Warhammer: Age of Sigmar"), generate.other_game("Kill Team")
+    assert aos.search("4 Spearhead w Poznańskim Wargamerze!") and aos.search("SPEARHEADY w Dżingwinie")
+    assert aos.search("Turnaj Unmatched") and not aos.search("Turniej AoS 2000 pkt")
+    assert not kt.search("Spearhead Strike")                                   # only for Age of Sigmar
 
 
 def test_test_and_placeholder_names():
