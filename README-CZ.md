@@ -86,7 +86,8 @@ hnědooranžová (jen tyto přesné názvy her; ostatní hry mají neutrální p
 - **Box frakce (Warband)**: kliknutím přepnete mezi nejúspěšnější frakcí (výchozí; nejvyšší win rate mezi frakcemi
   s alespoň minimálním počtem hráčů) a nejhranější.
 - **Box Zemí**: země s nejvíc turnaji a pod ní země s nejvíc turnaji na milion obyvatel
-  (jen země s aspoň 1 milionem obyvatel; `countries.POPULATION`). Mapa světa na záložce Turnaje má nad sebou
+  (jen země s aspoň 1 milionem obyvatel a aspoň 5 turnaji za období kratší než 3 měsíce, 10 od 3 měsíců –
+  u Warhammer Underworlds 2 a 5; `countries.POPULATION`). Mapa světa na záložce Turnaje má nad sebou
   stejný přepínač („Počet turnajů | Na milion obyvatel“).
 - **Box Zdroje**: malý prstencový graf s podílem turnajů z jednotlivých zdrojů v aktuálním výběru
   (po najetí myší plný název a počet); zobrazí se, když data pocházejí aspoň ze dvou zdrojů.

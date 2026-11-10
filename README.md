@@ -88,7 +88,8 @@ Magic: The Gathering brown-orange (only these exact game names; other games keep
 - **Faction tile**: click it to switch between the most successful faction (default, highest win rate among
   factions with at least the minimum number of players) and the most played one.
 - **Countries tile**: the country with the most events and, below it, the one with the most events per million
-  inhabitants (only countries with at least 1 million inhabitants; `countries.POPULATION`).
+  inhabitants (only countries with at least 1 million inhabitants and at least 5 events in periods shorter than
+  3 months, 10 from 3 months on – Warhammer Underworlds 2 and 5; `countries.POPULATION`).
   The world map on the Events tab has the same switch ("Events | Per million inhabitants") above it.
 - **Sources tile**: a small donut chart with the share of events from each source in the current view
   (hover for the full name and count); shown when the data comes from at least two sources.

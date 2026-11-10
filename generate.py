@@ -606,6 +606,8 @@ def main():
             "legalKind": "classified" if classified else "wu" if wu_nemesis.applies(name) else None,
             # default minimum entries of "winners & losers" (Underworlds has far fewer events)
             "trendMin": 3 if wu_nemesis.applies(name) else 10,
+            # events per million inhabitants: minimum events of a country in periods shorter than 3 months / longer
+            "capitaMin": [2, 5] if wu_nemesis.applies(name) else [5, 10],
             # the current-edition period, the dashboard's default (EDITIONS): its first day and number or name
             "edition": edition,
             "editionName": edition_label if isinstance(edition_label, str) else None,

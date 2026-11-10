@@ -387,13 +387,18 @@
         data: D.sources.map((s, i) => ({ name: s, value: counts[i], itemStyle: { color: srcColor(i) } })).filter((x) => x.value) }],
     }, true);
   }
-  // the countries tile: the country with the most events and, below, the most events per million inhabitants –
-  // only countries with at least 1 million (San Marino would win with one event)
+  // events per million inhabitants (the countries tile, the map): only countries with at least 1 million
+  // inhabitants (San Marino would win with one event) and enough events in the period – M.capitaMin: at least
+  // 5 in periods shorter than 3 months, 10 from 3 months on (Underworlds 2 / 5; 4 small events in Costa Rica
+  // topped Kill Team's last month)
   const POP_MIN = 1;
+  const popOf = (iso) => (D.countries[iso] || [])[3];
+  const capitaMinEvents = () => (M.capitaMin || [5, 10])[periodLength() < 3 ? 0 : 1];
+  const perCapitaOk = (iso, n) => popOf(iso) >= POP_MIN && n >= capitaMinEvents();
   function countryTile(s, perCountry) {
-    const pop = (iso) => (D.countries[iso] || [])[3];
+    const pop = popOf;
     const most = Object.keys(perCountry).sort((a, b) => perCountry[b] - perCountry[a])[0];
-    const capita = Object.keys(perCountry).filter((iso) => pop(iso) >= POP_MIN)
+    const capita = Object.keys(perCountry).filter((iso) => perCapitaOk(iso, perCountry[iso]))
       .sort((a, b) => perCountry[b] / pop(b) - perCountry[a] / pop(a))[0];
     const args = capita && { name: esc(countryName(capita)), n: nf1.format(perCountry[capita] / pop(capita)) };
     return tile(C.cat[3], t("tileCountries"), nf.format(s.countries),
@@ -904,9 +909,9 @@
     // the world / a continent can be coloured by events per million inhabitants (countries with ≥ POP_MIN million)
     $("ev-map-mode").hidden = !!state.country;
     $("ev-map-mode").querySelectorAll("button").forEach((b) => b.classList.toggle("on", (b.dataset.m === "pc") === state.mapPerCapita));
-    const pop = (iso) => (D.countries[iso] || [])[3];
+    const pop = popOf;
     const perCap = !state.country && state.mapPerCapita;
-    const pcValue = (iso) => (pop(iso) >= POP_MIN ? counts[iso] / pop(iso) : null);
+    const pcValue = (iso) => (perCapitaOk(iso, counts[iso]) ? counts[iso] / pop(iso) : null);
     const values = perCap ? Object.keys(counts).map(pcValue).filter((v) => v != null) : Object.values(cities || counts);
     const max = Math.max(0, ...values);
     const bins = perCap ? PC_BINS.filter(([a], i) => i === 0 || a <= max) : MAP_BINS.filter(([a]) => a <= Math.max(1, max));
@@ -919,7 +924,7 @@
     $("ev-map-led").textContent = cities ? plural("townsN", values.length, nf.format(values.length))
       : plural("countriesN", Object.keys(counts).length, nf.format(Object.keys(counts).length));
     $("ev-map-note").textContent = cities ? t("noteMapTowns") + (noTown ? " " + t("mapNoTown", { n: nf.format(noTown) }) : "")
-      : (perCap ? t("noteMapPerCapita") : t("noteMap")) + (online ? " " + t("mapOnline", { n: nf.format(online) }) : "");
+      : (perCap ? t("noteMapPerCapita", { n: capitaMinEvents() }) : t("noteMap")) + (online ? " " + t("mapOnline", { n: nf.format(online) }) : "");
     const view = state.country ? (cities ? countryView(state.country, 0.85, 40, true) : countryView(state.country)) : state.cont ? MAP_VIEW[state.cont] : null;
     const c = chart("ev-map");
     const narrow = $("ev-map").clientWidth < 600;   // phones: the legend goes below the map
@@ -1018,7 +1023,8 @@
     c.setOption({
       animation: false,
       tooltip: { ...tooltip(), trigger: "item", formatter: (p) => `<b>${esc(mapCountryName(p.name))}</b><br>${eventsText(counts[p.name] || 0)}`
-        + (perCap && counts[p.name] ? `<br>${pcValue(p.name) == null ? t("mapSmallCountry") : t("mapPerMillion", { n: nf1.format(pcValue(p.name)) })}` : "") },
+        + (perCap && counts[p.name] ? `<br>${pcValue(p.name) != null ? t("mapPerMillion", { n: nf1.format(pcValue(p.name)) })
+          : pop(p.name) >= POP_MIN ? t("mapFewEvents", { n: capitaMinEvents() }) : t("mapSmallCountry")}` : "") },
       visualMap,
       series: [{ type: "map", map: "world", ...layout, selectedMode: false,
         emphasis: { label: { show: false }, itemStyle: { areaColor: C.accent } },
