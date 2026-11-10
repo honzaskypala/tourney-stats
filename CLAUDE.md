@@ -35,8 +35,8 @@ when the user agrees a new rule or example, add it as a test. A test fixture mus
 copy has its own code, as in UnderworldsDB). There is no linter. Also verify changes by running `generate.py` (it prints event counts per
 source, formats, excluded events and every removed duplicate) and checking syntax of the dashboard
 with `node --check template/app.js template/i18n.js`. To look at a dashboard in a browser, serve
-`dashboards/` with `python3 -m http.server`; the browser caches `app.js`/`style.css` aggressively – `generate.write_index` therefore adds `?v=<content hash>` to every script
-and stylesheet in `index.html` (a template-only change must be regenerated, not just copied, to reach browsers).
+`dashboards/` with `python3 -m http.server`; the browser caches `app.js`/`style.css` aggressively – `generate.write_index` therefore adds `?v=<content hash>` to every script,
+stylesheet and `favicon.ico` (one icon for every game, 16–64 px PNGs in an ICO) in `index.html` (a template-only change must be regenerated, not just copied, to reach browsers).
 
 Rules that matter when running the crawler:
 - The user requires **at most one API call every 2 s** (`--delay`, shared `common.Client`). Crawls

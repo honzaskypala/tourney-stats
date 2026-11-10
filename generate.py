@@ -486,18 +486,17 @@ def write_excel(path, data, meta, lang):
 
 
 def write_index(out):
-    """index.html with ?v=<content hash> on every script and stylesheet: browsers cache them hard,
+    """index.html with ?v=<content hash> on every script, stylesheet and the icon: browsers cache them hard,
     so a changed file needs a new URL (on the web hosting, not only via file://)."""
     def versioned(m):
         with open(os.path.join(out, m.group(2)), "rb") as fh:
             return f'{m.group(1)}="{m.group(2)}?v={hashlib.sha1(fh.read()).hexdigest()[:10]}"'
     with open(os.path.join(TEMPLATE, "index.html"), encoding="utf-8") as fh:
-        page = re.sub(r'\b(src|href)="([\w.-]+\.(?:js|css))"', versioned, fh.read())
+        page = re.sub(r'\b(src|href)="([\w.-]+\.(?:js|css|ico))"', versioned, fh.read())
     with open(os.path.join(out, "index.html"), "w", encoding="utf-8") as fh:
         fh.write(page)
 
 
-# the current edition of a game: (applies to the game, first day, button label; None = "2nd Edition" translated)
 # The latest edition of a game: (applies(game name), release day, label = the edition's number – the dashboard
 # writes "4. edice" / "4th Edition" – or a fixed name)
 EDITIONS = [(wu_nemesis.applies, wu_nemesis.SECOND_EDITION, 2),                                      # Underworlds: Embergard
@@ -619,7 +618,7 @@ def main():
 
     out = args.out or os.path.join("dashboards", f"{slug}_{start}_{end}")
     os.makedirs(out, exist_ok=True)
-    for f in ("app.js", "i18n.js", "style.css", "echarts.min.js", "world.js"):
+    for f in ("app.js", "i18n.js", "style.css", "echarts.min.js", "world.js", "favicon.ico"):
         shutil.copy(os.path.join(TEMPLATE, f), out)
     with open(os.path.join(out, "data.js"), "w", encoding="utf-8") as fh:
         fh.write("window.TOURNEY_DATA = ")
