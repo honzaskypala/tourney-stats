@@ -326,7 +326,8 @@ the only source of 1st-edition history. New Recruit has very few tournaments (Ao
   (ChampionsHub "Polska") is no town – no made-up position; events with coordinates but no town take the nearest town ≤30 km, others are counted in the note.
   A ↕ button in the map's LED title (`.led-btn`, LED colour) stretches the map to the window height minus
   the sticky header and ~140 px (`sizeMap`, kept on window resize), scrolls the panel to the top; again = back.
-- Factions tab: the scatter chart above the table (table columns include wins, draws, losses, 1st places,
+- Factions tab: the scatter chart (narrower than 600 px: axis labels inside equal 6 px margins on both sides
+  (`containLabel`), "50 %" inside above the line, point labels on the left from the middle on) above the table (table columns include wins, draws, losses, 1st places,
   podium = 1st–3rd); below the faction detail a Podium panel (stacked bars 1st/2nd/3rd for the 15 factions
   with most podiums + table with the podium rate = podiums / entries with a placing).
 - Factions tab, after the Podium panel: "Vzestupy a pády" / "Winners & losers" (phone title Trendy / Trends) –
@@ -352,6 +353,9 @@ the only source of 1st-edition history. New Recruit has very few tournaments (Ao
   4 + 4 (2 per row on phones). Clicking a warband or deck in a Nemesis table filters all Nemesis tables
   (chips remove it); tables show the top 12, sorted by players or by win rate (min players slider);
   warband + decks and deck combinations also show wins, draws, losses and podiums, one table per row.
+  Phones: warband + decks shows the decks as abbreviations ("BA+RF", `decksAbbrCell`, full names on hover);
+  links in tables stay `inline` with vertical padding as the tap area – an inline-block second deck vanished whole
+  into "…" instead of being cut ("Countdown to Catacl…").
 - Counts in text use `plural()` ("348 turnajů", "3 turnaje", "4 měsíce").
 
 ## Conventions

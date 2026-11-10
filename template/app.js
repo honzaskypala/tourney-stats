@@ -685,23 +685,25 @@
     const steps = Math.log10(xMax / xMin) > 1.2 ? [1, 2, 5] : [1, 2, 3, 5, 7], xTicks = [];
     for (let e = Math.floor(Math.log10(xMin)); e <= Math.ceil(Math.log10(xMax)); e++)
       for (const st of steps) { const v = st * 10 ** e; if (v >= xMin && v <= xMax) xTicks.push(v); }
+    // phones: the labels inside the same margin on both sides, so the chart uses the width and sits in the middle
+    const narrow = $("fa-scatter").clientWidth < 600;
     c.setOption({
-      animationDuration: 500, grid: { ...tintGrid(C.cat[1]), left: 50, bottom: 44, top: 34 },
+      animationDuration: 500, grid: { ...tintGrid(C.cat[1]), bottom: 44, top: 34, ...(narrow ? { left: 6, right: 6, containLabel: true } : { left: 50 }) },
       tooltip: { ...tooltip(), trigger: "item", formatter: (p) => { const s = p.data.s;
         return `<b>${esc(s.name)}</b><br>${t("tipEntries")}: ${nf.format(s.n)} (${nf1.format(s.share)} %)<br>${t("tipWinRate")}: ${nf1.format(s.wr)} %` +
           `<br>${t("tipPct")}: ${s.pct == null ? "–" : nf1.format(s.pct)}<br>${t("tipFirsts")}: ${s.first}`; } },
       xAxis: { type: "log", name: t("axisPopularity"), nameLocation: "middle", nameGap: 28, nameTextStyle: { color: C.muted },
         axisLabel: { color: C.ink2, customValues: xTicks, formatter: (v) => nf.format(v) }, axisTick: { customValues: xTicks },
         splitLine: { lineStyle: { color: C.grid } }, min: xMin, max: xMax },
-      yAxis: valueAxis(C.cat[1], { name: t("axisWinRate"), nameTextStyle: { color: C.muted }, scale: true }),
+      yAxis: valueAxis(C.cat[1], { name: t("axisWinRate"), nameTextStyle: { color: C.muted, align: narrow ? "left" : "center" }, scale: true }),
       series: [{ type: "scatter", symbolSize: 11, labelLayout: { hideOverlap: true },
         data: list.filter((s) => s.wr != null).sort((a, b) => rank(a.f) - rank(b.f)).map((s) => ({ value: [s.n, +s.wr.toFixed(1)], s,
           itemStyle: { color: s.f === state.faction ? C.cat[2] : C.cat[1], borderColor: C.panel, borderWidth: 2,
             shadowBlur: C.glow, shadowColor: hexA(s.f === state.faction ? C.cat[2] : C.cat[1], 0.6) },
           label: { show: top.has(s.f) || s.f === state.faction, formatter: s.name,
-            // points in the right quarter get the label on the left, so it is not cut off at the edge
-            position: Math.log(s.n / xMin) / Math.log(xMax / xMin) > 0.75 ? "left" : "right", color: C.ink2, fontSize: 11 } })),
-        markLine: { silent: true, symbol: "none", lineStyle: { color: C.muted, type: "dashed" }, label: { color: C.muted, formatter: "50 %" }, data: [{ yAxis: 50 }] } }],
+            // points in the right quarter (narrow charts: right half) get the label on the left, so it is not cut off
+            position: Math.log(s.n / xMin) / Math.log(xMax / xMin) > (narrow ? 0.5 : 0.75) ? "left" : "right", color: C.ink2, fontSize: 11 } })),
+        markLine: { silent: true, symbol: "none", lineStyle: { color: C.muted, type: "dashed" }, label: { color: C.muted, formatter: "50 %", position: narrow ? "insideEndTop" : "end" }, data: [{ yAxis: 50 }] } }],
     }, true);
     c.off("click");
     c.on("click", (p) => { state.faction = p.data.s.f; render(); });
@@ -965,7 +967,12 @@
   }
   const pickDeck = (d) => `<a class="pick" data-deck="${d}" title="${esc(deckName(d))}">${esc(deckName(d))}</a>`;
   const pickWarband = (f) => (f < 0 ? "–" : `<a class="pick" data-warband="${f}">${esc(D.factions[f])}</a>`);
-  const decksCell = (ds) => ds.map(pickDeck).join(`<span class="plus">+</span>`) + (ds.length === 1 && NEM.edition[ds[0]] === 1 ? `<span class="plus">+</span><span class="ab">${esc(t("nemOwnCards"))}</span>` : "");
+  const ownCards = (ds) => (ds.length === 1 && NEM.edition[ds[0]] === 1 ? `<span class="plus">+</span><span class="ab">${esc(t("nemOwnCards"))}</span>` : "");
+  const decksCell = (ds) => ds.map(pickDeck).join(`<span class="plus">+</span>`) + ownCards(ds);
+  // warband + decks on phones: the decks as abbreviations ("BA+RF", full names on hover), so the row fits
+  const decksAbbrCell = (ds) => `<span class="long">${decksCell(ds)}</span><span class="short">`
+    + ds.map((d) => `<a class="pick" data-deck="${d}" title="${esc(deckName(d))}">${esc(NEM.abbr[d])}</a>`).join(`<span class="plus">+</span>`)
+    + ownCards(ds) + `</span>`;
   const wrCell = (r) => (r.wr == null ? "–" : `${bar(r.wr, 100, r.wr >= 50 ? C.cat[0] : C.cat[4])}${nf1.format(r.wr)} %`);
   // full = also wins / draws / losses / podiums (warband + decks, deck combinations)
   const nemCols = (first, full) => [
@@ -996,7 +1003,7 @@
     $("nem-combo-led").textContent = nf.format(lists.length);
     table($("nem-combo-table"), nemCols([
       { t: t("thWarband"), cls: "name", f: (r) => pickWarband(+r.key.split("|")[0]) },
-      { t: t("thDecks"), cls: "name", f: (r) => decksCell(r.key.split("|")[1].split(",").map(Number)) },
+      { t: t("thDecks"), cls: "name", f: (r) => decksAbbrCell(r.key.split("|")[1].split(",").map(Number)) },
     ], true), combos);
 
     const pairLists = lists.filter((k) => NEM.lists.d[k].length === 2);

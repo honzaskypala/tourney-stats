@@ -284,7 +284,7 @@ td a { color: var(--link); text-decoration: none; }
 td a:hover { text-decoration: underline; }
 .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 8px; vertical-align: -1px; }
 
-.controls { display: flex; gap: 24px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; color: var(--ink-2); }
+.controls { display: flex; gap: 12px 24px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; color: var(--ink-2); }
 .controls select, .search { background: var(--input-bg); color: var(--ink); border: 1px solid var(--panel-edge);
   border-radius: 6px; padding: 5px 8px; font: inherit; }
 .search { width: 100%; max-width: 360px; margin-bottom: 10px; }
@@ -303,7 +303,10 @@ td.name a.pick, td.name .pick { color: var(--link); cursor: pointer; text-decora
 td.name a.pick:hover { text-decoration: underline; }
 td .plus { color: var(--muted); margin: 0 4px; }
 td .ab { color: var(--muted); font-size: 12px; }
+td .short { display: none; }
+@media (max-width: 640px) { td .long { display: none; } td .short { display: inline; } }
 .nem-filters { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.nem-filters:empty { display: none; }   /* no chips: no gap before the slider */
 .nem-filters .chip { border: 1px solid var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--ink);
   border-radius: 999px; padding: 3px 6px 3px 11px; font: inherit; font-size: 13px; cursor: pointer; }
 .nem-filters .chip b { color: var(--muted); margin-left: 6px; font-weight: 400; }
@@ -317,5 +320,10 @@ footer { color: var(--muted); font-size: 12.5px; margin-top: 10px; line-height: 
   .years button, .years select, .switch, .nem-filters .chip, .seg button, .controls select { min-height: 36px; }
   .years button, .years select { padding: 6px 11px; }
   .controls input[type=range] { height: 32px; }
-  .crumbs a, td.name .pick { display: inline-block; padding: 8px 0; margin: -8px 0; }
+  /* the slider's row has ~8 px of invisible touch area below its text: rows wrapped under it look evenly spaced */
+  .controls label:has(input[type=range]) { margin-bottom: -8px; }
+  .crumbs a { display: inline-block; padding: 8px 0; margin: -8px 0; }
+  /* links in tables stay inline (an inline-block is never cut with "…", it vanishes whole); the padding of an
+     inline element enlarges the tap area without changing the line */
+  td.name .pick { padding: 8px 0; }
 }
