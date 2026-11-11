@@ -233,7 +233,7 @@
     }
     return charts[id];
   }
-  // A legend at the top-left wraps on narrow charts (phones): room above the grid for all its rows, so the
+  // A legend at the top (right-aligned, as in the line charts) wraps on narrow charts (phones): room above the grid for all its rows, so the
   // second row does not cover the chart. ECharts' legend: 12 px text, 12 px icon + 5 px, 10 px between items,
   // 5 px padding, rows ~24 px apart. Kept per chart and re-applied on resize (legendRoom.refit).
   const legendCtx = document.createElement("canvas").getContext("2d");
@@ -561,7 +561,7 @@
       animationDuration: 500, grid: { ...tintGrid(C.cat[1]), top: legendRoom(`${p}-fmt-chart`, rows.map((r) => fmtName(r.key)), 36), bottom: slider ? 60 : 30 },
       dataZoom: slider ? [zoomSlider()] : [],
       tooltip: { ...tooltip(), trigger: "axis", axisPointer: { type: "shadow" } },
-      legend: { top: 0, left: 0, textStyle: { color: C.ink2 }, itemWidth: 12, itemHeight: 12 },
+      legend: { top: 0, right: 0, textStyle: { color: C.ink2 }, itemWidth: 12, itemHeight: 12 },
       xAxis: { ...timeAxis(), boundaryGap: true }, yAxis: valueAxis(C.cat[1], { minInterval: 1 }),
       series: rows.map((r) => {
         const counts = {};
@@ -598,7 +598,7 @@
       animationDuration: 500, grid: { ...tintGrid(C.cat[1]), top: legendRoom("ev-gt-chart", rows.filter((r) => r.events).map((r) => r.name), 36), bottom: slider ? 60 : 30 },
       dataZoom: slider ? [zoomSlider()] : [],
       tooltip: { ...tooltip(), trigger: "axis", axisPointer: { type: "shadow" } },
-      legend: { top: 0, left: 0, textStyle: { color: C.ink2 }, itemWidth: 12, itemHeight: 12 },
+      legend: { top: 0, right: 0, textStyle: { color: C.ink2 }, itemWidth: 12, itemHeight: 12 },
       xAxis: { ...timeAxis(), boundaryGap: true }, yAxis: valueAxis(C.cat[1], { minInterval: 1 }),
       series: rows.filter((r) => r.events).map((r) => {
         const counts = {};
@@ -632,7 +632,7 @@
         animationDuration: 500, grid: { ...tintGrid(C.cat[1]), top: legendRoom("ev-split-chart", groups.map((g) => g.name), 36), bottom: MONTHS.length > 12 ? 60 : 30 },
         dataZoom: MONTHS.length > 12 ? [zoomSlider()] : [],
         tooltip: { ...tooltip(), trigger: "axis", axisPointer: { type: "shadow" } },
-        legend: { top: 0, left: 0, textStyle: { color: C.ink2 }, itemWidth: 12, itemHeight: 12 },
+        legend: { top: 0, right: 0, textStyle: { color: C.ink2 }, itemWidth: 12, itemHeight: 12 },
         xAxis: { ...timeAxis(), boundaryGap: true }, yAxis: valueAxis(C.cat[1], { minInterval: 1 }),
         series: groups.map((g) => {
           const counts = {};
@@ -813,7 +813,7 @@
     c.setOption({
       animationDuration: 500, grid: { ...tintGrid(C.gold), left: 8, right: 18, top: legendRoom("fa-pod-chart", places.map((p) => p[1]), 30), bottom: 26, containLabel: true },
       tooltip: { ...tooltip(), trigger: "axis", axisPointer: { type: "shadow" } },
-      legend: { top: 0, left: 0, textStyle: { color: C.ink2 }, itemWidth: 12, itemHeight: 12 },
+      legend: { top: 0, right: 0, textStyle: { color: C.ink2 }, itemWidth: 12, itemHeight: 12 },
       xAxis: valueAxis(C.gold, { minInterval: 1 }),
       yAxis: { type: "category", data: top.map((s) => s.name), axisLabel: { color: C.ink2, width: 170, overflow: "truncate" },
         axisTick: { show: false }, axisLine: { show: false } },

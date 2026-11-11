@@ -291,7 +291,8 @@ the only source of 1st-edition history. New Recruit has very few tournaments (Ao
 - Stacked monthly bars (formats, GT, continents) separate their parts with a panel-coloured border of 2 / 1 / 0 px
   by the bar width (`stackBorder`, `fitStackBorders`, again on slider zoom and resize): with 100+ months the 2 px
   borders covered the narrow bars completely and the chart looked empty on an iPad.
-- Chart legends at the top-left wrap on phones: `app.js` `legendRoom` estimates the legend rows and moves the grid
+- Chart legends are at the top right in every chart (agreed with the user: uniform with the line charts, and better
+  beside a table). They wrap on phones: `app.js` `legendRoom` estimates the legend rows and moves the grid
   down (also on resize) – a fixed `grid.top` let the second row cover the chart (continents, formats, GT, podium).
 - Header filters (region, periods, switches) stay in one row when they fit (macOS window); when they do not
   (tablets, a long region path – `app.js` `fitFilters` measures it on render and resize, above 640 px) `.top.stacked`
