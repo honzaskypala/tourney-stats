@@ -111,6 +111,15 @@ h1 { margin: 0; font-weight: 300; font-size: 40px; letter-spacing: .5px; }
   .top.stacked .switches { margin-left: auto; }
   .top.stacked .years { order: 1; flex-basis: 100%; padding-top: 0; }
 }
+/* title, dates and Excel do not fit in one row (iPad portrait; app.js fitFilters): as on phones – the dates with the
+   sources in small print below the title, Excel beside them */
+@media (min-width: 641px) {
+  .top.title-stacked .title-row { row-gap: 8px; align-items: center; }
+  .top.title-stacked h1 { flex-basis: 100%; }
+  .top.title-stacked .subtitle { line-height: 1.35; }
+  .top.title-stacked .subtitle .sep { display: none; }
+  .top.title-stacked .subtitle .srcs { display: block; font-size: 13px; color: var(--muted); }
+}
 .switches:not(:has(.switch:not([hidden]))) { display: none; }
 .switch .short { display: none; }
 @media (max-width: 640px) { .switch .long { display: none; } .switch .short { display: inline; } }

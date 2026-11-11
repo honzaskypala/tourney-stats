@@ -1246,8 +1246,11 @@
   // the header filters in one row when they fit, else in two (CSS .top.stacked); phones have their own layout
   function fitFilters() {
     const top = document.querySelector(".top");
-    top.classList.remove("stacked");
+    top.classList.remove("stacked", "title-stacked");
     if (window.innerWidth <= 640) return;
+    // title, dates and Excel do not fit in one row (iPad portrait): dates with the sources below the title, Excel beside them
+    const row = [$("title"), $("subtitle"), $("excel")].filter((e) => e.getClientRects().length);
+    if (row[row.length - 1].getBoundingClientRect().top >= row[0].getBoundingClientRect().bottom - 4) top.classList.add("title-stacked");
     const mids = [$("crumbs"), ...$("years").children, ...document.querySelectorAll(".switch:not([hidden])")]
       .filter((e) => e.getClientRects().length).map((e) => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; });
     if (Math.max(...mids) - Math.min(...mids) > 8) top.classList.add("stacked");
