@@ -120,6 +120,10 @@ h1 { margin: 0; font-weight: 300; font-size: 40px; letter-spacing: .5px; }
   .top.title-stacked .subtitle .sep { display: none; }
   .top.title-stacked .subtitle .srcs { display: block; font-size: 13px; color: var(--muted); }
 }
+/* filters too wide for one row, but the switches fit beside the tabs (iPad landscape; app.js fitFilters) */
+.top.switches-up .tabs-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 14px; }
+.top.switches-up .tabs { margin-top: 0; min-width: 0; }
+.top.switches-up .switches { flex: none; }
 .switches:not(:has(.switch:not([hidden]))) { display: none; }
 .switch .short { display: none; }
 @media (max-width: 640px) { .switch .long { display: none; } .switch .short { display: inline; } }

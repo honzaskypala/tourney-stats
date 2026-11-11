@@ -1245,15 +1245,28 @@
   }
   // the header filters in one row when they fit, else in two (CSS .top.stacked); phones have their own layout
   function fitFilters() {
-    const top = document.querySelector(".top");
-    top.classList.remove("stacked", "title-stacked");
+    const top = document.querySelector(".top"), switches = document.querySelector(".switches");
+    top.classList.remove("stacked", "title-stacked", "switches-up");
+    document.querySelector(".filters-right").appendChild(switches);
     if (window.innerWidth <= 640) return;
     // title, dates and Excel do not fit in one row (iPad portrait): dates with the sources below the title, Excel beside them
     const row = [$("title"), $("subtitle"), $("excel")].filter((e) => e.getClientRects().length);
     if (row[row.length - 1].getBoundingClientRect().top >= row[0].getBoundingClientRect().bottom - 4) top.classList.add("title-stacked");
-    const mids = [$("crumbs"), ...$("years").children, ...document.querySelectorAll(".switch:not([hidden])")]
-      .filter((e) => e.getClientRects().length).map((e) => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; });
-    if (Math.max(...mids) - Math.min(...mids) > 8) top.classList.add("stacked");
+    const oneRow = (els) => {
+      const mids = els.filter((e) => e.getClientRects().length).map((e) => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; });
+      return Math.max(...mids) - Math.min(...mids) <= 8;
+    };
+    if (oneRow([$("crumbs"), ...$("years").children, ...switches.children])) return;
+    // filters do not fit in one row (iPad landscape): the switches up beside the tabs, the region with the periods below –
+    // one row less than the stacked arrangement; when even that does not fit, the stacked one
+    if (switches.offsetParent) {
+      top.classList.add("switches-up");
+      $("tabs-row").appendChild(switches);
+      if ($("tabs").scrollWidth <= $("tabs").clientWidth && oneRow([...switches.children]) && oneRow([$("crumbs"), ...$("years").children])) return;
+      top.classList.remove("switches-up");
+      document.querySelector(".filters-right").appendChild(switches);
+    }
+    top.classList.add("stacked");
   }
   function render() {
     MONTHS = periodMonths(state.period);

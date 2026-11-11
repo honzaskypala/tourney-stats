@@ -291,7 +291,9 @@ the only source of 1st-edition history. New Recruit has very few tournaments (Ao
 - Header filters (region, periods, switches) stay in one row when they fit (macOS window); when they do not
   (tablets, a long region path – `app.js` `fitFilters` measures it on render and resize, above 640 px) `.top.stacked`
   puts the region with the switches on the right and the periods below: three rows with a 28 px gap made the
-  sticky header take half of an iPad screen. Likewise when the title, dates and Excel do not fit in one row (iPad
+  sticky header take half of an iPad screen. Before that, `.top.switches-up` is tried (iPad landscape, agreed with the
+  user): the switches move beside the tabs (`#tabs-row`; the element itself is moved, back on every fit) and the region
+  with the periods share one row – kept only when the tabs do not scroll and both rows stay single. Likewise when the title, dates and Excel do not fit in one row (iPad
   portrait; `fitFilters` → `.top.title-stacked`, above 640 px): the dates with the sources in small print below the
   title, Excel beside them – as on phones, the title keeps its size. Phones (≤640 px) always use that arrangement, with a compact header
   (it took more than half of the screen): title on its own line (28 px), dates with the sources in small print
