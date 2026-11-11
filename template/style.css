@@ -115,7 +115,7 @@ h1 { margin: 0; font-weight: 300; font-size: 40px; letter-spacing: .5px; }
    sources in small print below the title, Excel beside them */
 @media (min-width: 641px) {
   .top.title-stacked .title-row { row-gap: 8px; align-items: center; }
-  .top.title-stacked h1 { flex-basis: 100%; }
+  .top.title-wrap h1 { flex-basis: 100%; }
   .top.title-stacked .subtitle { line-height: 1.35; }
   .top.title-stacked .subtitle .sep { display: none; }
   .top.title-stacked .subtitle .srcs { display: block; font-size: 13px; color: var(--muted); }
@@ -136,7 +136,7 @@ h1 { margin: 0; font-weight: 300; font-size: 40px; letter-spacing: .5px; }
 .switch[aria-checked="true"] { color: var(--ink); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
 .switch[aria-checked="true"] i { background: var(--accent); }
 .switch[aria-checked="true"] i::after { left: 14px; background: var(--panel); }
-.crumbs { padding: 10px 0 12px; font-size: 14px; color: var(--ink-2); display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.crumbs { padding: 11px 0; font-size: 14px; color: var(--ink-2); display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 .crumbs a { color: var(--link); cursor: pointer; text-decoration: none; }
 .crumbs a:hover { text-decoration: underline; }
 .crumbs .sep { color: var(--muted); }

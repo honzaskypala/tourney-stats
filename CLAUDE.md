@@ -298,9 +298,11 @@ the only source of 1st-edition history. New Recruit has very few tournaments (Ao
   puts the region with the switches on the right and the periods below: three rows with a 28 px gap made the
   sticky header take half of an iPad screen. Before that, `.top.switches-up` is tried (iPad landscape, agreed with the
   user): the switches move beside the tabs (`#tabs-row`; the element itself is moved, back on every fit) and the region
-  with the periods share one row – kept only when the tabs do not scroll and both rows stay single. Likewise when the title, dates and Excel do not fit in one row (iPad
-  portrait; `fitFilters` → `.top.title-stacked`, above 640 px): the dates with the sources in small print below the
-  title, Excel beside them – as on phones, the title keeps its size. Phones (≤640 px) always use that arrangement, with a compact header
+  with the periods share one row – kept only when the tabs do not scroll and both rows stay single. When the title, dates and Excel do not fit in one row (iPad portrait; `fitFilters`, above
+  640 px; agreed with the user): `.top.title-stacked` puts the sources in small print below the dates, still beside the
+  title with Excel on the right; only when that does not fit either, `.title-wrap` gives the title its own row. When the
+  periods still take two rows, "last 6 months" moves into the "Older" drop-down (`foldPeriods`, short label "6 měsíců" –
+  a select is as wide as its longest item). The region has equal padding above and below so it lines up with the switches. Phones (≤640 px) always use that arrangement, with a compact header
   (it took more than half of the screen): title on its own line (28 px), dates with the sources in small print
   below and Excel beside them; the switches without "Pouze"/"only" ("Nemesis", "Classified", "GT"); only three period
   buttons – the edition (2. edice / "2nd Ed." / KT24; without an edition "Vše"/"All" instead), the newest year,

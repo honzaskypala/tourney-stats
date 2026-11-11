@@ -1204,6 +1204,8 @@
   // enough to tap, and iOS zooms the page into a select with text under 16 px). All = period null.
   const PHONE_PERIODS = [EDITION ? "e2" : "all", NEWEST_YEAR, "3m"].filter(Boolean);
   const onPhone = (p) => PHONE_PERIODS.includes(p || "all");
+  // periods that do not fit in one row (iPad portrait; fitFilters): the last 6 months go into the "Older" drop-down
+  let foldPeriods = false;
   // hover texts: the edition and since when, the rolling periods from – to (periodRange, so exactly what is filtered)
   const dayFmt = new Intl.DateTimeFormat(S.locale, { dateStyle: "medium", timeZone: "UTC" });
   const day = (iso) => dayFmt.format(new Date(iso + "T00:00:00Z"));
@@ -1220,7 +1222,9 @@
     if (box.hidden) return;
     const button = (p, label, short) => `<button data-p="${p || ""}" class="${state.period === p ? "on" : ""}${onPhone(p) ? "" : " wide"}"${titleAttr(p)}>`
       + (short ? `<span class="long">${esc(label)}</span><span class="short">${esc(short)}</span>` : esc(label)) + `</button>`;
-    const olderOn = OLDER_YEARS.includes(state.period);
+    const folded = foldPeriods ? LAST_N.filter((n) => n === 6).map((n) => [`${n}m`, window.I18N.plural("lastMonthsShortN", n)]) : [];   // short: the drop-down is as wide as its longest item
+    const older = [...folded, ...OLDER_YEARS.map((y) => [y, y])];
+    const olderOn = older.some(([p]) => p === state.period);
     const other = [[null, t("allYears")], ...LAST_N.filter((n) => n !== 3).map((n) => [`${n}m`, window.I18N.plural("lastMonthsShortN", n)]),
       ...OLDER_YEARS.map((y) => [y, y])].filter(([p]) => !onPhone(p));
     const otherOn = other.some(([p]) => p === state.period);
@@ -1228,10 +1232,10 @@
       + (EDITION ? button("e2", M.editionName || t("editionN", { n: ordinal(M.editionNumber || 2) }),
         M.editionName ? null : t("editionNShort", { n: ordinal(M.editionNumber || 2) })) : "")
       + (NEWEST_YEAR ? button(NEWEST_YEAR, NEWEST_YEAR) : "")
-      + LAST_N.map((n) => button(`${n}m`, window.I18N.plural("lastMonthsN", n), window.I18N.plural("lastMonthsShortN", n))).join("")
-      + (OLDER_YEARS.length ? `<select class="older${olderOn ? " on" : ""}" aria-label="${esc(t("olderYears"))}">`
+      + LAST_N.filter((n) => !folded.some(([p]) => p === `${n}m`)).map((n) => button(`${n}m`, window.I18N.plural("lastMonthsN", n), window.I18N.plural("lastMonthsShortN", n))).join("")
+      + (older.length ? `<select class="older${olderOn ? " on" : ""}" aria-label="${esc(t("olderYears"))}">`
         + `<option value="" disabled ${olderOn ? "" : "selected"}>${esc(t("olderYears"))}</option>`
-        + OLDER_YEARS.map((y) => `<option value="${y}" ${state.period === y ? "selected" : ""}>${y}</option>`).join("") + `</select>` : "")
+        + older.map(([p, label]) => `<option value="${p}" ${state.period === p ? "selected" : ""}${titleAttr(p)}>${esc(label)}</option>`).join("") + `</select>` : "")
       + `<span class="other"><button class="other-btn${otherOn ? " on" : ""}" aria-haspopup="true" aria-expanded="false">`
       + `${esc(otherOn ? other.find(([p]) => p === state.period)[1] : t("otherPeriods"))}</button>`
       + `<span class="other-menu" hidden>${other.map(([p, label]) =>
@@ -1246,16 +1250,31 @@
   // the header filters in one row when they fit, else in two (CSS .top.stacked); phones have their own layout
   function fitFilters() {
     const top = document.querySelector(".top"), switches = document.querySelector(".switches");
-    top.classList.remove("stacked", "title-stacked", "switches-up");
+    top.classList.remove("stacked", "title-stacked", "title-wrap", "switches-up");
     document.querySelector(".filters-right").appendChild(switches);
+    if (foldPeriods) { foldPeriods = false; renderPeriods(); }
     if (window.innerWidth <= 640) return;
-    // title, dates and Excel do not fit in one row (iPad portrait): dates with the sources below the title, Excel beside them
+    // title, dates and Excel do not fit in one row (iPad portrait): the sources below the dates, Excel still beside
+    // them; when even that does not fit, the title on its own row
     const row = [$("title"), $("subtitle"), $("excel")].filter((e) => e.getClientRects().length);
-    if (row[row.length - 1].getBoundingClientRect().top >= row[0].getBoundingClientRect().bottom - 4) top.classList.add("title-stacked");
+    const titleWraps = () => row[row.length - 1].getBoundingClientRect().top >= row[0].getBoundingClientRect().bottom - 4;
+    if (titleWraps()) top.classList.add("title-stacked");
+    if (titleWraps()) top.classList.add("title-wrap");
     const oneRow = (els) => {
       const mids = els.filter((e) => e.getClientRects().length).map((e) => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; });
       return Math.max(...mids) - Math.min(...mids) <= 8;
     };
+    fitFilterRows(top, switches, oneRow);
+    // the periods still take two rows (iPad portrait): the last 6 months into the "Older" drop-down
+    if (!oneRow([...$("years").children]) && LAST_N.includes(6)) {
+      foldPeriods = true;
+      renderPeriods();
+      top.classList.remove("stacked", "switches-up");
+      document.querySelector(".filters-right").appendChild(switches);
+      fitFilterRows(top, switches, oneRow);
+    }
+  }
+  function fitFilterRows(top, switches, oneRow) {
     if (oneRow([$("crumbs"), ...$("years").children, ...switches.children])) return;
     // filters do not fit in one row (iPad landscape): the switches up beside the tabs, the region with the periods below –
     // one row less than the stacked arrangement; when even that does not fit, the stacked one
