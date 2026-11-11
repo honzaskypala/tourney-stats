@@ -448,9 +448,19 @@ class StreamingXmlfile:
         self._out.write(f"</{tag}>".encode())
 
     def write(self, arg):
+        from xml.sax.saxutils import escape
+        self._out.write((escape(arg) if isinstance(arg, str) else self._xml(arg)).encode())
+
+    @classmethod
+    def _xml(cls, el):
+        """An element as XML text – ElementTree's tostring per cell took half of the generator's time."""
         from xml.etree.ElementTree import tostring
         from xml.sax.saxutils import escape
-        self._out.write(escape(arg).encode() if isinstance(arg, str) else tostring(arg))
+        if "{" in el.tag or any("{" in k for k in el.attrib):      # namespaced: let ElementTree declare them
+            return tostring(el, encoding="unicode")
+        attrs = "".join(f' {k}="{escape(str(v), {chr(34): "&quot;"})}"' for k, v in el.attrib.items())
+        inner = (escape(el.text) if el.text else "") + "".join(cls._xml(c) for c in el)
+        return (f"<{el.tag}{attrs}>{inner}</{el.tag}>" if inner else f"<{el.tag}{attrs} />") + (escape(el.tail) if el.tail else "")
 
 
 def write_excel(path, data, meta, lang):
