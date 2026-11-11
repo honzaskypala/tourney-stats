@@ -266,6 +266,13 @@ h3 { margin: 4px 0 6px; font-size: 13px; font-weight: 600; color: var(--ink-2); 
 /* eight tiles (with the Nemesis tiles): 4 + 4 */
 .tiles.n8 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .tile .short { display: none; }
+/* app.js fitTiles: the value does not fit with its label – without it; then as on phones */
+.tile.tight .val-label, .tile.tighter .long { display: none; }
+.tile.tighter .short { display: inline; }
+.tile.tighter .val { font-size: 19px; }
+.tile.tighter { padding-left: 12px; padding-right: 12px; }
+.tile.tighter .row { gap: 6px; }
+.tile.tighter .val .ts { font-size: 9px; }
 /* phones: two tiles per row – drop the "Total:" label and use short tile names so the values fit */
 @media (max-width: 640px) {
   .tiles, .tiles.n8 { grid-template-columns: repeat(2, minmax(0, 1fr)); }

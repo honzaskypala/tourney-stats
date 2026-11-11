@@ -374,6 +374,18 @@
     ].join("");
     $("tiles").classList.toggle("n8", !!NEM);
     renderSourcesDonut(idx);
+    fitTiles();
+  }
+  // a value that does not fit beside the tile name (iPad portrait, 4 tiles per row: "Celkem: 3 058") drops its
+  // "Total:" label; when even that does not fit, the tile looks as on phones (short name, smaller value)
+  function fitTiles() {
+    document.querySelectorAll("#tiles .tile").forEach((tile) => {
+      tile.classList.remove("tight", "tighter");
+      const row = tile.querySelector(".row");
+      const over = () => row.scrollWidth > row.clientWidth + 1;
+      if (over()) tile.classList.add("tight");
+      if (over()) tile.classList.add("tighter");
+    });
   }
   // share of events per source; shown only when the complete data comes from at least two sources
   const srcColor = (i) => C.cat[i % 5];
@@ -1406,6 +1418,7 @@
     $("ev-search").addEventListener("input", (e) => { state.search = e.target.value; renderEventList(regionEvents()); });
     window.addEventListener("resize", () => {
       fitFilters();
+      fitTiles();
       legendRoom.refit();
       if (mapExpanded) sizeMap();
       Object.values(charts).forEach((c) => c.resize());

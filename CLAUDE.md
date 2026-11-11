@@ -345,7 +345,9 @@ the only source of 1st-edition history. New Recruit has very few tournaments (Ao
   tiles with a `shortName` show it instead of the full name (`tile…Short` in `i18n.js`: Hráči, Ø hráčů,
   Top deck, Kombo / Players, Avg size, Top deck, Combo), the faction tile says "nejlepší:/nejvíc:"
   ("best:/top:", `mostSuccessfulShort`/`mostPlayedShort`; CSS `.long`/`.short`) and values are slightly smaller with narrow thousands separators (`.ts`), so every tile
-  title stays on one line (checked at 360 px in both languages).
+  title stays on one line (checked at 360 px in both languages). Wider screens (iPad portrait, 4 tiles per row) fit each tile by
+  measuring (`fitTiles`, on render and resize): a value that does not fit beside the name first drops "Celkem:"
+  (`.tile.tight`), then the tile looks as on phones – short name, 19 px value, smaller padding (`.tile.tighter`).
 - Panel titles (LED) on phones: a `<key>Short` text in `i18n.js` replaces the title (`I18N.setText`, CSS
   `.led .long/.short`): Turnaje, Ø hráčů, Top {factions}, Podle formátu, Turnaje, Účasti,
   Úspěšnost, Pódium, Warb. + decky, Kombinace, Decky (en: Events, Avg players, Top {factions}, By format,
