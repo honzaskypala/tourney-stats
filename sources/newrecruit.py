@@ -128,7 +128,7 @@ class NewRecruit:
         rows = db.execute(
             "SELECT e.raw, d.raw FROM events e LEFT JOIN event_details d ON d.source = e.source AND d.event_id = e.id "
             "WHERE e.source = ? AND e.game_id = ? AND substr(e.start,1,10) BETWEEN ? AND ? ORDER BY e.start",
-            (self.key, game["id"], start, end)).fetchall()
+            (self.key, game["id"], start, end))   # row by row: all raw JSON at once did not fit the server memory
         out = []
         for ev_raw, det_raw in rows:
             e = json.loads(ev_raw)

@@ -58,9 +58,10 @@ EG|Egypt|AF|Egypt
 ES|Španělsko|EU|Spain;España;Espanya;Espagne;Spagna;Spanien;Hiszpania
 FI|Finsko|EU|Finland;Suomi;Finlandia;Finnland
 FO|Faerské ostrovy|EU|Faroe Islands;Føroyar
-FR|Francie|EU|France;Francia;Frankreich;Francja;Francie
+FR|Francie|EU|France;Francia;Frankreich;Francja;Francie;Frankrijk
 GB|Spojené království|EU|United Kingdom;UK;Great Britain;England;Scotland;Wales;Northern Ireland;Reino Unido;Regno Unito;Royaume-Uni;Inglaterra;Inghilterra
 GE|Gruzie|AS|Georgia;Грузия
+GG|Guernsey|EU|Guernsey
 GI|Gibraltar|EU|Gibraltar
 GR|Řecko|EU|Greece;Ελλάδα;Hellas;Grecia;Griechenland
 GT|Guatemala|NA|Guatemala
@@ -119,7 +120,7 @@ SI|Slovinsko|EU|Slovenia;Slovenija
 SK|Slovensko|EU|Slovakia;Slovensko
 SM|San Marino|EU|San Marino
 SV|Salvador|NA|El Salvador
-TH|Thajsko|AS|Thailand;ประเทศไทย
+TH|Thajsko|AS|Thailand;ประเทศไทย;泰国
 TN|Tunisko|AF|Tunisia
 TR|Turecko|EU|Turkey;Türkiye
 TT|Trinidad a Tobago|NA|Trinidad and Tobago
@@ -218,7 +219,7 @@ POPULATION = {
     "BD": 173.6, "BE": 11.8, "BG": 6.4, "BH": 1.6, "BO": 12.4, "BR": 211.9, "BY": 9.1, "CA": 41.3, "CH": 9.0,
     "CL": 19.8, "CN": 1409, "CO": 52.9, "CR": 5.1, "CU": 11.0, "CY": 1.3, "CZ": 10.9, "DE": 83.5, "DK": 6.0,
     "DO": 11.4, "DZ": 46.8, "EC": 18.1, "EE": 1.4, "EG": 116.5, "ES": 48.8, "FI": 5.6, "FO": 0.055, "FR": 68.4,
-    "GB": 69.1, "GE": 3.7, "GI": 0.033, "GR": 10.4, "GT": 18.4, "HK": 7.5, "HN": 10.8, "HR": 3.9, "HU": 9.6,
+    "GB": 69.1, "GE": 3.7, "GG": 0.064, "GI": 0.033, "GR": 10.4, "GT": 18.4, "HK": 7.5, "HN": 10.8, "HR": 3.9, "HU": 9.6,
     "ID": 283.5, "IE": 5.3, "IL": 9.9, "IM": 0.084, "IN": 1451, "IS": 0.39, "IT": 59.0, "JE": 0.104, "JP": 123.8,
     "KE": 56.4, "KR": 51.7, "KW": 4.9, "KZ": 20.6, "LB": 5.8, "LI": 0.04, "LT": 2.9, "LU": 0.67, "LV": 1.9,
     "MA": 38.1, "MC": 0.039, "MD": 2.4, "ME": 0.62, "MK": 1.8, "MT": 0.56, "MX": 130.9, "MY": 35.6, "NG": 232.7,
@@ -339,7 +340,11 @@ CITY_COORDS = {
     ("DK", "copenhagen"): (55.676, 12.568), ("IT", "ancona"): (43.616, 13.519), ("IT", "vercelli"): (45.320, 8.419),
     ("SM", "san marino"): (43.936, 12.447), ("PL", "katowice"): (50.264, 19.024),
     ("PL", "torun"): (53.013, 18.598), ("PL", "bialystok"): (53.133, 23.164), ("PL", "chelm"): (51.143, 23.472),
-    ("PL", "legionowo"): (52.405, 20.926),
+    ("PL", "legionowo"): (52.405, 20.926), ("PL", "warszawa"): (52.230, 21.012), ("PL", "wroclaw"): (51.108, 17.039),
+    ("PL", "poznan"): (52.406, 16.925), ("PL", "koszalin"): (54.194, 16.172), ("PL", "gdansk"): (54.352, 18.646),
+    ("PL", "siemianowice slaskie"): (50.327, 19.029), ("PL", "pulawy"): (51.417, 21.969), ("PL", "jaworzno"): (50.205, 19.274),
+    ("PL", "piotrkow trybunalski"): (51.405, 19.703), ("PL", "pruszkow"): (52.171, 20.812),
+    ("PL", "goleniow"): (53.564, 14.828), ("GB", "milton keynes"): (52.041, -0.759),
 }
 
 

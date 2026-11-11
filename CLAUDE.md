@@ -84,7 +84,9 @@ without re-crawling. A legacy BCP-only `data/bcp.sqlite` is migrated automatical
 **Generator pipeline** (`generate.py`): `load` (all sources → normalised events) → exclusion rules →
 `dedupe` across sources → `build` (country normalisation via `countries.py`, faction keys merged
 across sources, columnar arrays for size) → writes `data.js` + copies `template/` + Excel. The rules
-themselves are in "Data rules" below. Skip reasons are codes in `SKIP_TEXT`, translated in Excel and
+themselves are in "Data rules" below. **Memory:** production has little RAM – sources read their rows one by one (no `fetchall`),
+the Excel is written with openpyxl `write_only` (a full workbook took ~170 MB) and BCP keeps per-game opponents only
+for Kill Team; AoS 2018–2026 peaks at ~165 MB locally (was 474 MB and swapped for an hour on the server). Skip reasons are codes in `SKIP_TEXT`, translated in Excel and
 in `template/i18n.js` (`skip`) – a new reason needs all three.
 
 **Nemesis decks** (`wu_nemesis.py`, Warhammer Underworlds only – `applies(game name)`): the card
@@ -286,7 +288,9 @@ the only source of 1st-edition history. New Recruit has very few tournaments (Ao
 - Header filters (region, periods, switches) stay in one row when they fit (macOS window); when they do not
   (tablets, a long region path – `app.js` `fitFilters` measures it on render and resize, above 640 px) `.top.stacked`
   puts the region with the switches on the right and the periods below: three rows with a 28 px gap made the
-  sticky header take half of an iPad screen. Phones (≤640 px) always use that arrangement, with a compact header
+  sticky header take half of an iPad screen. Likewise when the title, dates and Excel do not fit in one row (iPad
+  portrait; `fitFilters` → `.top.title-stacked`, above 640 px): the dates with the sources in small print below the
+  title, Excel beside them – as on phones, the title keeps its size. Phones (≤640 px) always use that arrangement, with a compact header
   (it took more than half of the screen): title on its own line (28 px), dates with the sources in small print
   below and Excel beside them; the switches without "Pouze"/"only" ("Nemesis", "Classified", "GT"); only three period
   buttons – the edition (2. edice / "2nd Ed." / KT24; without an edition "Vše"/"All" instead), the newest year,

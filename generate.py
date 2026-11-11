@@ -408,6 +408,7 @@ def build(events, results, game_formats):
 def write_excel(path, data, meta, lang):
     try:
         from openpyxl import Workbook
+        from openpyxl.cell import WriteOnlyCell
         from openpyxl.styles import Font, PatternFill
         from openpyxl.utils import get_column_letter
     except ImportError:
@@ -416,33 +417,36 @@ def write_excel(path, data, meta, lang):
 
     L = LANGS.index(lang)
     t = {k: v[L] for k, v in XL.items()}
-    wb = Workbook()
+    wb = Workbook(write_only=True)   # rows go straight to the file: a full workbook took ~170 MB (too much for a small server)
     head_font = Font(bold=True, color="FFFFFF")
     head_fill = PatternFill("solid", fgColor="2E2E32")
 
     def sheet(ws, header, rows, widths):
-        ws.append(header)
-        for c in ws[1]:
-            c.font, c.fill = head_font, head_fill
-        for r in rows:
-            ws.append(r)
-        ws.freeze_panes = "A2"
-        ws.auto_filter.ref = ws.dimensions
+        # write-only: column widths and frozen panes before the first row
         for i, w in enumerate(widths, 1):
             ws.column_dimensions[get_column_letter(i)].width = w
+        ws.freeze_panes = "A2"
+        cells = [WriteOnlyCell(ws, value=h) for h in header]
+        for c in cells:
+            c.font, c.fill = head_font, head_fill
+        ws.append(cells)
+        n = 1
+        for r in rows:
+            ws.append(r)
+            n += 1
+        ws.auto_filter.ref = f"A1:{get_column_letter(len(header))}{n}"
 
     ev, res, ci, cont = data["events"], data["results"], data["countries"], data["continents"]
     fl = FACTION_LABEL_CS.get(meta["factionLabel"], meta["factionLabel"]) if lang == "cs" else meta["factionLabel"]
     cname = lambda iso: ci[iso][L]                      # noqa: E731
     contname = lambda iso: cont[ci[iso][2]][L]          # noqa: E731
 
-    ws = wb.active
-    ws.title = t["info"]
+    ws = wb.create_sheet(t["info"])
+    ws.column_dimensions["A"].width, ws.column_dimensions["B"].width = 16, 80
     for row in [(t["game"], meta["game"]), (t["from"], meta["start"]), (t["to"], meta["end"]),
                 (t["generated"], meta["generated"]), (t["source"], t["sourceVal"].format(sources=", ".join(data["sources"]))),
                 (t["note"], t["noteVal"])]:
         ws.append(row)
-    ws.column_dimensions["A"].width, ws.column_dimensions["B"].width = 16, 80
 
     fmts = data["formats"]
     fmtname = lambda i: fmts[ev["format"][i]] if ev["format"][i] >= 0 else t["unknownFormat"]  # noqa: E731

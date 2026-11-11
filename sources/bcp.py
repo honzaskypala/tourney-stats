@@ -28,6 +28,7 @@ import urllib.error
 
 import common
 import countries
+import kt_classified
 import wu_nemesis
 
 API = "https://newprod-api.bestcoastpairings.com"
@@ -204,8 +205,10 @@ class BCP:
             "LEFT JOIN event_extra x ON x.source = e.source AND x.event_id = e.id AND x.kind = 'pairings' "
             "LEFT JOIN event_extra l ON l.source = e.source AND l.event_id = e.id AND l.kind = 'lists' "
             "WHERE e.source = ? AND e.game_id = ? AND substr(e.start,1,10) BETWEEN ? AND ? ORDER BY e.start",
-            (self.key, game["id"], start, end)).fetchall()
+            (self.key, game["id"], start, end))   # row by row: all raw JSON at once did not fit the server memory
         out = []
+        # per-game opponents only for Kill Team (Classified statistics) – elsewhere they only took memory
+        want_opp = kt_classified.applies(game.get("name") or "")
         for ev_raw, det_raw, pairs_raw, lists_raw in rows:
             lists = json.loads(lists_raw) if lists_raw else {}
             e = json.loads(ev_raw)
@@ -253,7 +256,7 @@ class BCP:
                 results.append({"fkey": common.name_key(fname) or None, "fname": fname,
                                 "placing": p.get("placing") or 0, "field": len(placed),
                                 "w": w, "t": t, "l": l, "dropped": bool(p.get("dropped")), "mirrors": mirrors,
-                                "opp": opp.get(p.get("id")) if rec is not None else None,
+                                "opp": opp.get(p.get("id")) if rec is not None and want_opp else None,
                                 "decklist": {"text": lists[p["listId"]]["text"]} if (lists.get(p.get("listId")) or {}).get("text") else None})
             dates = e.get("dates") or {}
             # rounds played by the event status: the current round of an unfinished event may not be over

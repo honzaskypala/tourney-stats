@@ -45,7 +45,7 @@ def test_bcp_pairings():
              "status": {"currentRound": 3, "ended": False}, "playerCounts": {"total": 9}, "gameSystem": {"id": "G"}}
     store(db, "bcp", "E1", "G", "2025-06-01T09:00:00Z", event, {"active": players}, pairings=pairs,
           lists={"L1": {"text": "BA+CC", "type": "text"}})
-    [e] = bcp.SOURCE.load(db, {"id": "G"}, "2025-06-01", "2025-06-01")
+    [e] = bcp.SOURCE.load(db, {"id": "G", "name": "Kill Team"}, "2025-06-01", "2025-06-01")
     assert (e["name"], e["date"], e["end"], e["city"], e["players"]) == ("BCP GT", "2025-06-01", "2025-06-02", "Addlestone", 4), e
     assert e["rounds_hint"] == 2              # round 3 is current and the event has not ended
     r = {x["placing"]: x for x in e["results"]}
@@ -54,6 +54,9 @@ def test_bcp_pairings():
     assert wtl(r[3]) == (0, 1, 1, 0) and wtl(r[4]) == (0, 0, 0, 1)
     assert r[1]["decklist"] == {"text": "BA+CC"} and r[2]["decklist"] is None
     assert all(x["field"] == 4 for x in e["results"])
+    # per-game opponents only for Kill Team (Classified statistics): other games do not need them
+    [e] = bcp.SOURCE.load(db, {"id": "G", "name": "Age of Sigmar"}, "2025-06-01", "2025-06-01")
+    assert all(x["opp"] is None for x in e["results"]) and wtl(e["results"][0]) == (1, 0, 0, 0)
 
 
 def test_bcp_without_pairings_and_town_from_region():
