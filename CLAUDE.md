@@ -87,7 +87,8 @@ across sources, columnar arrays for size) → writes `data.js` + copies `templat
 themselves are in "Data rules" below. **Memory:** production has little RAM – sources read their rows one by one (no `fetchall`; BCP
 in batches of 200 events – one cursor open for the whole load read-locked the DB for minutes and a parallel crawler
 failed on "database is locked"),
-the Excel is written with openpyxl `write_only` (a full workbook took ~170 MB) and BCP keeps per-game opponents only
+the Excel is written with openpyxl `write_only` (a full workbook took ~170 MB) through `generate.StreamingXmlfile` when
+lxml is missing (et_xmlfile 1.x – the newest for Python 3.6 – only pretends to stream and built every sheet in memory: 614 MB) and BCP keeps per-game opponents only
 for Kill Team; AoS 2018–2026 peaks at ~165 MB locally (was 474 MB and swapped for an hour on the server). Skip reasons are codes in `SKIP_TEXT`, translated in Excel and
 in `template/i18n.js` (`skip`) – a new reason needs all three.
 

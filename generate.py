@@ -10,6 +10,7 @@ settings, English is the default. Excel is created in both languages.
 """
 import argparse
 import collections
+import contextlib
 import datetime as dt
 import difflib
 import hashlib
@@ -405,15 +406,48 @@ def build(events, results, game_formats):
             "factions": factions, "formats": fmt_labels, "places": places, "events": ev, "results": res}, unknown, no_place
 
 
+class StreamingXmlfile:
+    """What openpyxl's sheet writer needs from et_xmlfile.xmlfile, written as it goes. Without lxml, et_xmlfile 1.x
+    (the newest for Python 3.6 on the server) only pretends: it builds the whole sheet in memory (AoS: 614 MB)."""
+
+    def __init__(self, out, **_):
+        self._close = isinstance(out, str)
+        self._out = open(out, "wb") if self._close else out
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        if self._close:
+            self._out.close()
+
+    @contextlib.contextmanager
+    def element(self, tag, attrib=None, nsmap=None, **extra):
+        from xml.sax.saxutils import escape
+        attrs = "".join(f' {k}="{escape(str(v), {chr(34): "&quot;"})}"' for k, v in dict(attrib or {}, **extra).items())
+        self._out.write(f"<{tag}{attrs}>".encode())
+        yield
+        self._out.write(f"</{tag}>".encode())
+
+    def write(self, arg):
+        from xml.etree.ElementTree import tostring
+        from xml.sax.saxutils import escape
+        self._out.write(escape(arg).encode() if isinstance(arg, str) else tostring(arg))
+
+
 def write_excel(path, data, meta, lang):
     try:
         from openpyxl import Workbook
         from openpyxl.cell import WriteOnlyCell
         from openpyxl.styles import Font, PatternFill
         from openpyxl.utils import get_column_letter
+        from openpyxl.worksheet import _writer as sheet_writer
+        from openpyxl.xml import LXML
     except ImportError:
         sys.exit("The Excel export needs the openpyxl library: run via .venv/bin/python, "
                  "install it (pip install openpyxl), or use --no-excel.")
+    if not LXML:
+        sheet_writer.xmlfile = StreamingXmlfile
 
     L = LANGS.index(lang)
     t = {k: v[L] for k, v in XL.items()}
