@@ -327,7 +327,8 @@ server. Seznam dashboardů je v `dashboards.json`:
 
 `daily.py` je projde: znovu stáhne turnaje za posledních 7 dní (`--refresh`, aby se zachytily později
 doplněné detaily, třeba decklisty), přegeneruje dashboard (od `start` do dneška) do `dashboards/<slug>/`
-a nahraje ho pomocí `publish.py`. Webhosting nespouští žádné skripty: `publish.py` nahraje přes FTP (lftp, explicit TLS)
+a nahraje ho pomocí `publish.py`. `"excel": false` vynechá excelové sešity – Age of Sigmar (a později
+Warhammer 40,000) je má vypnuté: na serveru trvaly většinu času. Webhosting nespouští žádné skripty: `publish.py` nahraje přes FTP (lftp, explicit TLS)
 jen soubory, jejichž obsah se od minulého uploadu změnil (SHA-256 v `data/published/<slug>.json`),
 `index.html` jako poslední, a smaže soubory, které už neexistují. Přihlášení k hostingu je
 v `secrets/hosting.json` (`{"host", "port", "user", "password"}`, FTP; `tls_fingerprint` = SHA-1 self-signed certifikátu hostingu, jen ten se přijme).

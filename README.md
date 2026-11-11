@@ -337,7 +337,8 @@ server once a day. The dashboards are listed in `dashboards.json`:
 
 `daily.py` goes through them: it downloads the events of the last 7 days again (`--refresh`, so
 details added later, such as decklists, are picked up), regenerates the dashboard (from `start` until today)
-into `dashboards/<slug>/` and uploads it with `publish.py`. The web hosting runs no scripts: `publish.py`
+into `dashboards/<slug>/` and uploads it with `publish.py`. `"excel": false` leaves out the Excel workbooks – Age of
+Sigmar (and Warhammer 40,000 later) has them off: on the server they took most of the run time. The web hosting runs no scripts: `publish.py`
 uploads over FTP (lftp, explicit TLS) only the files whose content changed since the last upload (SHA-256 kept in
 `data/published/<slug>.json`), `index.html` last, and deletes files that no longer exist. The hosting
 login is in `secrets/hosting.json` (`{"host", "port", "user", "password"}`, FTP; `tls_fingerprint` = SHA-1 of the hosting's self-signed certificate, the only one accepted).
