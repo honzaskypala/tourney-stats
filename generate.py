@@ -90,6 +90,10 @@ DECKS_MIN = 3
 # Faction statistics only use events with at least this many players: in tiny events one result
 # moves the percentile and win rate too much (the winner of 3 players = the winner of 100).
 MIN_FACTION_FIELD = 6
+# an event where at least this share of players (and this many) has one faction is left out of faction statistics:
+# a faction not filled in (BCP then shows the game's first faction – Age of Sigmar "Beasts of Chaos", after it left
+# "Blades of Khorne") or a themed event ("Deathwatch Deathmatch"); agreed with the user
+SAME_FACTION_SHARE, SAME_FACTION_MIN = 0.75, 5
 # What a game calls its factions when the sources say only "Faction" (normalised game name → label;
 # the dashboard translates the label: Team → Tým / Týmy, Teams)
 FACTION_LABEL = {"kill team": "Team"}
@@ -299,12 +303,26 @@ def load(db, found, start, end, game_formats, catalog=None, kill_team=False, cla
         if len(e["results"]) and (e["players"] or len(e["results"])) < MIN_FACTION_FIELD:
             faction_out["smallEvent"] += len(e["results"])
             continue
+        same = same_faction(e["results"])
+        if same:
+            faction_out["sameFaction"] += len(e["results"])
+            events[-1]["same_faction"] = same
+            continue
         for r in e["results"]:
             if r.get("dropped"):
                 faction_out["dropped"] += 1
             else:
                 results.append(dict(r, e=idx))
     return events, results, faction_label, skipped, dropped, faction_out, deck_stats
+
+
+def same_faction(results):
+    """"Beasts of Chaos 35/35" when nearly every player of the event has that faction (SAME_FACTION_SHARE), else None."""
+    top = collections.Counter(r["fkey"] for r in results if r["fkey"]).most_common(1)
+    if not top or top[0][1] < SAME_FACTION_MIN or top[0][1] < SAME_FACTION_SHARE * len(results):
+        return None
+    name = next(r["fname"] for r in results if r["fkey"] == top[0][0])
+    return f"{name} {top[0][1]}/{len(results)}"
 
 
 def vs_classified(results, events, classified):
@@ -723,6 +741,9 @@ def main():
         print(f"  ! results not downloaded yet (the events are counted, run crawl.py): {meta['notFetched']}")
     for reason, n in faction_out.items():
         print(f"  left out of faction statistics – {reason}: {n}")
+    for e in events:
+        if e.get("same_faction"):
+            print(f"    one faction for (nearly) everyone: {e['date']} {e['source']} \"{e['name']}\" – {e['same_faction']}")
     if catalog:
         by_how = collections.Counter()
         for k, n in deck_stats.items():

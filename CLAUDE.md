@@ -162,7 +162,10 @@ downloaded yet also stay (events, attendance); they are not an exclusion reason 
 
 **Left out of faction statistics only** (events and attendance still count; totals per reason are in
 `meta.factionExcluded` and the dashboard footer): events with fewer than `MIN_FACTION_FIELD` = 6
-players, and players who did not finish (`dropped` in the normalised result: BCP `dropped`,
+players, events where ≥75 % of the players (and ≥5) have one faction (`same_faction`, `SAME_FACTION_SHARE` /
+`SAME_FACTION_MIN`, reason `sameFaction`, the generator lists them; agreed with the user: factions not filled in – BCP
+then shows the game's first faction, AoS "Beasts of Chaos" (in Legends since June 2025) and after it "Blades of Khorne" –
+or a themed event such as Kill Team "Deathwatch Deathmatch"), and players who did not finish (`dropped` in the normalised result: BCP `dropped`,
 Shadeglass `dnf`, New Recruit round `dropouts`; ChampionsHub has no such data). Byes and mirror
 matches are excluded from W/D/L inside the sources where possible: ChampionsHub already omits byes
 (`_` in `finalResult.path`); BCP W/D/L are computed from the round pairings stored in `event_extra`

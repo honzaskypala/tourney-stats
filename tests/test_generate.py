@@ -156,6 +156,28 @@ def test_events_without_downloaded_results_are_counted():
     assert "notFetched" not in skipped and not skipped, skipped       # not reported as excluded
 
 
+def test_same_faction():
+    # BCP "Halloween Achievements 2025": factions not filled in, everyone shows the first one (Beasts of Chaos)
+    boc = result("beastsofchaos", fname="Beasts of Chaos")
+    assert generate.same_faction([boc] * 35) == "Beasts of Chaos 35/35"
+    # "Halloween Game Day" 2026: 15 of 17 with the new first faction, two filled in
+    assert generate.same_faction([result("bladesofkhorne", fname="Blades of Khorne")] * 15 + [result("skaven")] * 2)
+    assert generate.same_faction([boc] * 7 + [result("skaven")] * 3) is None             # 70 %: kept
+    assert generate.same_faction([boc] * 4) is None                                       # too few players
+    assert generate.same_faction([result()] * 10) is None                                 # no factions at all
+    # left out of faction statistics, the event itself still counts
+    db = __import__("sqlite3").connect(":memory:")
+    db.executescript(generate.common.SCHEMA)
+    src = type("Src", (), {"key": "bcp", "load": lambda self, *a: [event(name="Halloween Achievements 2025", players=10, results=[dict(boc, placing=i) for i in range(1, 11)])]})()
+    orig = generate.sources.SOURCES
+    generate.sources.SOURCES = [src]
+    try:
+        events, results, _, _, _, out, _ = generate.load(db, {"bcp": {}}, "2025-01-01", "2025-12-31", None)
+    finally:
+        generate.sources.SOURCES = orig
+    assert len(events) == 1 and not results and out["sameFaction"] == 10 and events[0]["same_faction"] == "Beasts of Chaos 10/10"
+
+
 def build_factions(counts):
     """Faction names after build() for results with the given {(key, name): count}."""
     ev = dict(event(), iso=None, has_results=True, gt=False, format=None)

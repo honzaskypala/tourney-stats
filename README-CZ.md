@@ -177,7 +177,9 @@ kratších obdobích.
   hrou** v názvu („Unmatched“ – pražská skupina zapisovala své turnaje Unmatched v BCP jako Warhammer Underworlds).
 - **Statistiky frakcí** nezahrnují (do počtu turnajů a účastí se vše počítá dál): turnaje se skrytými
   výsledky (`hidePlacings`), turnaje s méně než 6 hráči (jeden výsledek by příliš pohnul percentilem)
-  a hráče, kteří turnaj nedohráli (BCP `dropped`, Shadeglass `dnf`, odhlášení v New Recruit).
+  a hráče, kteří turnaj nedohráli (BCP `dropped`, Shadeglass `dnf`, odhlášení v New Recruit), a turnaje, kde má
+  aspoň 75 % hráčů (a aspoň 5) stejnou frakci – frakce nebyly vyplněné (BCP pak ukáže první frakci hry, třeba
+  v Age of Sigmar „Beasts of Chaos“), nebo šlo o tematický turnaj (generátor je vypíše).
   **Volná kola** a **zrcadlové zápasy** (stejná frakce na obou stranách) se do win rate nepočítají tam,
   kde je zdroj rozliší: volná kola (bye) u BCP, ChampionsHub, Shadeglass a New Recruit, zrcadlové zápasy
   u BCP, Shadeglass a New Recruit (u ChampionsHub by bylo potřeba stahovat párování každého kola).

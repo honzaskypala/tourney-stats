@@ -178,7 +178,9 @@ shorter periods.
 - **Faction statistics** leave out (the events still count in event and attendance numbers):
   events with hidden results (`hidePlacings`), events with fewer than 6 players (one result would move
   the percentile too much), and players who did not finish the event (BCP `dropped`, Shadeglass
-  `dnf`, New Recruit drop-outs). **Byes** and **mirror matches** (the same faction on both sides) are not
+  `dnf`, New Recruit drop-outs), and events where at least 75 % of the players (and at least 5) have the same
+  faction – the factions were not filled in (BCP then shows the game's first faction, e.g. Age of Sigmar "Beasts of
+  Chaos") or it was a themed event (the generator lists them). **Byes** and **mirror matches** (the same faction on both sides) are not
   counted in win rate where the source tells them apart: byes on BCP, ChampionsHub, Shadeglass and New
   Recruit, mirror matches on BCP, Shadeglass and New Recruit (ChampionsHub would need the pairings of
   every round to be downloaded). For BCP the crawler downloads the round pairings of every event (one
