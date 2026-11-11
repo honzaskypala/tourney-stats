@@ -84,7 +84,9 @@ without re-crawling. A legacy BCP-only `data/bcp.sqlite` is migrated automatical
 **Generator pipeline** (`generate.py`): `load` (all sources → normalised events) → exclusion rules →
 `dedupe` across sources → `build` (country normalisation via `countries.py`, faction keys merged
 across sources, columnar arrays for size) → writes `data.js` + copies `template/` + Excel. The rules
-themselves are in "Data rules" below. **Memory:** production has little RAM – sources read their rows one by one (no `fetchall`),
+themselves are in "Data rules" below. **Memory:** production has little RAM – sources read their rows one by one (no `fetchall`; BCP
+in batches of 200 events – one cursor open for the whole load read-locked the DB for minutes and a parallel crawler
+failed on "database is locked"),
 the Excel is written with openpyxl `write_only` (a full workbook took ~170 MB) and BCP keeps per-game opponents only
 for Kill Team; AoS 2018–2026 peaks at ~165 MB locally (was 474 MB and swapped for an hour on the server). Skip reasons are codes in `SKIP_TEXT`, translated in Excel and
 in `template/i18n.js` (`skip`) – a new reason needs all three.

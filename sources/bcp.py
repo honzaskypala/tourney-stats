@@ -199,13 +199,23 @@ class BCP:
                 return out
 
     def load(self, db, game, start, end):
-        rows = db.execute(
-            "SELECT e.raw, d.raw, x.raw, l.raw FROM events e "
-            "LEFT JOIN event_details d ON d.source = e.source AND d.event_id = e.id "
-            "LEFT JOIN event_extra x ON x.source = e.source AND x.event_id = e.id AND x.kind = 'pairings' "
-            "LEFT JOIN event_extra l ON l.source = e.source AND l.event_id = e.id AND l.kind = 'lists' "
-            "WHERE e.source = ? AND e.game_id = ? AND substr(e.start,1,10) BETWEEN ? AND ? ORDER BY e.start",
-            (self.key, game["id"], start, end))   # row by row: all raw JSON at once did not fit the server memory
+        ids = [r[0] for r in db.execute(
+            "SELECT id FROM events WHERE source = ? AND game_id = ? AND substr(start,1,10) BETWEEN ? AND ? ORDER BY start",
+            (self.key, game["id"], start, end))]
+
+        def batches(size=200):
+            # all raw JSON at once did not fit the server memory, and one cursor open for the whole load kept the
+            # database read-locked for minutes there (a parallel crawler failed on "database is locked")
+            for i in range(0, len(ids), size):
+                part = ids[i:i + size]
+                yield from db.execute(
+                    "SELECT e.raw, d.raw, x.raw, l.raw FROM events e "
+                    "LEFT JOIN event_details d ON d.source = e.source AND d.event_id = e.id "
+                    "LEFT JOIN event_extra x ON x.source = e.source AND x.event_id = e.id AND x.kind = 'pairings' "
+                    "LEFT JOIN event_extra l ON l.source = e.source AND l.event_id = e.id AND l.kind = 'lists' "
+                    "WHERE e.source = ? AND e.id IN (" + ",".join("?" * len(part)) + ") ORDER BY e.start",
+                    [self.key] + part).fetchall()
+        rows = batches()
         out = []
         # per-game opponents only for Kill Team (Classified statistics) – elsewhere they only took memory
         want_opp = kt_classified.applies(game.get("name") or "")
