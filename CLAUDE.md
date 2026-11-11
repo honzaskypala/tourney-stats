@@ -305,7 +305,7 @@ the only source of 1st-edition history. New Recruit has very few tournaments (Ao
   periods still take two rows, "last 6 months" moves into the "Older" drop-down (`foldPeriods`, short label "6 měsíců" –
   a select is as wide as its longest item). The region has equal padding above and below so it lines up with the switches. Phones (≤640 px) always use that arrangement, with a compact header
   (it took more than half of the screen): title on its own line (28 px), dates with the sources in small print
-  below and Excel beside them; the switches without "Pouze"/"only" ("Nemesis", "Classified", "GT"); only three period
+  below and Excel beside them; the switches without "Pouze"/"only" ("Nemesis", "Classified", "Velké" / "GT"); only three period
   buttons – the edition (2. edice / "2nd Ed." / KT24; without an edition "Vše"/"All" instead), the newest year,
   3 months – and an "Jiné"/"Other" menu with the rest (`PHONE_PERIODS`, CSS `.wide`/`.older`/`.other`; own buttons
   `.other-btn` + `.other-menu`, 16 px items ≥44 px high, closes on a tap elsewhere / Escape – not a <select>: its list was
@@ -318,10 +318,11 @@ the only source of 1st-edition history. New Recruit has very few tournaments (Ao
   Classified", Age of Sigmar "Pouze 2000 pts"; off by default, hash `n=1`) placed after the period buttons with a gap; when on,
   `regionEvents` keeps only events of that format, so it applies to everything like the period filter.
 - Grand Tournament = ≥16 players (`players`, else results) and ≥4 rounds played (`generate.rounds_known`: most
-  games of one player or BCP `rounds_hint`; unknown rounds = not a GT) → `events.gt`. A global "Pouze Grand
-  Tournamenty" / "Grand Tournaments only" switch (phones "GT", hash `g=1`, combinable with the
-  format switch) filters `regionEvents`; the Events tab has a "Grand Tournamenty" panel (GT / other: table + monthly
-  stacked bars; phone title "GT") after the format panel, and the event list a GT column.
+  games of one player or BCP `rounds_hint`; unknown rounds = not a GT) → `events.gt`. Czech calls it "velký turnaj", English keeps
+  "Grand Tournament" (agreed with the user). A global "Pouze velké turnaje" / "Grand Tournaments only" switch (phones
+  "Velké" / "GT", hash `g=1`, combinable with the format switch) filters `regionEvents`; the Events tab has a "Velké
+  turnaje" / "Grand Tournaments" panel (rows "Velké turnaje" / "GT" and other: table + monthly stacked bars; phone
+  title "Velké turnaje" / "GT") after the format panel, and the event list a "Velký" / "GT" column.
 - Minimum entries (factions slider, overview top table, faction tile): when fewer than 5 factions
   (`AUTO_MIN_FACTIONS`) reach the slider value, the minimum used is lowered to the 5th-highest entry count
   (`minFor`; ties included); the slider keeps the user's value and a note says "(automaticky sníženo na N …)".

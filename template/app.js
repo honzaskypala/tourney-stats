@@ -579,7 +579,7 @@
     const panel = $("ev-gt-panel");
     panel.hidden = !HAS_GT;
     if (panel.hidden) return;
-    const rows = [[1, t("gtShort"), C.cat[0]], [0, t("gtOther"), C.other]].map(([g, name, color]) => {
+    const rows = [[1, t("gtRow"), C.cat[0]], [0, t("gtOther"), C.other]].map(([g, name, color]) => {
       const ev = idx.filter((i) => E.gt[i] === g), withP = ev.filter((i) => E.players[i]);
       const players = withP.reduce((a, i) => a + E.players[i], 0);
       return { g, name, color, ev, events: ev.length, players, avg: withP.length ? players / withP.length : null };

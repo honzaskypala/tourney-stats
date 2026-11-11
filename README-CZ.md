@@ -81,11 +81,11 @@ hnědooranžová (jen tyto přesné názvy her; ostatní hry mají neutrální p
   Nemesis / Classified / 2000 bodů. Formát AoS je velikost armády (2000, 1000, 1500 nebo neznámý; turnaj, který
   velikost neuvádí, se bere jako 2000, když má aspoň 8 hráčů nebo 3 kola); turnaje AoS
   Spearhead jsou samostatná hra a do AoS se nepočítají.
-- **Pouze Grand Tournamenty** (všechny hry, vedle přepínače výše; výchozí vypnuto): všechny statistiky se počítají
-  jen z Grand Tournamentů = turnajů s alespoň 16 hráči a alespoň 4 odehranými koly. Turnaje s neznámým počtem kol
-  (např. jsou zadané jen konečné výsledky) Grand Tournamenty nejsou. Přepínač jde kombinovat s přepínačem formátu.
-  Na záložce Turnaje je panel **Grand Tournamenty** (GT proti ostatním turnajům: počet, podíl, účast, průměrná
-  velikost a měsíční graf) a seznam turnajů má sloupec GT.
+- **Pouze velké turnaje** (všechny hry, vedle přepínače výše; výchozí vypnuto): všechny statistiky se počítají
+  jen z velkých turnajů = turnajů s alespoň 16 hráči a alespoň 4 odehranými koly. Turnaje s neznámým počtem kol
+  (např. jsou zadané jen konečné výsledky) velké turnaje nejsou. Přepínač jde kombinovat s přepínačem formátu.
+  Na záložce Turnaje je panel **Velké turnaje** (velké proti ostatním turnajům: počet, podíl, účast, průměrná
+  velikost a měsíční graf) a seznam turnajů má sloupec Velký.
 - **Box frakce (Warband)**: kliknutím přepnete mezi nejúspěšnější frakcí (výchozí; nejvyšší win rate mezi frakcemi
   s alespoň minimálním počtem hráčů) a nejhranější.
 - **Box Zemí**: země s nejvíc turnaji a pod ní země s nejvíc turnaji na milion obyvatel
