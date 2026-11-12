@@ -7,3 +7,6 @@ secrets/
 .playwright-mcp/
 .DS_Store
 .claude/scheduled_tasks.lock
+dashboards.json
+cron/run-daily.sh
+CLAUDE.local.md

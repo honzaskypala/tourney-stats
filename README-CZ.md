@@ -63,7 +63,7 @@ i bez serveru, a k ní sešity Excelu v češtině a angličtině.
 - [`openpyxl`](https://openpyxl.readthedocs.io/) pro export do Excelu (`requirements.txt`).
 - [`pypdf`](https://pypdf.readthedocs.io/) pro seznam Classified týmů Kill Teamu (`requirements.txt`).
 - Internet pro stahování dat a pro generování dashboardů Kill Teamu (seznam Classified týmů).
-- Volitelné přístupové tokeny: Shadeglass (turnaje starší 30 dnů) a prémiový účet BCP (decklisty Warhammer
+- Volitelné přístupové tokeny: Shadeglass (bez něj se zdroj přeskočí) a prémiový účet BCP (decklisty Warhammer
   Underworlds) – viz [Přístupové tokeny](#přístupové-tokeny).
 - Libovolný moderní prohlížeč pro otevření dashboardu.
 
@@ -119,10 +119,11 @@ Oba skripty navíc zapisují vše, co vypisují, do logu ve složce `logs/` (`cr
 
 ### Přístupové tokeny
 
-Tokeny se ukládají do složky `secrets/`, která se necommituje. Oba zdroje fungují i bez nich, jen s menším
-množstvím dat.
+Tokeny se ukládají do složky `secrets/`, která se necommituje. Bez tokenu pro Shadeglass se celý zdroj přeskočí;
+bez tokenu pro BCP chybí jen decklisty.
 
-**Shadeglass** ukazuje turnaje starší 30 dnů jen přihlášeným uživatelům, proto crawler používá váš token:
+**Shadeglass** bez přihlášení nevrací přes své API žádné turnaje (web ukazuje posledních 30 dnů), proto crawler
+používá váš token:
 
 1. přihlaste se na https://shadeglass.eu ve svém prohlížeči,
 2. na té stránce otevřete konzoli vývojářských nástrojů (Chrome: `Cmd+Option+J`) a spusťte
@@ -424,7 +425,8 @@ Zvláštnosti zdrojů:
 
 ## Denní aktualizace a publikování
 
-Veřejné dashboardy lze aktualizovat jednou denně. Jejich seznam je v `dashboards.json`:
+Veřejné dashboardy lze aktualizovat jednou denně. Jejich seznam je v `dashboards.json` (není v repozitáři –
+zkopírujte `dashboards.json-example` a upravte ho):
 
 ```json
 {"slug": "warhammer-underworlds", "game": "underworlds", "start": "2018-01-01", "excel": true,
@@ -461,7 +463,7 @@ python3 publish.py SLUG [--all]       # ruční upload; --all = všechny soubory
 0 5 * * * cd /cesta/k/tourney-stats && python3 daily.py
 ```
 
-`cron/run-daily.sh` je ukázkový obal, který nejdřív aktualizuje kód přes `git pull` a pak spustí `daily.py`.
+`cron/run-daily.sh-example` je ukázkový obal (zkopírujte ho jako `cron/run-daily.sh`), který nejdřív aktualizuje kód přes `git pull` a pak spustí `daily.py`.
 
 ## Jak to funguje
 
@@ -494,7 +496,7 @@ zůstane).
 | `formats.py` | Definice formátů her a jejich rozpoznávání |
 | `wu_nemesis.py` | Katalog karet Warhammer Underworlds (UnderworldsDB) a rozpoznávání decklistů |
 | `kt_classified.py` | Seznam Classified týmů Kill Teamu z Warhammer Community |
-| `daily.py`, `publish.py`, `dashboards.json`, `cron/run-daily.sh` | Denní aktualizace a upload na webhosting |
+| `daily.py`, `publish.py`, `dashboards.json-example`, `cron/run-daily.sh-example` | Denní aktualizace a upload na webhosting |
 | `template/` | HTML, CSS, JS dashboardu, překlady (`i18n.js`), lokální kopie knihovny Apache ECharts 5.6.0 a `world.js` (hranice zemí pro mapu světa) |
 | `tests/` | Regresní testy pravidel pro data |
 

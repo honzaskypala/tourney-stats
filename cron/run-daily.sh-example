@@ -1,0 +1,18 @@
+#!/bin/sh
+# Example daily job, started by cron: update the code from git, then crawl + generate + upload every dashboard
+# (daily.py). Copy it to run-daily.sh and adapt it to your machine (PATH, CA certificates, git SSH key…).
+# Extra arguments are passed to daily.py (e.g. --only warhammer-underworlds --no-upload).
+# The body is a function so that a `git pull` changing this file does not affect the running copy.
+
+main() {
+    export PYTHONIOENCODING=utf-8 LANG=C.UTF-8
+    # optional: a newer CA bundle when the system one is outdated
+    # export SSL_CERT_FILE=/path/to/cacert.pem
+    # optional: temporary files (openpyxl writes every Excel sheet there first) on the disk instead of a small /tmp
+    # export TMPDIR="$(dirname "$0")/../data/tmp"; mkdir -p "$TMPDIR"
+    cd "$(dirname "$0")/.." || exit 1
+    git pull --ff-only -q || echo "WARNING: git pull failed – running the current version"
+    exec python3 daily.py "$@"
+}
+
+main "$@"

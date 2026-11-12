@@ -63,8 +63,8 @@ that works without internet access or a web server, plus Excel workbooks in Engl
 - [`openpyxl`](https://openpyxl.readthedocs.io/) for the Excel export (`requirements.txt`).
 - [`pypdf`](https://pypdf.readthedocs.io/) for the Kill Team Classified list (`requirements.txt`).
 - Internet access for crawling, and for generating Kill Team dashboards (the Classified list).
-- Optional access tokens: Shadeglass (events older than 30 days) and a BCP premium account (Warhammer Underworlds
-  decklists) – see [Access tokens](#access-tokens).
+- Optional access tokens: Shadeglass (without it the source is skipped) and a BCP premium account (Warhammer
+  Underworlds decklists) – see [Access tokens](#access-tokens).
 - Any modern browser to open the dashboard.
 
 ## Installation
@@ -121,9 +121,11 @@ Both scripts also write everything they print to a log in `logs/` (`crawl-<date-
 
 ### Access tokens
 
-Tokens are stored in `secrets/`, which is not committed. Both sources work without them, with less data.
+Tokens are stored in `secrets/`, which is not committed. Without the Shadeglass token the whole source is skipped;
+without the BCP token only the decklists are missing.
 
-**Shadeglass** shows events older than 30 days only to logged-in users, so the crawler uses your token:
+**Shadeglass** returns no events to its API without logging in (the website shows the last 30 days), so the
+crawler uses your token:
 
 1. log in at https://shadeglass.eu in your browser,
 2. open the developer console on that page (Chrome: `Cmd+Option+J`) and run
@@ -433,7 +435,8 @@ Source specifics:
 
 ## Daily update and publishing
 
-Public dashboards can be updated once a day. They are listed in `dashboards.json`:
+Public dashboards can be updated once a day. They are listed in `dashboards.json` (not in the repository –
+copy `dashboards.json-example` and edit it):
 
 ```json
 {"slug": "warhammer-underworlds", "game": "underworlds", "start": "2018-01-01", "excel": true,
@@ -470,7 +473,7 @@ python3 publish.py SLUG [--all]       # upload by hand; --all = every file
 0 5 * * * cd /path/to/tourney-stats && python3 daily.py
 ```
 
-`cron/run-daily.sh` is an example wrapper that first updates the code with `git pull` and then runs `daily.py`.
+`cron/run-daily.sh-example` is an example wrapper (copy it to `cron/run-daily.sh`) that first updates the code with `git pull` and then runs `daily.py`.
 
 ## How it works
 
@@ -504,7 +507,7 @@ file is kept).
 | `formats.py` | Game format definitions and detection |
 | `wu_nemesis.py` | Warhammer Underworlds card catalogue (UnderworldsDB) and decklist recognition |
 | `kt_classified.py` | Kill Team Classified list from Warhammer Community |
-| `daily.py`, `publish.py`, `dashboards.json`, `cron/run-daily.sh` | Daily update and upload to the web hosting |
+| `daily.py`, `publish.py`, `dashboards.json-example`, `cron/run-daily.sh-example` | Daily update and upload to the web hosting |
 | `template/` | Dashboard HTML, CSS, JS, translations (`i18n.js`), a local copy of Apache ECharts 5.6.0 and `world.js` (country outlines for the world map) |
 | `tests/` | Regression tests of the data rules |
 
