@@ -426,7 +426,7 @@ def build(events, results, game_formats):
 
 class StreamingXmlfile:
     """What openpyxl's sheet writer needs from et_xmlfile.xmlfile, written as it goes. Without lxml, et_xmlfile 1.x
-    (the newest for Python 3.6 on the server) only pretends: it builds the whole sheet in memory (AoS: 614 MB)."""
+    (the newest for Python 3.6) only pretends: it builds the whole sheet in memory (AoS: 614 MB)."""
 
     def __init__(self, out, **_):
         self._close = isinstance(out, str)

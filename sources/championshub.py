@@ -135,7 +135,7 @@ class ChampionsHub:
         rows = db.execute(
             "SELECT e.raw, d.raw FROM events e LEFT JOIN event_details d ON d.source = e.source AND d.event_id = e.id "
             "WHERE e.source = ? AND e.game_id = ? ORDER BY e.start",
-            (self.key, game["id"]))   # row by row: all raw JSON at once did not fit the server memory
+            (self.key, game["id"]))   # row by row: all raw JSON at once did not fit a small server's memory
         out = []
         for ev_raw, det_raw in rows:
             e = json.loads(ev_raw)

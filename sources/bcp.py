@@ -204,7 +204,7 @@ class BCP:
             (self.key, game["id"], start, end))]
 
         def batches(size=200):
-            # all raw JSON at once did not fit the server memory, and one cursor open for the whole load kept the
+            # all raw JSON at once did not fit a small server's memory, and one cursor open for the whole load kept the
             # database read-locked for minutes there (a parallel crawler failed on "database is locked")
             for i in range(0, len(ids), size):
                 part = ids[i:i + size]

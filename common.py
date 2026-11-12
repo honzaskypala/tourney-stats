@@ -64,7 +64,7 @@ def start_log(script, game):
 
 
 def parse_date(s):
-    """date from "YYYY-MM-DD…" (date.fromisoformat needs Python 3.7; the server runs 3.6)."""
+    """date from "YYYY-MM-DD…" (date.fromisoformat needs Python 3.7; the code supports 3.6)."""
     return dt.datetime.strptime(s[:10], "%Y-%m-%d").date()
 
 

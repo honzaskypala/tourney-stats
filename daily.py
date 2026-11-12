@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Daily update of the dashboards listed in dashboards.json (run by cron on the server, see cron/run-daily.sh).
+"""Daily update of the dashboards listed in dashboards.json (run daily by cron, see cron/run-daily.sh-example).
 
 For every dashboard: download the events of the last --days days again, including events already in
 the database (organisers add details such as decklists after an event), regenerate the dashboard into

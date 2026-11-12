@@ -12,10 +12,10 @@ in sync when behaviour changes.
 
 ## Commands
 
-**The code must run on Python 3.6** (production is a server with Python 3.6): no `:=`, no dict `|`
+**The code must run on Python 3.6** (production runs Python 3.6, see `CLAUDE.local.md`): no `:=`, no dict `|`
 (use `dict(a, k=v)`), no `date/datetime.fromisoformat` (`common.parse_date`), no `match`, no 3.7+ library
 calls. `vermin -t=3.6- --violations *.py sources/*.py` catches most, but not dict unions on values of
-unknown type – the real test is a run on the server.
+unknown type – the real test is a run in production.
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt   # openpyxl (Excel), pypdf (Kill Team Classified list)
@@ -30,7 +30,7 @@ Keep any other logs there too.
 **Tests:** `python3 tests/run.py [name filter]` – regression tests of the data rules below (the agreed examples:
 formats, Classified texts, countries/towns, dedupe incl. the Connecticut case, faction merging, Nemesis decklists,
 each source's W/D/L/placings on an in-memory database). Plain `assert` functions `test_*` in `tests/test_*.py`,
-no framework, no internet, no `data/` – they run on the server Python 3.6 too. Run them after every rule change;
+no framework, no internet, no `data/` – they run on the production Python 3.6 too. Run them after every rule change;
 when the user agrees a new rule or example, add it as a test. A test fixture must be realistic (e.g. every card
 copy has its own code, as in UnderworldsDB). There is no linter. Also verify changes by running `generate.py` (it prints event counts per
 source, formats, excluded events and every removed duplicate) and checking syntax of the dashboard
@@ -88,12 +88,12 @@ without re-crawling. A legacy BCP-only `data/bcp.sqlite` is migrated automatical
 **Generator pipeline** (`generate.py`): `load` (all sources → normalised events) → exclusion rules →
 `dedupe` across sources → `build` (country normalisation via `countries.py`, faction keys merged
 across sources, columnar arrays for size) → writes `data.js` + copies `template/` + Excel. The rules
-themselves are in "Data rules" below. **Memory:** production has little RAM – sources read their rows one by one (no `fetchall`; BCP
+themselves are in "Data rules" below. **Memory:** production has very little RAM (`CLAUDE.local.md`) – sources read their rows one by one (no `fetchall`; BCP
 in batches of 200 events – one cursor open for the whole load read-locked the DB for minutes and a parallel crawler
 failed on "database is locked"),
 the Excel is written with openpyxl `write_only` (a full workbook took ~170 MB) through `generate.StreamingXmlfile` when
 lxml is missing (et_xmlfile 1.x – the newest for Python 3.6 – only pretends to stream and built every sheet in memory: 614 MB) and BCP keeps per-game opponents only
-for Kill Team; AoS 2018–2026 peaks at ~165 MB locally (was 474 MB and swapped for an hour on the server). Skip reasons are codes in `SKIP_TEXT`, translated in Excel and
+for Kill Team; AoS 2018–2026 peaks at ~165 MB locally (was 474 MB and swapped for an hour in production). Skip reasons are codes in `SKIP_TEXT`, translated in Excel and
 in `template/i18n.js` (`skip`) – a new reason needs all three.
 
 **Nemesis decks** (`wu_nemesis.py`, Warhammer Underworlds only – `applies(game name)`): the card
