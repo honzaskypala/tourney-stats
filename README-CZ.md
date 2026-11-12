@@ -60,8 +60,8 @@ i bez serveru, a k ní sešity Excelu v češtině a angličtině.
 
 - **Python 3.6 nebo novější.** Crawler používá jen standardní knihovnu. Na Pythonu 3.6 nainstalujte poslední
   verze, které ho podporují: `openpyxl` 3.1.3 a `pypdf` 3.17.4.
-- [`openpyxl`](https://openpyxl.readthedocs.io/) pro export do Excelu a [`pypdf`](https://pypdf.readthedocs.io/)
-  pro seznam Classified týmů Kill Teamu (`requirements.txt`).
+- [`openpyxl`](https://openpyxl.readthedocs.io/) pro export do Excelu (`requirements.txt`).
+- [`pypdf`](https://pypdf.readthedocs.io/) pro seznam Classified týmů Kill Teamu (`requirements.txt`).
 - Internet pro stahování dat a pro generování dashboardů Kill Teamu (seznam Classified týmů).
 - Volitelné přístupové tokeny: Shadeglass (turnaje starší 30 dnů) a prémiový účet BCP (decklisty Warhammer
   Underworlds) – viz [Přístupové tokeny](#přístupové-tokeny).

@@ -60,8 +60,8 @@ that works without internet access or a web server, plus Excel workbooks in Engl
 
 - **Python 3.6 or newer.** The crawler uses only the standard library. On Python 3.6, install the last versions
   that support it: `openpyxl` 3.1.3 and `pypdf` 3.17.4.
-- [`openpyxl`](https://openpyxl.readthedocs.io/) for the Excel export and [`pypdf`](https://pypdf.readthedocs.io/)
-  for the Kill Team Classified list (`requirements.txt`).
+- [`openpyxl`](https://openpyxl.readthedocs.io/) for the Excel export (`requirements.txt`).
+- [`pypdf`](https://pypdf.readthedocs.io/) for the Kill Team Classified list (`requirements.txt`).
 - Internet access for crawling, and for generating Kill Team dashboards (the Classified list).
 - Optional access tokens: Shadeglass (events older than 30 days) and a BCP premium account (Warhammer Underworlds
   decklists) – see [Access tokens](#access-tokens).
