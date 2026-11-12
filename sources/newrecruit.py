@@ -182,6 +182,8 @@ class NewRecruit:
                                 "decklist": {"text": list_text[key]} if key in list_text else None})
             points = next((str(c["value"]) for c in d.get("cost_limits") or [] if c.get("typeId") == "points" and (c.get("value") or 0) > 0), None)
             country = e.get("country") or d.get("country") or {}
+            if country.get("name") == "Afghanistan":
+                country = {}   # the first item of the form = not filled in (seen on German events)
             out.append({
                 "source": self.key, "id": e["_id"], "url": f"{SITE}/app/tournydetails/rankings?id={e['_id']}",
                 "name": (e.get("name") or "").strip(), "description": _text(d.get("description")),

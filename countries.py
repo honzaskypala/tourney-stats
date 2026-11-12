@@ -120,7 +120,7 @@ SI|Slovinsko|EU|Slovenia;Slovenija
 SK|Slovensko|EU|Slovakia;Slovensko
 SM|San Marino|EU|San Marino
 SV|Salvador|NA|El Salvador
-TH|Thajsko|AS|Thailand;ประเทศไทย;泰国
+TH|Thajsko|AS|Thailand;ประเทศไทย;泰国;Tailandia
 TN|Tunisko|AF|Tunisia
 TR|Turecko|EU|Turkey;Türkiye
 TT|Trinidad a Tobago|NA|Trinidad and Tobago
@@ -345,6 +345,7 @@ CITY_COORDS = {
     ("PL", "siemianowice slaskie"): (50.327, 19.029), ("PL", "pulawy"): (51.417, 21.969), ("PL", "jaworzno"): (50.205, 19.274),
     ("PL", "piotrkow trybunalski"): (51.405, 19.703), ("PL", "pruszkow"): (52.171, 20.812),
     ("PL", "goleniow"): (53.564, 14.828), ("GB", "milton keynes"): (52.041, -0.759),
+    ("PL", "slupsk"): (54.464, 17.029), ("PL", "olsztyn"): (53.778, 20.480), ("PL", "kalisz"): (51.763, 18.091),
 }
 
 

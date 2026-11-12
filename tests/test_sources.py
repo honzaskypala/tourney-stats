@@ -139,6 +139,12 @@ def test_new_recruit():
     assert wtl(r["Legionaries3"]) == (0, 1, 0, 0) and r["Legionaries3"]["dropped"]
     assert r["Legionaries3"]["decklist"] == {"text": "my list"}
     assert (e["raw_country"], e["end"], e["format_hint"], e["players"]) == ("PL", "2025-06-02", None, 4)
+    # "Afghanistan" is the first item of New Recruit's form = no country (an Osnabrück event had it)
+    store(db, "newrecruit", "N2", "kill-team", "2025-06-08T08:00:00Z",
+          {"_id": "N2", "name": "NR 2", "start": "2025-06-08T08:00:00Z",
+           "country": {"name": "Afghanistan", "code": "AF"}}, details)
+    [e] = newrecruit.SOURCE.load(db, game, "2025-06-08", "2025-06-08")
+    assert e["raw_country"] is None
 
 
 # ---------------------------------------------------------------- ChampionsHub
