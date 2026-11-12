@@ -62,7 +62,7 @@ order, `championshub._stable` sorts them – check a new source with two crawls 
 (explicit TLS when offered) with lftp, login in `secrets/hosting.json` (never print it). On the server (`ssh server`, repo in
 `~/tourney-stats`, deploy key + `cacert.pem` in `~/tourney-stats-local/`) cron runs `cron/run-daily.sh`
 (`git pull` + `daily.py`) – push to GitHub (`honzaskypala/tourney-stats`, private) to deploy.
-Big games have `"excel": false` there (agreed with the user: Age of Sigmar, and Warhammer 40,000 when it is added) –
+Big games have `"excel": false` there (agreed with the user: Age of Sigmar and Warhammer 40,000) –
 the server's slow CPU spent most of the run time of the AoS run on the two Excel workbooks.
 
 ## Architecture

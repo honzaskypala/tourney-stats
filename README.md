@@ -329,7 +329,8 @@ source's data to the common event format described in `sources/__init__.py`) and
 ## Daily update and publishing
 
 The public dashboards (Warhammer Underworlds at http://underworlds.example.com/, Kill Team at
-http://kill-team.example.com/, Age of Sigmar at http://age-of-sigmar.example.com/) are updated by the
+http://kill-team.example.com/, Age of Sigmar at http://age-of-sigmar.example.com/, Warhammer 40,000 at
+http://40k.example.com/) are updated by the
 server once a day. The dashboards are listed in `dashboards.json`:
 
 ```json
@@ -345,7 +346,7 @@ re-download with the same content is no change), the Kill Team Classified list, 
 `template/`) or its entry in `dashboards.json`; a fingerprint of these is kept in `data/generated/<slug>.json`.
 Otherwise the dashboard stays exactly as it is (the date in its footer too) and nothing is uploaded; `--force`
 regenerates anyway. `"excel": false` leaves out the Excel workbooks – Age of
-Sigmar (and Warhammer 40,000 later) has them off: on the server they took most of the run time. The web hosting runs no scripts: `publish.py`
+Sigmar and Warhammer 40,000 have them off: on the server they took most of the run time. The web hosting runs no scripts: `publish.py`
 uploads over FTP (lftp, explicit TLS) only the files whose content changed since the last upload (SHA-256 kept in
 `data/published/<slug>.json`), `index.html` last, and deletes files that no longer exist. The hosting
 login is in `secrets/hosting.json` (`{"host", "port", "user", "password"}`, FTP; `tls_fingerprint` = SHA-1 of the hosting's self-signed certificate, the only one accepted).

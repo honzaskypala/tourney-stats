@@ -319,7 +319,8 @@ zdroje na společný formát turnaje popsaný v `sources/__init__.py`) a přidej
 ## Denní aktualizace a publikování
 
 Veřejné dashboardy (Warhammer Underworlds na http://underworlds.example.com/, Kill Team na
-http://kill-team.example.com/, Age of Sigmar na http://age-of-sigmar.example.com/) aktualizuje jednou denně
+http://kill-team.example.com/, Age of Sigmar na http://age-of-sigmar.example.com/, Warhammer 40,000 na
+http://40k.example.com/) aktualizuje jednou denně
 server. Seznam dashboardů je v `dashboards.json`:
 
 ```json
@@ -333,8 +334,8 @@ a nahraje ho pomocí `publish.py`. Dashboard se přegeneruje, jen když se od mi
 z čeho vzniká: data hry v databázi (turnaje, detaily, párování – znovu stažený stejný obsah není změna),
 seznam Classified týmů Kill Teamu, kód (`*.py`, `sources/`, `template/`) nebo jeho položka v `dashboards.json`;
 otisk těchto částí je v `data/generated/<slug>.json`. Jinak dashboard zůstane přesně takový, jaký je (i s datem
-v patičce), a nic se nenahrává; `--force` ho přegeneruje vždy. `"excel": false` vynechá excelové sešity – Age of Sigmar (a později
-Warhammer 40,000) je má vypnuté: na serveru trvaly většinu času. Webhosting nespouští žádné skripty: `publish.py` nahraje přes FTP (lftp, explicit TLS)
+v patičce), a nic se nenahrává; `--force` ho přegeneruje vždy. `"excel": false` vynechá excelové sešity – Age of Sigmar a
+Warhammer 40,000 je mají vypnuté: na serveru trvaly většinu času. Webhosting nespouští žádné skripty: `publish.py` nahraje přes FTP (lftp, explicit TLS)
 jen soubory, jejichž obsah se od minulého uploadu změnil (SHA-256 v `data/published/<slug>.json`),
 `index.html` jako poslední, a smaže soubory, které už neexistují. Přihlášení k hostingu je
 v `secrets/hosting.json` (`{"host", "port", "user", "password"}`, FTP; `tls_fingerprint` = SHA-1 self-signed certifikátu hostingu, jen ten se přijme).
