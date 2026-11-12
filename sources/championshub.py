@@ -36,6 +36,14 @@ FALLBACK_GAMES = {
 _OFFSET_HOURS = {"EU": 3, "AF": 3, "AS": 9, "OC": 13, "NA": -3, "SA": -2, "ON": 3, "XX": 3}
 
 
+def _stable(detail):
+    """The event detail with its admins in a fixed order: the API returns them in any order, and a re-download
+    with the same content must store the same data (daily.py regenerates a dashboard only when its data changed)."""
+    if isinstance(detail, dict) and isinstance(detail.get("admins"), list):
+        detail = dict(detail, admins=sorted(detail["admins"], key=lambda a: str((a or {}).get("id"))))
+    return detail
+
+
 def _local_date(iso, country):
     if not iso:
         return None
@@ -121,7 +129,7 @@ class ChampionsHub:
             subs = self._api(client, f"submission/{e['id']}", gid)
             db.execute("INSERT OR REPLACE INTO event_details VALUES (?,?,?,?,?)",
                        (self.key, e["id"], f"{e.get('status')}:{e.get('submissionsCount')}",
-                        json.dumps({"event": detail, "submission": subs}), common.now_iso()))
+                        json.dumps({"event": _stable(detail), "submission": subs}), common.now_iso()))
 
     def load(self, db, game, start, end):
         rows = db.execute(

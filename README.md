@@ -339,14 +339,19 @@ server once a day. The dashboards are listed in `dashboards.json`:
 
 `daily.py` goes through them: it downloads the events of the last 7 days again (`--refresh`, so
 details added later, such as decklists, are picked up), regenerates the dashboard (from `start` until today)
-into `dashboards/<slug>/` and uploads it with `publish.py`. `"excel": false` leaves out the Excel workbooks – Age of
+into `dashboards/<slug>/` and uploads it with `publish.py`. A dashboard is regenerated only when something it is
+made of changed since its last generation: the game's data in the database (events, details, pairings – a
+re-download with the same content is no change), the Kill Team Classified list, the code (`*.py`, `sources/`,
+`template/`) or its entry in `dashboards.json`; a fingerprint of these is kept in `data/generated/<slug>.json`.
+Otherwise the dashboard stays exactly as it is (the date in its footer too) and nothing is uploaded; `--force`
+regenerates anyway. `"excel": false` leaves out the Excel workbooks – Age of
 Sigmar (and Warhammer 40,000 later) has them off: on the server they took most of the run time. The web hosting runs no scripts: `publish.py`
 uploads over FTP (lftp, explicit TLS) only the files whose content changed since the last upload (SHA-256 kept in
 `data/published/<slug>.json`), `index.html` last, and deletes files that no longer exist. The hosting
 login is in `secrets/hosting.json` (`{"host", "port", "user", "password"}`, FTP; `tls_fingerprint` = SHA-1 of the hosting's self-signed certificate, the only one accepted).
 
 ```bash
-python3 daily.py [--only SLUG] [--days 7] [--no-upload]
+python3 daily.py [--only SLUG] [--days 7] [--no-upload] [--force]
 python3 publish.py SLUG [--all]       # upload by hand; --all = every file
 ```
 

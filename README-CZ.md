@@ -329,14 +329,18 @@ server. Seznam dashboardů je v `dashboards.json`:
 
 `daily.py` je projde: znovu stáhne turnaje za posledních 7 dní (`--refresh`, aby se zachytily později
 doplněné detaily, třeba decklisty), přegeneruje dashboard (od `start` do dneška) do `dashboards/<slug>/`
-a nahraje ho pomocí `publish.py`. `"excel": false` vynechá excelové sešity – Age of Sigmar (a později
+a nahraje ho pomocí `publish.py`. Dashboard se přegeneruje, jen když se od minulého generování změnilo něco,
+z čeho vzniká: data hry v databázi (turnaje, detaily, párování – znovu stažený stejný obsah není změna),
+seznam Classified týmů Kill Teamu, kód (`*.py`, `sources/`, `template/`) nebo jeho položka v `dashboards.json`;
+otisk těchto částí je v `data/generated/<slug>.json`. Jinak dashboard zůstane přesně takový, jaký je (i s datem
+v patičce), a nic se nenahrává; `--force` ho přegeneruje vždy. `"excel": false` vynechá excelové sešity – Age of Sigmar (a později
 Warhammer 40,000) je má vypnuté: na serveru trvaly většinu času. Webhosting nespouští žádné skripty: `publish.py` nahraje přes FTP (lftp, explicit TLS)
 jen soubory, jejichž obsah se od minulého uploadu změnil (SHA-256 v `data/published/<slug>.json`),
 `index.html` jako poslední, a smaže soubory, které už neexistují. Přihlášení k hostingu je
 v `secrets/hosting.json` (`{"host", "port", "user", "password"}`, FTP; `tls_fingerprint` = SHA-1 self-signed certifikátu hostingu, jen ten se přijme).
 
 ```bash
-python3 daily.py [--only SLUG] [--days 7] [--no-upload]
+python3 daily.py [--only SLUG] [--days 7] [--no-upload] [--force]
 python3 publish.py SLUG [--all]       # ruční upload; --all = všechny soubory
 ```
 
