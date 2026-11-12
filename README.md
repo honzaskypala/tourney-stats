@@ -1,205 +1,314 @@
 # Tourney stats
 
+**An offline statistics dashboard for tournaments of any tabletop game, built from several tournament sites.**
+
+[![Python 3.6+](https://img.shields.io/badge/python-3.6%2B-blue?logo=python&logoColor=white)](https://www.python.org/)
+[![SQLite](https://img.shields.io/badge/database-SQLite-003B57?logo=sqlite)](https://www.sqlite.org/)
+[![Apache ECharts](https://img.shields.io/badge/charts-Apache%20ECharts-AA344D?logo=apacheecharts)](https://echarts.apache.org/)
+[![Languages: EN | CS](https://img.shields.io/badge/languages-EN%20%7C%20CS-lightgrey)](#languages-and-appearance)
+[![License: WTFPL](https://img.shields.io/badge/license-WTFPL-brightgreen)](http://www.wtfpl.net/)
+
 *Česká verze: [README-CZ.md](README-CZ.md)*
 
-An offline dashboard of tournaments for any game, combining several tournament sites –
-currently **Best Coast Pairings** (BCP), **ChampionsHub** (CH), **New Recruit** (NR) and, for
-Warhammer Underworlds, **Shadeglass** (SG):
-events per month, attendance, and how factions (warbands, armies…) perform,
-all with drill-down World → continent → country. The output is a folder with
-`index.html` that works without internet access or a web server, plus Excel workbooks.
+![Kill Team dashboard, Overview tab](docs/img/overview-en.png)
 
-## Installation (once)
+Tourney stats downloads tournament results from **Best Coast Pairings** (BCP), **ChampionsHub** (CH),
+**New Recruit** (NR) and, for Warhammer Underworlds, **Shadeglass** (SG), merges them into one dataset
+and turns it into a dashboard: events per month, attendance and how factions (warbands, armies, teams…)
+perform, all with drill-down World → continent → country. The output is a folder with `index.html`
+that works without internet access or a web server, plus Excel workbooks in English and Czech.
 
-Requires Python 3.6+ (the server that runs the daily update has 3.6). The crawler uses only the standard library; the Excel
-export needs `openpyxl` and the Kill Team Classified list `pypdf`:
+## Contents
+
+- [Features](#features)
+- [Requirements](#requirements)
+- [Installation](#installation)
+- [Quick start](#quick-start)
+- [Configuration](#configuration)
+- [Using the dashboard](#using-the-dashboard)
+- [How the statistics are calculated](#how-the-statistics-are-calculated)
+- [Game formats](#game-formats)
+- [Game-specific features](#game-specific-features)
+- [Data sources](#data-sources)
+- [Daily update and publishing](#daily-update-and-publishing)
+- [How it works](#how-it-works)
+- [Testing](#testing)
+- [Troubleshooting](#troubleshooting)
+- [Disclaimer](#disclaimer)
+- [License](#license)
+- [Credits](#credits)
+
+## Features
+
+- **Any game** known to at least one source; the name does not have to be exact (`40k`, `aos`, `kill team`, `underworlds`, `whu`…).
+- **Several sources merged**: the same tournament published on two sites is counted once.
+- **Clean data**: test events, placeholders, leagues, events that never took place and other games entered by mistake are left out – the footer says how many and why.
+- **Region drill-down** World → continent → country, with a world heat map and a town map of each country.
+- **Period filter**: the current edition of the game, the newest year, the last 1 / 3 / 6 months, older years.
+- **Faction statistics**: entries, win rate, percentile, wins / draws / losses, 1st places, podiums, winners & losers between periods.
+- **Format detection** from source fields, event names and descriptions in many languages (Nemesis, Rivals, 2000 pts, Classified…).
+- **Kill Team**: Classified / Declassified teams and tournaments, following the official rotation automatically.
+- **Warhammer Underworlds**: Nemesis decklists recognised (decks, deck combinations, cards), tournament-legal / Legacy warbands.
+- **Grand Tournaments only** switch (at least 16 players and 4 rounds).
+- **Fully offline output**: one folder, opened via `file://`, which can be copied or sent to anyone.
+- **Excel workbooks** in English and Czech.
+- **English and Czech** dashboard, **light and dark mode**, usable on phones and tablets.
+- **Incremental crawler**: polite (one API call every 2 s), safe to interrupt, re-downloads only changed events.
+- **Daily update** with upload of the changed files over FTP; light enough for a small home server.
+
+## Requirements
+
+- **Python 3.6 or newer.** The crawler uses only the standard library. On Python 3.6, install the last versions
+  that support it: `openpyxl` 3.1.3 and `pypdf` 3.17.4.
+- [`openpyxl`](https://openpyxl.readthedocs.io/) for the Excel export and [`pypdf`](https://pypdf.readthedocs.io/)
+  for the Kill Team Classified list (`requirements.txt`).
+- Internet access for crawling, and for generating Kill Team dashboards (the Classified list).
+- Optional access tokens: Shadeglass (events older than 30 days) and a BCP premium account (Warhammer Underworlds
+  decklists) – see [Access tokens](#access-tokens).
+- Any modern browser to open the dashboard.
+
+## Installation
 
 ```bash
+git clone https://github.com/honzaskypala/tourney-stats.git
+cd tourney-stats
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 ```
 
-## Usage
+## Quick start
 
-**1. Download the data**: it is stored in `data/tourney.sqlite`. The game is looked up in every
-source; sources that do not have it are skipped.
+1. **Download the data** into `data/tourney.sqlite`. The game is looked up in every source; sources that
+   do not have it are skipped.
 
-```bash
-.venv/bin/python crawl.py --game underworlds --start 2025-01-01 --end 2026-10-31
-```
+   ```bash
+   .venv/bin/python crawl.py --game underworlds --start 2025-01-01 --end 2026-10-31
+   ```
 
-**2. Generate the dashboard**: it is written to `dashboards/<game>_<from>_<to>/`.
+2. **Generate the dashboard** into `dashboards/<game>_<from>_<to>/`.
 
-```bash
-.venv/bin/python generate.py --game underworlds --start 2025-01-01 --end 2026-10-31
-```
+   ```bash
+   .venv/bin/python generate.py --game underworlds --start 2025-01-01 --end 2026-10-31
+   ```
 
-Then just double-click `index.html` in the generated folder. You can copy the
-whole folder or send it to someone else.
+3. **Open `index.html`** in the generated folder by double-clicking it. The whole folder can be copied or sent
+   to someone else.
 
-Both scripts also write everything they print to a log in `logs/`
-(`crawl-<date-time>-<game>.log`, `generate-<date-time>-<game>.log`), so a long crawl can be checked later.
+Both scripts also write everything they print to a log in `logs/` (`crawl-<date-time>-<game>.log`,
+`generate-<date-time>-<game>.log`), so a long crawl can be checked later.
 
-### Languages
+> [!TIP]
+> The crawler is **incremental**: the next run re-downloads only the events that have changed in the source.
+> Interrupting it (Ctrl+C) breaks nothing; the next run picks up where it stopped. Run time ≈ number of
+> events × 2 s (e.g. 700 events ≈ 25 min). For big games (40k, AoS) this can take hours, so it is worth
+> downloading in shorter periods.
 
-The dashboard is available in **English and Czech**. The language is picked
-automatically from the browser and operating-system settings (the order of
-preferred languages); Slovak gets the Czech version. If none of them is supported, **English** is used. The Excel
-workbook is generated in both languages (`…_en.xlsx`, `…_cs.xlsx`), and the
-dashboard links to the one matching the selected language. Event, city and faction
-names are kept as they are in the source.
+## Configuration
 
-To add another language, add a block with the same keys to `template/i18n.js`
-and another translation column in `generate.py` (Excel) and `countries.py` (countries).
+### Command-line parameters
 
-### Light and dark mode
+| Parameter | Script | Meaning | Default |
+|---|---|---|---|
+| `--game` | both | Game name. It does not have to be exact: `40k`, `aos`, `kill team`, `"Warhammer Underworlds"`, `warhammer-underworlds`, `WarhammerUnderworlds`, `underworlds`, `whu`… If the name is ambiguous, the script lists the candidates. | required |
+| `--start` | both | First day as `YYYY-MM-DD` (alias `--startDate`). | required |
+| `--end` | both | Last day as `YYYY-MM-DD` (alias `--endDate`). | today |
+| `--sources` | both | Comma-separated sources to use. | `bcp,championshub,shadeglass,newrecruit` |
+| `--db` | both | Path to the database. | `data/tourney.sqlite` |
+| `--delay` | crawl | Seconds between API calls. | `2` |
+| `--refresh` | crawl | Re-download the results of all events, including unchanged ones. | off |
+| `--out` | generate | Output folder. | `dashboards/<game>_<from>_<to>/` |
+| `--no-excel` | generate | Do not create the Excel workbooks. | off |
 
-The dashboard follows the light/dark appearance setting of the operating system
-(or browser) and switches automatically, even while it is open. The colours of
-both modes are defined as CSS variables at the top of `template/style.css`.
+### Access tokens
 
-The header (game name, tabs, filters) has a faint tint of the game's colour, so games are told apart at a glance:
-Warhammer Underworlds crimson, Age of Sigmar scarlet, Kill Team orange, Warhammer 40,000 slate blue,
-Magic: The Gathering brown-orange (only these exact game names; other games keep the neutral background).
+Tokens are stored in `secrets/`, which is not committed. Both sources work without them, with less data.
 
-### Dashboard controls
+**Shadeglass** shows events older than 30 days only to logged-in users, so the crawler uses your token:
+
+1. log in at https://shadeglass.eu in your browser,
+2. open the developer console on that page (Chrome: `Cmd+Option+J`) and run
+   `copy(JSON.parse(localStorage.getItem('ngStorage-currentUser')).token)` – the token is copied to the clipboard,
+3. save it: `pbpaste > secrets/shadeglass.token` (the `SHADEGLASS_TOKEN` environment variable works too).
+
+If the token is missing, expired or refused, the crawler prints a warning, skips Shadeglass and runs the
+other sources normally.
+
+**BCP** shows army lists only to logged-in users with a premium subscription. Results download without it;
+for Warhammer Underworlds decklists the crawler uses your token:
+
+1. log in at https://www.bestcoastpairings.com in your browser,
+2. open the developer console on that page and run
+   `copy(localStorage.getItem('AuthIdentityServiceProvider.web-app.refreshToken'))`,
+3. save it: `pbpaste > secrets/bcp.token` (or set the `BCP_TOKEN` environment variable).
+
+It is a long-lived refresh token; the crawler exchanges it for a short-lived access token itself. Without
+a token, or when the account has no premium subscription, the crawler prints a warning that decklists
+cannot be downloaded from BCP and continues. One army list = one API call, so the first download of a
+big game takes hours (every list is downloaded only once).
+
+## Using the dashboard
+
+<!-- TODO PICTURE: Screenshot of the header with the region breadcrumb, period buttons and switches.
+     Suggested file: docs/img/filters.png -->
+
+### Filters
+
+The region, period and switches apply to everything on every tab.
 
 - **Region**: click a continent or country (in a table or a chart) to drill down; the breadcrumb at the top goes back.
-- **Period**: buttons next to the region – "All", the current edition – "2nd Edition" for Warhammer Underworlds (since
-  16 Nov 2024 – Embergard), "KT24" for Kill Team (since 5 Oct 2024 – Hivestorm), "4th Edition" for Age of Sigmar
-  (since 13 Jul 2024), "11th Edition" for Warhammer 40,000 (since 20 Jun 2026); only when the data has events both
-  before and since that day; from that day to the newest event; the default view, "All" must be
-  chosen), the newest calendar year (only when the data spans more than
-  one year), "Last month", "Last 3 months" and "Last 6 months" (rolling back from the newest
-  event in the data, e.g. 1 – 31 Oct or 10 Sep – 9 Oct, across years; only when shorter than the whole data). Older calendar years are in the "Older" drop-down,
-  which then shows the selected year. Hovering the edition button shows since when it counts, hovering the last
-  1 / 3 / 6 months shows the exact dates of the rolling period. Phones show only three buttons – the edition (without one "All"), the newest
+- **Period**: buttons next to the region:
+  - **the current edition** – "11th Edition" for Warhammer 40,000 (since 20 Jun 2026), "4th Edition" for Age of
+    Sigmar (since 13 Jul 2024), "KT24" for Kill Team (since 5 Oct 2024 – Hivestorm), "2nd Edition" for Warhammer
+    Underworlds (since 16 Nov 2024 – Embergard); from that day to the newest event. It is the default view and
+    exists only when the data has events both before and since that day;
+  - **All**;
+  - **the newest calendar year** (only when the data spans more than one year);
+  - **Last month**, **Last 3 months** and **Last 6 months**, rolling back from the newest event in the data
+    (e.g. 1 – 31 Oct or 10 Sep – 9 Oct, across years; only when shorter than the whole data);
+  - **Older**: a drop-down with the older calendar years, which then shows the selected year.
+
+  Hovering the edition button shows since when it counts, hovering the last 1 / 3 / 6 months shows the exact
+  dates of the rolling period. Phones show only three buttons – the edition (without one "All"), the newest
   year and "3 months" – and the other periods in an "Other" drop-down; the switches drop the word "only" there.
-- **Events and players per month** (Overview, Events, Players): a month that is not over yet (the data ends before
-  its last day, e.g. a dashboard updated daily) is left out of these charts, so a third of a month does not look
-  like a sudden drop; the totals in the titles still count it. "Last month" keeps both its partial months.
-- **Nemesis only / Classified only / 2000 pts only** (Warhammer Underworlds / Kill Team / Age of Sigmar, after the
+- **2000 pts only / Classified only / Nemesis only** (Age of Sigmar / Kill Team / Warhammer Underworlds, after the
   period buttons; off by default): all statistics are computed only from events whose format was detected as
-  Nemesis / Classified / 2000 points. Age of Sigmar formats are the points limit (2000, 1000, 1500 or unknown;
-  an event naming no limit counts as 2000 when it has at least 8 players or 3 rounds);
-  AoS Spearhead events are a separate game and left out of AoS.
-- **Grand Tournaments only** (every game, next to the switch above; off by default): all statistics are
-  computed only from Grand Tournaments = events with at least 16 players and at least 4 rounds played. Events
-  whose number of rounds is unknown (e.g. only the final standings were entered) are not Grand Tournaments.
-  The switch can be combined with the format switch. The Events tab has a **Grand Tournaments** panel
-  (GT vs other events: count, share, attendance, average size, and a monthly chart) and the event list a GT column.
+  2000 points / Classified / Nemesis (see [Game formats](#game-formats)).
+- **Grand Tournaments only** (every game; off by default): all statistics are computed only from Grand Tournaments
+  = events with at least 16 players and at least 4 rounds played. Events whose number of rounds is unknown (e.g.
+  only the final standings were entered) are not Grand Tournaments. It can be combined with the format switch.
+
+### Tiles
+
 - **Faction tile**: click it to switch between the most successful faction (default, highest win rate among
   factions with at least the minimum number of players) and the most played one.
 - **Countries tile**: the country with the most events and, below it, the one with the most events per million
   inhabitants (only countries with at least 1 million inhabitants and at least 5 events in periods shorter than
   3 months, 10 from 3 months on – Warhammer Underworlds 2 and 5; `countries.POPULATION`).
-  The world map on the Events tab has the same switch ("Events | Per million inhabitants") above it.
 - **Sources tile**: a small donut chart with the share of events from each source in the current view
   (hover for the full name and count); shown when the data comes from at least two sources.
-- **Map** (Events tab): events per country as a heat map in the current region and period; click a
-  country to drill down to it. A continent or a country zooms the map in; the map can be dragged and zoomed with the + / − buttons.
-  Online events are not on it (the note under the map says how many there are). With a country selected,
-  the map shows a circle per town instead (the bigger the circle, the more events); distant parts of the
-  country with events, and always the Canaries, Alaska and Hawaii, are shown in framed insets. Town positions come
-  from BCP venue coordinates; towns of the other sources are matched by name, or taken from a small table in
-  `countries.py` (`CITY_COORDS`) – the generator prints towns that are still missing. A whole state or country
-  given as the town (Shadeglass "USA - Connecticut", ChampionsHub "Polska") gets no circle, only the note under the map.
-- **Factions tab**: the performance chart above a table with entries, win rate, percentile, share,
-  events, wins, draws, losses, 1st places and podiums (1st–3rd place). Below it the **Podium** panel:
-  a bar chart of the 15 factions with the most podiums (split into 1st, 2nd and 3rd place) next to a table
-  with the podium rate (podiums / entries with a known placing). Then the **Winners & losers** panel: the 10
-  factions whose win rate improved most and the 10 that declined most in the selected period against the
-  period of the same length just before it (a year against the previous year, the last N months against
-  the N months before), only factions with at least the minimum entries in each period (own slider; default 10, 3 for
-  Warhammer Underworlds); "All", "2nd Edition" / "KT24" and the oldest year have nothing to compare with, so the panel is hidden there.
-- **Tournament legal / Legacy** (Warhammer Underworlds only, Factions tab): show all warbands, only those
-  allowed at tournaments or only Legacy ones (see below).
-- **Classified / Declassified** (Kill Team only, Teams tab): show all teams, only Classified or only
-  Declassified ones. Under Classified, wins, draws, losses and win rate count only games against Classified
-  teams; Declassified teams always count every game. The list of Classified teams is taken by `generate.py`
-  from the newest Approved Ops Tournament Companion PDF on Warhammer Community
-  ([downloads](https://www.warhammer-community.com/en-gb/downloads/kill-team/)) on every run, plus teams
-  released after it (their rules published later on the same page, or a team first played after the PDF
-  that is popular at once) – so it follows the rotation without changes to the code. Classified
-  tournaments (only Classified teams allowed) are recognised from the event's name and description, or as
-  Declassified when at least two players used Declassified teams; the Events tab shows them in "Events by
-  format". Without internet access the last downloaded list (`data/kt_classified.json`) is used.
-- **Nemesis tab** (Warhammer Underworlds only): click a warband or a deck in any table to show what is
-  played with it (with a deck selected, the card tables show only that deck's cards; the chips above the tables remove the filter); "Sort by" switches the tables between the
-  most played and the most successful (win rate, with the minimum number of players).
+- **Deck and deck combination tiles** (Warhammer Underworlds only): see [Nemesis decks](#nemesis-decks-warhammer-underworlds).
 
-### Parameters
+### Tabs
 
-| Parameter | Script | Meaning |
-|---|---|---|
-| `--game` | both | Game name. It does not have to be exact: `"Warhammer Underworlds"`, `warhammer-underworlds`, `WarhammerUnderworlds`, `underworlds`, `whu`, `aos`, `40k`, `kill team`… If the name is ambiguous, the script lists the candidates. |
-| `--start`, `--end` | both | Period as `YYYY-MM-DD` (aliases `--startDate`, `--endDate`). |
-| `--sources` | both | Comma-separated sources to use, default all: `bcp,championshub,shadeglass,newrecruit`. |
-| `--delay` | crawl | Seconds between API calls, default **2**. |
-| `--refresh` | crawl | Re-download the results of all events, including unchanged ones. |
-| `--db` | both | Path to the database (default `data/tourney.sqlite`). |
-| `--out` | generate | Output folder. |
-| `--no-excel` | generate | Do not create the Excel workbooks. |
+- **Events and players per month** (Overview, Events, Players): a month that is not over yet (the data ends before
+  its last day, e.g. a dashboard updated daily) is left out of these charts, so a third of a month does not look
+  like a sudden drop; the totals in the titles still count it. "Last month" keeps both its partial months.
+- **Events tab**: events by format, a **Grand Tournaments** panel (GT vs other events: count, share, attendance,
+  average size and a monthly chart) and the event list with a GT column.
+- **Map** (Events tab): events per country as a heat map in the current region and period, with the switch
+  "Events | Per million inhabitants" above it; click a country to drill down to it. A continent or a country zooms
+  the map in; the map can be dragged and zoomed with the + / − buttons. Online events are not on it (the note under
+  the map says how many there are). With a country selected, the map shows a circle per town instead (the bigger
+  the circle, the more events); distant parts of the country with events, and always the Canaries, Alaska and
+  Hawaii, are shown in framed insets. Town positions come from BCP venue coordinates; towns of the other sources are
+  matched by name, or taken from a small table in `countries.py` (`CITY_COORDS`) – the generator prints towns that
+  are still missing. A whole state or country given as the town (Shadeglass "USA - Connecticut", ChampionsHub
+  "Polska") gets no circle, only the note under the map.
+- **Factions tab**: the performance chart above a table with entries, win rate, percentile, share, events, wins,
+  draws, losses, 1st places and podiums (1st–3rd place). Below it:
+  - **Podium**: a bar chart of the 15 factions with the most podiums (split into 1st, 2nd and 3rd place) next to a
+    table with the podium rate (podiums / entries with a known placing);
+  - **Winners & losers**: the 10 factions whose win rate improved most and the 10 that declined most in the selected
+    period against the period of the same length just before it (a year against the previous year, the last N
+    months against the N months before), only factions with at least the minimum entries in each period (own slider;
+    default 10, 3 for Warhammer Underworlds). "All", the current edition and the oldest year have nothing to
+    compare with, so the panel is hidden there.
+  - **Classified / Declassified** (Kill Team, Teams tab) and **Tournament legal / Legacy** (Warhammer Underworlds)
+    switches – see [Game-specific features](#game-specific-features).
+- **Nemesis tab** (Warhammer Underworlds only): click a warband or a deck in any table to show what is played with
+  it (with a deck selected, the card tables show only that deck's cards; the chips above the tables remove the
+  filter); "Sort by" switches the tables between the most played and the most successful (win rate, with the
+  minimum number of players).
 
-The crawler is **incremental**: on the next run it re-downloads only the events
-that have changed in the source. Interrupting it (Ctrl+C) breaks nothing; the next run
-picks up where it stopped. Run time ≈ number of events × 2 s (e.g. 700 events ≈ 25 min).
-For big games (40k, AoS) this can take hours, so it is worth downloading in
-shorter periods.
+<!-- TODO PICTURE: Screenshot of the Events tab world map and a country town map with insets.
+     Suggested file: docs/img/map.png -->
+
+### Languages and appearance
+
+The dashboard is available in **English and Czech**. The language is picked automatically from the browser and
+operating-system settings (the order of preferred languages); Slovak gets the Czech version. If none of them is
+supported, **English** is used. The Excel workbook is generated in both languages (`…_en.xlsx`, `…_cs.xlsx`),
+and the dashboard links to the one matching the selected language. Event, city and faction names are kept as they
+are in the source.
+
+The dashboard follows the light/dark appearance setting of the operating system (or browser) and switches
+automatically, even while it is open. The colours of both modes are defined as CSS variables at the top of
+`template/style.css`. The header (game name, tabs, filters) has a faint tint of the game's colour, so games are
+told apart at a glance: Warhammer 40,000 slate blue, Age of Sigmar scarlet, Kill Team orange, Warhammer Underworlds
+crimson, Magic: The Gathering brown-orange (only these exact game names; other games keep the neutral background).
+
+<!-- TODO PICTURE: The same view in light and dark mode side by side, and on a phone.
+     Suggested file: docs/img/light-dark-phone.png -->
 
 ## How the statistics are calculated
 
-- **An event counts** if it has already taken place, is not a test event (flagged
-  as such in the source, or with a test word in its name, case-insensitive: "test", "Test01", "PS_TEST", "Testi", "tester", "Testing 123", Spanish "prueba"/"testeo"), is not
-  a league, has at least 2 players and at least 2 rounds played (fewer rounds = a test
-  event; rounds are taken from the results, for BCP also from the event status; events with
-  placings are always kept, except when all players have the same placing – BCP puts everyone 1st in an
-  event that never started). Unfinished or cancelled events without players are
-  excluded; the dashboard footer shows how many were excluded and why.
-- **Leagues** are long-running competitions, not single tournaments, so they are left out. Sources
-  rarely mark them (ChampionsHub does, BCP in practice does not), so an event also counts as a league
-  when it lasts 7 days or more, or 3 days or more with "league" (liga, ligue, lega…) in its name.
-  A one-day "4th round of the Czech league" is a normal tournament.
-- **Duplicates**: the same tournament may be published in more than one source. Events from
-  different sources on the same or a neighbouring day, in the same country are counted once when they
-  have a similar name, or the same number of players (at least 4) and the same city or a largely
-  identical field of factions (e.g. "Faraos Casual turnering april 2026" on Shadeglass = "CPH Monthly
-  April 2026" on BCP) – but never when their places are known and at least 10 km apart ("Store Championship
-  Brno" and "Store Championship Praha" stay two events). The copy with more results is kept. The generator
-  prints every duplicate it removes.
-- **Attendance** = the sum of players registered at events (a player who attends
-  several events is counted several times).
+### Which events count
+
+An event counts if it has already taken place and none of these applies (the dashboard footer shows how many
+were excluded and why):
+
+- **Test events**: flagged as such in the source, or with a test word in the name, case-insensitive: "test",
+  "Test01", "PS_TEST", "Testi", "tester", "Testing 123", Spanish "prueba"/"testeo".
+- **Placeholder names**: the whole name is "New Tournament", "Nowy turniej"…; "Warhammer Underworlds Tournament" is a
+  real name and stays.
+- **Another game** in the name: "Unmatched" – a Prague group entered its Unmatched tournaments on BCP as Warhammer
+  Underworlds.
+- **Leagues** – long-running competitions, not single tournaments. Sources rarely mark them (ChampionsHub does, BCP
+  in practice does not), so an event also counts as a league when it lasts 7 days or more, or 3 days or more with
+  "league" (liga, ligue, lega…) in its name. A one-day "4th round of the Czech league" is a normal tournament.
+- **Fewer than 2 players**, or **fewer than 2 rounds played** (a test event; rounds are taken from the results, for
+  BCP also from the event status). Events with placings are always kept, except when all players have the same
+  placing – BCP puts everyone 1st in an event that never started.
+- **Unfinished or cancelled** events are not loaded at all.
+- **Duplicates** (below).
+
+### Duplicates
+
+The same tournament may be published in more than one source. Events from different sources on the same or a
+neighbouring day, in the same country are counted once when they have a similar name, or the same number of
+players (at least 4) and the same city or a largely identical field of factions (e.g. "Faraos Casual turnering
+april 2026" on Shadeglass = "CPH Monthly April 2026" on BCP) – but never when their places are known and at least
+10 km apart ("Store Championship Brno" and "Store Championship Praha" stay two events). The copy with more results
+is kept. The generator prints every duplicate it removes.
+
+### Metrics
+
+- **Attendance** = the sum of players registered at events (a player who attends several events is counted several times).
 - **Win rate** = (wins + ½ draws) / games played.
-- **Avg percentile** = average placing converted to 0–100 (100 = winner, 0 = last),
-  so small and large events can be compared.
-- Events whose whole name is a **placeholder** ("New Tournament", "Nowy turniej"…) are excluded as trial
-  events; "Warhammer Underworlds Tournament" is a real name and stays. Events with **another game** in the name
-  ("Unmatched" – a Prague group entered its Unmatched tournaments on BCP as Warhammer Underworlds) are excluded too.
-- **Faction statistics** leave out (the events still count in event and attendance numbers):
-  events with hidden results (`hidePlacings`), events with fewer than 6 players (one result would move
-  the percentile too much), and players who did not finish the event (BCP `dropped`, Shadeglass
-  `dnf`, New Recruit drop-outs), and events where at least 75 % of the players (and at least 5) have the same
-  faction – the factions were not filled in (BCP then shows the game's first faction, e.g. Age of Sigmar "Beasts of
-  Chaos") or it was a themed event (the generator lists them). **Byes** and **mirror matches** (the same faction on both sides) are not
-  counted in win rate where the source tells them apart: byes on BCP, ChampionsHub, Shadeglass and New
-  Recruit, mirror matches on BCP, Shadeglass and New Recruit (ChampionsHub would need the pairings of
-  every round to be downloaded). For BCP the crawler downloads the round pairings of every event (one
-  extra API call per event). The dashboard footer shows how many results were left out.
-- **Factions** are matched across sources by name, ignoring case, accents, apostrophes and a leading
-  "The" ("Borgit’s Beastgrabbaz" = "Borgit's Beastgrabbaz", "The Jaws of Itzl" = "Jaws of Itzl"); names that
-  differ only by a typo (over 90 % similar, e.g. "Condemners" / "Condemnors") are merged too. Names that
-  differ more are listed in `FACTION_ALIASES` in `common.py`.
-- **Countries**: BCP returns them inconsistently (`CZ`, `Česko`, `Czechia`, `España`, `Россия`…).
-  They are normalised using the table in `countries.py`. An unknown name is
-  estimated from the nearest event with a known country (within 300 km). The
-  generator prints unrecognised values and the dashboard lists them in the footer,
-  so they can be added to `countries.py`.
-- **Towns**: many BCP venues have no town. It is then taken (`countries.py`) from a region that is a
-  single city ("Hlavní město Praha" → Praha, Oslo, Bangkok…), otherwise from the address (the part
-  before the country without postcode and numbers: "Dvorská 258, Hradec Králové 503 11, Česko" →
-  Hradec Králové; a part that is the region, a county or a street is skipped). In the UK a postcode
-  alone is enough: its area gives the town (NG7 2WS → Nottingham), but a town in the address wins
-  ("…, Addlestone KT15 2GB, UK" → Addlestone, not Kingston upon Thames).
+- **Avg percentile** = average placing converted to 0–100 (100 = winner, 0 = last), so small and large events can be compared.
+
+### Faction statistics
+
+Faction statistics leave out (the events still count in event and attendance numbers):
+
+- events with hidden results (`hidePlacings`);
+- events with fewer than 6 players (one result would move the percentile too much);
+- events where at least 75 % of the players (and at least 5) have the same faction – the factions were not filled
+  in (BCP then shows the game's first faction, e.g. Age of Sigmar "Beasts of Chaos") or it was a themed event (the
+  generator lists them);
+- players who did not finish the event (BCP `dropped`, Shadeglass `dnf`, New Recruit drop-outs).
+
+**Byes** and **mirror matches** (the same faction on both sides) are not counted in win rate where the source tells
+them apart: byes on BCP, ChampionsHub, Shadeglass and New Recruit, mirror matches on BCP, Shadeglass and New Recruit
+(ChampionsHub would need the pairings of every round to be downloaded). For BCP the crawler downloads the round
+pairings of every event (one extra API call per event). The dashboard footer shows how many results were left out.
+
+**Factions** are matched across sources by name, ignoring case, accents, apostrophes and a leading "The"
+("Borgit’s Beastgrabbaz" = "Borgit's Beastgrabbaz", "The Jaws of Itzl" = "Jaws of Itzl"); names that differ only
+by a typo (over 90 % similar, e.g. "Condemners" / "Condemnors") are merged too. Names that differ more are listed
+in `FACTION_ALIASES` in `common.py`.
+
+### Countries and towns
+
+- **Countries**: BCP returns them inconsistently (`CZ`, `Česko`, `Czechia`, `España`, `Россия`…). They are
+  normalised using the table in `countries.py`. An unknown name is estimated from the nearest event with a known
+  country (within 300 km). The generator prints unrecognised values and the dashboard lists them in the footer, so
+  they can be added to `countries.py`.
+- **Towns**: many BCP venues have no town. It is then taken (`countries.py`) from a region that is a single city
+  ("Hlavní město Praha" → Praha, Oslo, Bangkok…), otherwise from the address (the part before the country without
+  postcode and numbers: "Dvorská 258, Hradec Králové 503 11, Česko" → Hradec Králové; a part that is the region, a
+  county or a street is skipped). In the UK a postcode alone is enough: its area gives the town (NG7 2WS →
+  Nottingham), but a town in the address wins ("…, Addlestone KT15 2GB, UK" → Addlestone, not Kingston upon Thames).
 
 ## Game formats
 
@@ -219,37 +328,60 @@ in every format), Spanish "rival" (opponent) or "World Championship". Formats th
 edition are recognised only for events before the new edition (Underworlds Championship and Relic only
 before 16 Nov 2024).
 
-Format statistics (a panel in Overview and on the Events tab, a Format column in the event list and Excel) are shown only when the complete data
-contains at least two different known formats. Filtering by region or period does not hide them, so you can
-see that a country plays only one format. Supported games: Warhammer Underworlds, Warhammer 40,000,
-Star Wars Unlimited, Lorcana, X-Wing, Blood Bowl, Star Wars Legion, Pokémon, Yu-Gi-Oh! and Magic: The Gathering.
-Others can be added in `formats.py`.
+Format statistics (a panel in Overview and on the Events tab, a Format column in the event list and Excel) are
+shown only when the complete data contains at least two different known formats. Filtering by region or period
+does not hide them, so you can see that a country plays only one format.
 
-For Warhammer Underworlds the players' decklists are used as well: an event whose name and description
-do not tell the format is a Nemesis event when at least 75 % of its players entered a recognised decklist
-and at least 90 % of those lists are Nemesis decks (at least 3).
+| Game | Notes |
+|---|---|
+| Warhammer 40,000 | formats defined in `formats.py` |
+| Age of Sigmar | the points limit: 2000 pts (the standard), 1000 pts, 1500 pts, otherwise unknown; an event naming no limit counts as 2000 when it has at least 8 players or 3 rounds. **Spearhead** events are a separate game and left out of AoS. |
+| Kill Team | Classified / Declassified (see [Kill Team Classified](#kill-team-classified)) |
+| Warhammer Underworlds | Nemesis, Rivals…; decklists decide events with an unknown format (see [Nemesis decks](#nemesis-decks-warhammer-underworlds)) |
+| Magic: The Gathering, Star Wars Unlimited, Lorcana, X-Wing, Blood Bowl, Star Wars Legion, Pokémon, Yu-Gi-Oh! | formats defined in `formats.py` |
 
-## Nemesis decks (Warhammer Underworlds)
+Other games can be added in `formats.py`.
+
+## Game-specific features
+
+### Kill Team Classified
+
+The **All / Classified / Declassified** switch on the Teams tab shows all teams, only Classified or only
+Declassified ones. Under Classified, wins, draws, losses and win rate count only games against Classified teams;
+Declassified teams always count every game.
+
+The list of Classified teams is taken by `generate.py` from the newest Approved Ops Tournament Companion PDF on
+Warhammer Community ([downloads](https://www.warhammer-community.com/en-gb/downloads/kill-team/)) on every run,
+plus teams released after it (their rules published later on the same page, or a team first played after the PDF
+that is popular at once) – so it follows the rotation without changes to the code. Without internet access the
+last downloaded list (`data/kt_classified.json`) is used.
+
+Classified tournaments (only Classified teams allowed) are recognised from the event's name and description, or as
+Declassified when at least two players used Declassified teams; the Events tab shows them in "Events by format".
+
+### Nemesis decks (Warhammer Underworlds)
+
+<!-- TODO PICTURE: Screenshot of the Nemesis tab with a warband selected (chips, warband + decks table).
+     Suggested file: docs/img/nemesis.png -->
 
 The **Nemesis** tab and two tiles (most played deck and most played deck combination, with deck abbreviations
-such as "BA+CC") appear only for Warhammer Underworlds. They use only events in the Nemesis format and
-the same players as the warband statistics (events with fewer than 6 players and players who did not
-finish are left out). Tables (top 12): warband + decks and deck combinations (number of players, share,
-win rate, wins, draws, losses, podiums), single decks (players, share, win rate), and the most frequent
-objectives, ploys and upgrades.
+such as "BA+CC") appear only for Warhammer Underworlds. They use only events in the Nemesis format and the same
+players as the warband statistics (events with fewer than 6 players and players who did not finish are left out).
+Tables (top 12): warband + decks and deck combinations (number of players, share, win rate, wins, draws, losses,
+podiums), single decks (players, share, win rate), and the most frequent objectives, ploys and upgrades.
 
-In the **2nd edition** (Embergard, since 16 Nov 2024) a Nemesis deck is built from the cards of two
-Rivals decks; in the **1st edition** from the warband's own cards plus one universal Rivals deck (so deck
-combinations exist only for the 2nd edition). Cards with the same name are the same card and a deck holds each
-name once, so a card found in several Rivals decks can come from any of them.
+In the **2nd edition** (Embergard, since 16 Nov 2024) a Nemesis deck is built from the cards of two Rivals decks;
+in the **1st edition** from the warband's own cards plus one universal Rivals deck (so deck combinations exist only
+for the 2nd edition). Cards with the same name are the same card and a deck holds each name once, so a card found
+in several Rivals decks can come from any of them.
 
 **Card catalogue**: the crawler downloads the cards of all Rivals decks of the Nemesis format from
-[UnderworldsDB](https://www.underworldsdb.com) into the `cards` table – the 2nd edition on every run (a
-new deck appears as soon as UnderworldsDB lists it), the finished 1st edition once (again with `--refresh`).
+[UnderworldsDB](https://www.underworldsdb.com) into the `cards` table – the 2nd edition on every run (a new deck
+appears as soon as UnderworldsDB lists it), the finished 1st edition once (again with `--refresh`).
 
-**Where decklists come from**: ChampionsHub and Shadeglass registrations store the two chosen decks;
-Shadeglass and New Recruit lists and BCP army lists are free text (BCP needs a premium account, see below).
-The text is recognised in this order:
+**Where decklists come from**: ChampionsHub and Shadeglass registrations store the two chosen decks; Shadeglass and
+New Recruit lists and BCP army lists are free text (BCP needs a premium account, see
+[Access tokens](#access-tokens)). The text is recognised in this order:
 
 1. an UnderworldsDB link (`shared.php?deck=0,ES2,EK3,…`) or card codes at the start of lines
    (`ES1 - Sally Forth`, also in other languages) – the complete card list;
@@ -258,98 +390,71 @@ The text is recognised in this order:
    "DS/EoK"), also misspelt ("Cauntdown to Cataclism", "Void cursed") or in Spanish ("Asalto-Furia",
    "Pillaje y saqueo"). When the text also contains words that are not decks, only full deck names count.
 
-A complete card list is a Nemesis deck when two Rivals decks cover all its cards (1st edition: the
-warband's cards plus one universal deck); a list fully inside one deck is a Rivals deck. When several
-pairs are possible, the pair whose decks contribute the most cards of their own wins. Links to
-underworlds-deckers.com (no longer working) and wunderworlds.club (its card numbers cannot be resolved)
-are not recognised. The generator prints how many decklists were recognised and how.
+A complete card list is a Nemesis deck when two Rivals decks cover all its cards (1st edition: the warband's cards
+plus one universal deck); a list fully inside one deck is a Rivals deck. When several pairs are possible, the pair
+whose decks contribute the most cards of their own wins. Links to underworlds-deckers.com (no longer working) and
+wunderworlds.club (its card numbers cannot be resolved) are not recognised. The generator prints how many decklists
+were recognised and how.
 
-## Sources
+An event whose name and description do not tell the format is a Nemesis event when at least 75 % of its players
+entered a recognised decklist and at least 90 % of those lists are Nemesis decks (at least 3).
 
-| Source | What is read |
-|---|---|
-| Best Coast Pairings | unofficial API (`newprod-api.bestcoastpairings.com`): event search, event players with placings, round pairings; for Warhammer Underworlds also army lists (premium account, see below) |
-| ChampionsHub | the web app's public API (`api.championshub.app`): finished events, event detail, registered players with final results. The list of games is read from the web app itself, so games added to ChampionsHub later are found automatically. |
-| New Recruit | the army builder's open RPC API (`newrecruit.eu/api/rpc`): closed tournaments, tournament detail, match reports (score and faction of both players) and army lists. All editions of a game count as one game ("Age of Sigmar 3.0" + "4.0"). New Recruit has few tournaments (e.g. 25 for AoS 4.0 in total), but it can add events that are not elsewhere. Results are computed from the match reports (higher score wins, equal score is a draw); players are ranked by points, then total score, unless the tournament has its own rankings. |
-| Shadeglass | the web app's API (`shadeglass.eu`): events with players (W/D/L, points, glory, warband). Warhammer Underworlds only (mostly Poland, 2018–2026); for any other game the source is skipped. Needs your access token, see below. |
+### Tournament-legal warbands (Warhammer Underworlds)
 
-ChampionsHub stores dates as local midnight converted to UTC without a time zone; the local date is
-recovered with an approximate offset per continent.
+The **All / Tournament legal / Legacy** switch on the Factions tab shows all warbands, only those allowed at
+tournaments or only Legacy ones. The lists (`wu_nemesis.LEGAL_WARBANDS` / `LEGACY_WARBANDS`) follow the Organised
+Play format rules of February 2026: the Rivals and Nemesis formats allow every warband with the Embergard or
+Spitewood season icon plus 13 free downloads; all others are Legacy. They are written out by name as on
+[UnderworldsDB](https://www.underworldsdb.com/warbands.php), which marks the same warbands as OP-legal; update them
+when a new format document comes out. The filter applies today's legality to the whole period. A warband name not
+found in either list is printed by the generator and is shown only under "All".
 
-### Shadeglass access token
+## Data sources
 
-Shadeglass shows events older than 30 days only to logged-in users, so the crawler uses your token:
+| Source | Abbr. | What is read |
+|---|---|---|
+| [Best Coast Pairings](https://www.bestcoastpairings.com) | BCP | unofficial API (`newprod-api.bestcoastpairings.com`): event search, event players with placings, round pairings; for Warhammer Underworlds also army lists (premium account, see [Access tokens](#access-tokens)) |
+| [ChampionsHub](https://championshub.app) | CH | the web app's public API (`api.championshub.app`): finished events, event detail, registered players with final results. The list of games is read from the web app itself, so games added to ChampionsHub later are found automatically. |
+| [New Recruit](https://www.newrecruit.eu) | NR | the army builder's open RPC API (`newrecruit.eu/api/rpc`): closed tournaments, tournament detail, match reports (score and faction of both players) and army lists |
+| [Shadeglass](https://shadeglass.eu) | SG | the web app's API (`shadeglass.eu`): events with players (W/D/L, points, glory, warband). Warhammer Underworlds only (mostly Poland, 2018–2026); for any other game the source is skipped. Needs your access token, see [Access tokens](#access-tokens). |
 
-1. log in at https://shadeglass.eu in your browser,
-2. open the developer console on that page (Chrome: `Cmd+Option+J`) and run
-   `copy(JSON.parse(localStorage.getItem('ngStorage-currentUser')).token)` – the token is copied to the clipboard,
-3. save it: `pbpaste > secrets/shadeglass.token` (the `secrets/` folder is not committed; the
-   `SHADEGLASS_TOKEN` environment variable works too).
+Source specifics:
 
-### BCP token (decklists)
-
-BCP shows army lists only to logged-in users with a premium subscription. Results download without it;
-for Warhammer Underworlds decklists the crawler uses your token:
-
-1. log in at https://www.bestcoastpairings.com in your browser,
-2. open the developer console on that page and run
-   `copy(localStorage.getItem('AuthIdentityServiceProvider.web-app.refreshToken'))`,
-3. save it: `pbpaste > secrets/bcp.token` (or set the `BCP_TOKEN` environment variable).
-
-It is a long-lived refresh token; the crawler exchanges it for a short-lived access token itself. Without
-a token, or when the account has no premium subscription, the crawler prints a warning that decklists
-cannot be downloaded from BCP and continues. One army list = one API call, so the first download of a
-big game takes hours (every list is downloaded only once).
-
-### Shadeglass
-
-If the token is missing, expired or refused, the crawler prints a warning, skips Shadeglass and
-runs the other sources normally. Shadeglass does not store the final placing; it is computed from
-tournament points and the event's tie-breaker (opponents' results or glory difference). The
-organiser's format choice is used as well: Nemesis and Rivals directly, Championship only when the
-name and description do not mention a format (it is probably the form's default).
-
-**Database model** (`data/tourney.sqlite`, the same for all sources): `games` (each source's game
-catalogue), `events` (event list entries), `event_details` (players and results) and `event_extra`
-(BCP round pairings and army lists), each keyed by `source` + the source's own id and keeping the
-source's original JSON; `cards` holds the Underworlds card catalogue. An older BCP-only
-`data/bcp.sqlite` is migrated automatically on the first run (the old file is kept).
-
-**Tournament-legal warbands** (`wu_nemesis.LEGAL_WARBANDS` / `LEGACY_WARBANDS`): the Organised Play
-format rules of February 2026 allow in the Rivals and Nemesis formats every warband with the Embergard
-or Spitewood season icon plus 13 free downloads; all others are Legacy. The lists are written out by name
-as on [UnderworldsDB](https://www.underworldsdb.com/warbands.php), which marks the same warbands as
-OP-legal; update them when a new format document comes out. The filter applies today's legality to the
-whole period. A warband name not found in either list is printed by the generator and is shown only
-under "All".
-
-**Adding a source**: write a module in `sources/` with `list_games`, `crawl` and `load` (converting the
-source's data to the common event format described in `sources/__init__.py`) and add it to `SOURCES`.
+- **ChampionsHub** stores dates as local midnight converted to UTC without a time zone; the local date is recovered
+  with an approximate offset per continent.
+- **New Recruit** counts all editions of a game as one game ("Age of Sigmar 3.0" + "4.0"). It has few tournaments
+  (e.g. 25 for AoS 4.0 in total), but it can add events that are not elsewhere. Results are computed from the match
+  reports (higher score wins, equal score is a draw); players are ranked by points, then total score, unless the
+  tournament has its own rankings.
+- **Shadeglass** does not store the final placing; it is computed from tournament points and the event's tie-breaker
+  (opponents' results or glory difference). The organiser's format choice is used as well: Nemesis and Rivals
+  directly, Championship only when the name and description do not mention a format (it is probably the form's
+  default).
 
 ## Daily update and publishing
 
-The public dashboards (Warhammer Underworlds at http://underworlds.example.com/, Kill Team at
-http://kill-team.example.com/, Age of Sigmar at http://age-of-sigmar.example.com/, Warhammer 40,000 at
-http://40k.example.com/) are updated by the
-server once a day. The dashboards are listed in `dashboards.json`:
+Public dashboards can be updated once a day. They are listed in `dashboards.json`:
 
 ```json
 {"slug": "warhammer-underworlds", "game": "underworlds", "start": "2018-01-01", "excel": true,
- "remote": "/underworlds", "url": "http://underworlds.example.com/"}
+ "remote": "/underworlds", "url": "https://example.com/"}
 ```
 
-`daily.py` goes through them: it downloads the events of the last 7 days again (`--refresh`, so
-details added later, such as decklists, are picked up), regenerates the dashboard (from `start` until today)
-into `dashboards/<slug>/` and uploads it with `publish.py`. A dashboard is regenerated only when something it is
-made of changed since its last generation: the game's data in the database (events, details, pairings – a
-re-download with the same content is no change), the Kill Team Classified list, the code (`*.py`, `sources/`,
-`template/`) or its entry in `dashboards.json`; a fingerprint of these is kept in `data/generated/<slug>.json`.
-Otherwise the dashboard stays exactly as it is (the date in its footer too) and nothing is uploaded; `--force`
-regenerates anyway. `"excel": false` leaves out the Excel workbooks – Age of
-Sigmar and Warhammer 40,000 have them off: on the server they took most of the run time. The web hosting runs no scripts: `publish.py`
-uploads over FTP (lftp, explicit TLS) only the files whose content changed since the last upload (SHA-256 kept in
-`data/published/<slug>.json`), `index.html` last, and deletes files that no longer exist. The hosting
-login is in `secrets/hosting.json` (`{"host", "port", "user", "password"}`, FTP; `tls_fingerprint` = SHA-1 of the hosting's self-signed certificate, the only one accepted).
+`daily.py` goes through them: it downloads the events of the last 7 days again (`--refresh`, so details added later,
+such as decklists, are picked up), regenerates the dashboard (from `start` until today) into `dashboards/<slug>/` and
+uploads it with `publish.py`.
+
+- A dashboard is **regenerated only when something it is made of changed** since its last generation: the game's
+  data in the database (events, details, pairings – a re-download with the same content is no change), the Kill
+  Team Classified list, the code (`*.py`, `sources/`, `template/`) or its entry in `dashboards.json`; a fingerprint
+  of these is kept in `data/generated/<slug>.json`. Otherwise the dashboard stays exactly as it is (the date in its
+  footer too) and nothing is uploaded; `--force` regenerates anyway.
+- `"excel": false` leaves out the Excel workbooks – useful for games where generating them would take very long,
+  e.g. Warhammer 40,000.
+- The web hosting runs no scripts: `publish.py` uploads over FTP (lftp, explicit TLS) only the files whose content
+  changed since the last upload (SHA-256 kept in `data/published/<slug>.json`), `index.html` last, and deletes files
+  that no longer exist. The hosting login is in `secrets/hosting.json` (`{"host", "port", "user", "password"}`, FTP;
+  `tls_fingerprint` = SHA-1 of the hosting's self-signed certificate, the only one accepted).
 
 ```bash
 python3 daily.py [--only SLUG] [--days 7] [--no-upload] [--force]
@@ -357,32 +462,99 @@ python3 publish.py SLUG [--all]       # upload by hand; --all = every file
 ```
 
 **Adding a dashboard**: add an entry to `dashboards.json`, download its history once by hand
-(`crawl.py --game … --start …`; big games take hours), push to GitHub – the next daily run picks it up.
-The server has `openpyxl` 3.1.3 and `pypdf` 3.17.4 (the last versions for Python 3.6; `pip install --user`).
+(`crawl.py --game … --start …`; big games take hours) – the next daily run picks it up.
 
-**The server** (Python 3.6): the repository is cloned in
-`~/tourney-stats` with a read-only GitHub deploy key; `~/tourney-stats-local/` holds the key, `git-ssh.sh`
-and current CA certificates (`cacert.pem` – the system ones are outdated). Cron runs `cron/run-daily.sh`,
-which does `git pull` (so a push to GitHub is deployed by the next run) and then `daily.py`.
-Only root has a crontab (web UI), every day at 5:00:
+**Scheduling**: run `daily.py` once a day, e.g. from cron:
 
 ```
-su user -c "HOME=/home/user /home/user/tourney-stats/cron/run-daily.sh > /home/user/tourney-stats/logs/cron-last.out 2>&1"
+0 5 * * * cd /path/to/tourney-stats && python3 daily.py
 ```
 
-## Files
+`cron/run-daily.sh` is an example wrapper that first updates the code with `git pull` and then runs `daily.py`.
 
-- `crawl.py`: downloads the data of all sources into SQLite
-- `daily.py`, `publish.py`, `dashboards.json`, `cron/run-daily.sh`: daily update and upload to the web hosting
-- `generate.py`: combines the sources (leagues, duplicates), calculations, builds the dashboard and the Excel workbooks
-- `sources/`: one module per source (`bcp.py`, `championshub.py`, `shadeglass.py`, `newrecruit.py`) and the common interface (`__init__.py`)
-- `common.py`: HTTP client (rate limiting, retries on errors), database, name matching
-- `countries.py`: country and continent normalisation
-- `formats.py`: game format definitions and detection
-- `wu_nemesis.py`: Warhammer Underworlds card catalogue (UnderworldsDB) and decklist recognition
-- `template/`: dashboard HTML, CSS, JS, translations (`i18n.js`), a local copy of Apache ECharts 5.6.0 and
-  `world.js` (country outlines for the world map: Natural Earth 1:50m, public domain, simplified, keyed by ISO 3166 alpha-2)
-- `tests/`: regression tests of the data rules – `python3 tests/run.py` (no extra libraries, no internet, no database;
-  `python3 tests/run.py formats` runs only the tests whose name contains "formats")
+## How it works
 
-All sources are unofficial APIs; they may change at any time.
+1. **Crawl** (`crawl.py`): the game name is resolved in every source, each source's events in the period are
+   listed and their details downloaded – only new or changed ones – through a shared HTTP client with rate limiting
+   and retries. The source's original JSON is stored in SQLite, so the generator can change without re-crawling.
+2. **Load**: each source converts its raw data into a common event format (name, date, country, players, format
+   hints, results with faction, placing and W/D/L).
+3. **Clean**: exclusion rules, then duplicates across sources are removed.
+4. **Build** (`generate.py`): countries and towns are normalised, factions merged across sources, formats detected;
+   the result is written as compact columnar arrays into `data.js` next to a copy of `template/`, plus the Excel
+   workbooks.
+5. **Display**: `app.js` computes all statistics in the browser from `data.js`, so filters respond instantly and no
+   server is needed.
+
+**Database model** (`data/tourney.sqlite`, the same for all sources): `games` (each source's game catalogue),
+`events` (event list entries), `event_details` (players and results) and `event_extra` (BCP round pairings and army
+lists), each keyed by `source` + the source's own id and keeping the source's original JSON; `cards` holds the
+Underworlds card catalogue. An older BCP-only `data/bcp.sqlite` is migrated automatically on the first run (the old
+file is kept).
+
+### Project structure
+
+| Path | Contents |
+|---|---|
+| `crawl.py` | Downloads the data of all sources into SQLite |
+| `generate.py` | Combines the sources (leagues, duplicates), calculations, builds the dashboard and the Excel workbooks |
+| `sources/` | One module per source (`bcp.py`, `championshub.py`, `shadeglass.py`, `newrecruit.py`) and the common interface (`__init__.py`) |
+| `common.py` | HTTP client (rate limiting, retries on errors), database, name matching |
+| `countries.py` | Country, continent and town normalisation |
+| `formats.py` | Game format definitions and detection |
+| `wu_nemesis.py` | Warhammer Underworlds card catalogue (UnderworldsDB) and decklist recognition |
+| `kt_classified.py` | Kill Team Classified list from Warhammer Community |
+| `daily.py`, `publish.py`, `dashboards.json`, `cron/run-daily.sh` | Daily update and upload to the web hosting |
+| `template/` | Dashboard HTML, CSS, JS, translations (`i18n.js`), a local copy of Apache ECharts 5.6.0 and `world.js` (country outlines for the world map) |
+| `tests/` | Regression tests of the data rules |
+
+### Extending
+
+- **Adding a source**: write a module in `sources/` with `list_games`, `crawl` and `load` (converting the source's
+  data to the common event format described in `sources/__init__.py`) and add it to `SOURCES`.
+- **Adding a language**: add a block with the same keys to `template/i18n.js` and another translation column in
+  `generate.py` (Excel) and `countries.py` (countries).
+- **Adding a game's formats**: define them in `formats.py`.
+
+## Testing
+
+```bash
+python3 tests/run.py            # all tests
+python3 tests/run.py formats    # only the tests whose name contains "formats"
+```
+
+The tests cover the data rules (formats, duplicates, countries and towns, faction merging, decklists, each source's
+results). They need no extra libraries, no internet and no database, and run on Python 3.6 too.
+
+## Troubleshooting
+
+| Problem | What to do |
+|---|---|
+| The script lists several candidate games | The game name is ambiguous. Use a more exact name from the list. |
+| `Shadeglass` is skipped with a warning | The Shadeglass token is missing, expired or refused. Get a new one, see [Access tokens](#access-tokens). |
+| "decklists cannot be downloaded from BCP" | The BCP token is missing or the account has no premium subscription. Results still download. |
+| The crawl takes hours | Expected for big games (one API call every 2 s). Interrupt it any time and run it again, or download shorter periods. |
+| The generator prints an unknown country | Add the value to the alias table in `countries.py`. |
+| The generator prints a town without a position | Add it to `CITY_COORDS` in `countries.py`. |
+| Kill Team dashboard without internet | The last downloaded Classified list (`data/kt_classified.json`) is used. |
+| Faction statistics look split | Two spellings of one faction were not merged. Add them to `FACTION_ALIASES` in `common.py`. |
+
+## Disclaimer
+
+This project is not affiliated with, endorsed by, or supported by Best Coast Pairings, ChampionsHub, New Recruit,
+Shadeglass, UnderworldsDB or Games Workshop. All sources are unofficial APIs; they may change or stop working at any
+time. Game and faction names are trademarks of their respective owners.
+
+## License
+
+Released under the [WTFPL](http://www.wtfpl.net/) – Do What The F*ck You Want To Public License, see [LICENSE](LICENSE).
+
+## Credits
+
+- [Apache ECharts](https://echarts.apache.org/) 5.6.0 for the charts and maps
+- [Natural Earth](https://www.naturalearthdata.com/) 1:50m country outlines (public domain), simplified for the world map
+- [openpyxl](https://openpyxl.readthedocs.io/) for the Excel workbooks
+- [pypdf](https://pypdf.readthedocs.io/) for reading the Kill Team Tournament Companion
+- [UnderworldsDB](https://www.underworldsdb.com) for the Warhammer Underworlds card catalogue
+- [Best Coast Pairings](https://www.bestcoastpairings.com), [ChampionsHub](https://championshub.app),
+  [New Recruit](https://www.newrecruit.eu) and [Shadeglass](https://shadeglass.eu) for the tournament data

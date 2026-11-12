@@ -1,199 +1,308 @@
 # Tourney stats
 
+**Offline dashboard statistik turnajů libovolné deskové hry, sestavený z více turnajových webů.**
+
+[![Python 3.6+](https://img.shields.io/badge/python-3.6%2B-blue?logo=python&logoColor=white)](https://www.python.org/)
+[![SQLite](https://img.shields.io/badge/database-SQLite-003B57?logo=sqlite)](https://www.sqlite.org/)
+[![Apache ECharts](https://img.shields.io/badge/charts-Apache%20ECharts-AA344D?logo=apacheecharts)](https://echarts.apache.org/)
+[![Jazyky: CS | EN](https://img.shields.io/badge/jazyky-CS%20%7C%20EN-lightgrey)](#jazyky-a-vzhled)
+[![Licence: WTFPL](https://img.shields.io/badge/licence-WTFPL-brightgreen)](http://www.wtfpl.net/)
+
 *English version: [README.md](README.md)*
 
-Offline dashboard turnajů pro libovolnou hru, který spojuje data z více turnajových webů –
-zatím **Best Coast Pairings** (BCP), **ChampionsHub** (CH), **New Recruit** (NR) a u Warhammer
-Underworlds také **Shadeglass** (SG):
-počet turnajů za měsíc, počty hráčů a úspěšnost frakcí (warband, armád…),
-vše s drill-downem Svět → kontinent → země. Výstup je složka s `index.html`,
-která funguje bez internetu i bez serveru, a k ní sešit Excelu.
+![Dashboard Kill Teamu, záložka Přehled](docs/img/overview-cs.png)
 
-## Instalace (jednou)
+Tourney stats stahuje výsledky turnajů z **Best Coast Pairings** (BCP), **ChampionsHub** (CH),
+**New Recruit** (NR) a u Warhammer Underworlds také ze **Shadeglass** (SG), spojí je do jedné sady dat
+a udělá z nich dashboard: počet turnajů za měsíc, účasti hráčů a úspěšnost frakcí (warband, armád, týmů…),
+vše s drill-downem Svět → kontinent → země. Výstup je složka s `index.html`, která funguje bez internetu
+i bez serveru, a k ní sešity Excelu v češtině a angličtině.
 
-Potřeba je Python 3.6+ (server, na kterém běží denní aktualizace, má 3.6). Crawler používá jen standardní knihovnu,
-pro export do Excelu je potřeba `openpyxl` a pro seznam Classified týmů Kill Teamu `pypdf`:
+## Obsah
+
+- [Funkce](#funkce)
+- [Požadavky](#požadavky)
+- [Instalace](#instalace)
+- [Rychlý start](#rychlý-start)
+- [Nastavení](#nastavení)
+- [Ovládání dashboardu](#ovládání-dashboardu)
+- [Jak se počítají statistiky](#jak-se-počítají-statistiky)
+- [Formáty hry](#formáty-hry)
+- [Funkce pro jednotlivé hry](#funkce-pro-jednotlivé-hry)
+- [Zdroje dat](#zdroje-dat)
+- [Denní aktualizace a publikování](#denní-aktualizace-a-publikování)
+- [Jak to funguje](#jak-to-funguje)
+- [Testy](#testy)
+- [Řešení problémů](#řešení-problémů)
+- [Upozornění](#upozornění)
+- [Licence](#licence)
+- [Poděkování](#poděkování)
+
+## Funkce
+
+- **Libovolná hra**, kterou zná aspoň jeden zdroj; název nemusí být přesný (`40k`, `aos`, `kill team`, `underworlds`, `whu`…).
+- **Spojení více zdrojů**: stejný turnaj zveřejněný na dvou webech se počítá jednou.
+- **Čistá data**: testovací turnaje, zástupné názvy, ligy, turnaje, které neproběhly, a omylem zapsané jiné hry se vynechávají – patička říká kolik a proč.
+- **Drill-down regionů** Svět → kontinent → země, s teplotní mapou světa a mapou měst každé země.
+- **Filtr období**: aktuální edice hry, nejnovější rok, poslední 1 / 3 / 6 měsíců, starší roky.
+- **Statistiky frakcí**: výskyty, win rate, percentil, výhry / remízy / prohry, 1. místa, pódia, vzestupy a pády mezi obdobími.
+- **Rozpoznání formátu** z polí zdroje, názvů a popisů turnajů v mnoha jazycích (Nemesis, Rivals, 2000 pts, Classified…).
+- **Kill Team**: Classified / Declassified týmy i turnaje, automaticky podle oficiální rotace.
+- **Warhammer Underworlds**: rozpoznávání Nemesis decklistů (decky, kombinace decků, karty), warbandy povolené na turnajích / Legacy.
+- Přepínač **Pouze velké turnaje** (aspoň 16 hráčů a 4 kola).
+- **Plně offline výstup**: jedna složka, otevíraná přes `file://`, kterou lze zkopírovat nebo komukoli poslat.
+- **Sešity Excelu** v češtině a angličtině.
+- Dashboard v **češtině a angličtině**, **světlý a tmavý režim**, použitelný na telefonu i tabletu.
+- **Přírůstkový crawler**: ohleduplný (jedno volání API za 2 s), lze ho kdykoli přerušit, znovu stahuje jen změněné turnaje.
+- **Denní aktualizace** s uploadem změněných souborů přes FTP; nenáročná, zvládne ji i malý domácí server.
+
+## Požadavky
+
+- **Python 3.6 nebo novější.** Crawler používá jen standardní knihovnu. Na Pythonu 3.6 nainstalujte poslední
+  verze, které ho podporují: `openpyxl` 3.1.3 a `pypdf` 3.17.4.
+- [`openpyxl`](https://openpyxl.readthedocs.io/) pro export do Excelu a [`pypdf`](https://pypdf.readthedocs.io/)
+  pro seznam Classified týmů Kill Teamu (`requirements.txt`).
+- Internet pro stahování dat a pro generování dashboardů Kill Teamu (seznam Classified týmů).
+- Volitelné přístupové tokeny: Shadeglass (turnaje starší 30 dnů) a prémiový účet BCP (decklisty Warhammer
+  Underworlds) – viz [Přístupové tokeny](#přístupové-tokeny).
+- Libovolný moderní prohlížeč pro otevření dashboardu.
+
+## Instalace
 
 ```bash
+git clone https://github.com/honzaskypala/tourney-stats.git
+cd tourney-stats
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 ```
 
-## Použití
+## Rychlý start
 
-**1. Stažení dat**: uloží se do `data/tourney.sqlite`. Hra se hledá v každém zdroji; zdroje,
-které ji nemají, se přeskočí.
+1. **Stáhněte data** do `data/tourney.sqlite`. Hra se hledá v každém zdroji; zdroje, které ji nemají,
+   se přeskočí.
 
-```bash
-.venv/bin/python crawl.py --game underworlds --start 2025-01-01 --end 2026-10-31
-```
+   ```bash
+   .venv/bin/python crawl.py --game underworlds --start 2025-01-01 --end 2026-10-31
+   ```
 
-**2. Vygenerování dashboardu**: vznikne `dashboards/<hra>_<od>_<do>/`.
+2. **Vygenerujte dashboard** do `dashboards/<hra>_<od>_<do>/`.
 
-```bash
-.venv/bin/python generate.py --game underworlds --start 2025-01-01 --end 2026-10-31
-```
+   ```bash
+   .venv/bin/python generate.py --game underworlds --start 2025-01-01 --end 2026-10-31
+   ```
 
-Pak stačí otevřít `index.html` ve vygenerované složce dvojklikem. Celou složku
-můžete zkopírovat nebo poslat dál.
+3. **Otevřete `index.html`** ve vygenerované složce dvojklikem. Celou složku můžete zkopírovat nebo poslat dál.
 
-Oba skripty navíc zapisují vše, co vypisují, do logu ve složce `logs/`
-(`crawl-<datum-čas>-<hra>.log`, `generate-<datum-čas>-<hra>.log`), takže dlouhé stahování lze zkontrolovat i později.
+Oba skripty navíc zapisují vše, co vypisují, do logu ve složce `logs/` (`crawl-<datum-čas>-<hra>.log`,
+`generate-<datum-čas>-<hra>.log`), takže dlouhé stahování lze zkontrolovat i později.
 
-### Jazyky
+> [!TIP]
+> Crawler je **přírůstkový**: při dalším spuštění stáhne znovu jen turnaje, které se ve zdroji změnily.
+> Přerušení (Ctrl+C) nic nepokazí, další běh naváže. Doba běhu ≈ počet turnajů × 2 s (např. 700 turnajů
+> ≈ 25 min). U velkých her (40k, AoS) to mohou být hodiny, proto se vyplatí stahovat po kratších obdobích.
 
-Dashboard je v **češtině a angličtině**. Jazyk se volí automaticky podle nastavení
-prohlížeče a systému (pořadí preferovaných jazyků); slovenština dostane českou verzi. Když mezi nimi není žádný
-podporovaný jazyk, použije se **angličtina**. Excel se generuje v obou jazycích
-(`…_cs.xlsx`, `…_en.xlsx`) a dashboard odkazuje na ten, který odpovídá zvolenému
-jazyku. Názvy turnajů, měst a frakcí zůstávají tak, jak jsou ve zdroji.
+## Nastavení
 
-Další jazyk přidáte doplněním bloku se stejnými klíči do `template/i18n.js`
-a druhého sloupce překladů v `generate.py` (Excel) a `countries.py` (země).
+### Parametry příkazové řádky
 
-### Světlý a tmavý režim
+| Parametr | Skript | Význam | Výchozí |
+|---|---|---|---|
+| `--game` | oba | Název hry. Nemusí být přesný: `40k`, `aos`, `kill team`, `"Warhammer Underworlds"`, `warhammer-underworlds`, `WarhammerUnderworlds`, `underworlds`, `whu`… Při nejednoznačném zadání skript vypíše kandidáty. | povinný |
+| `--start` | oba | První den `YYYY-MM-DD` (alias `--startDate`). | povinný |
+| `--end` | oba | Poslední den `YYYY-MM-DD` (alias `--endDate`). | dnešek |
+| `--sources` | oba | Zdroje oddělené čárkou. | `bcp,championshub,shadeglass,newrecruit` |
+| `--db` | oba | Cesta k databázi. | `data/tourney.sqlite` |
+| `--delay` | crawl | Sekund mezi voláními API. | `2` |
+| `--refresh` | crawl | Stáhne znovu výsledky všech turnajů, i nezměněných. | vypnuto |
+| `--out` | generate | Výstupní složka. | `dashboards/<hra>_<od>_<do>/` |
+| `--no-excel` | generate | Nevytvářet sešity Excelu. | vypnuto |
 
-Dashboard se řídí nastavením vzhledu (světlý/tmavý) v operačním systému nebo
-prohlížeči a přepíná se automaticky, i když je zrovna otevřený. Barvy obou
-režimů jsou definované jako proměnné CSS na začátku `template/style.css`.
+### Přístupové tokeny
 
-Hlavička (název hry, záložky, filtry) má slabý nádech barvy hry, aby se hry daly na první pohled odlišit: Warhammer Underworlds
-karmínová, Age of Sigmar šarlatová, Kill Team oranžová, Warhammer 40,000 šedomodrá, Magic: The Gathering
-hnědooranžová (jen tyto přesné názvy her; ostatní hry mají neutrální pozadí).
+Tokeny se ukládají do složky `secrets/`, která se necommituje. Oba zdroje fungují i bez nich, jen s menším
+množstvím dat.
 
-### Ovládání dashboardu
+**Shadeglass** ukazuje turnaje starší 30 dnů jen přihlášeným uživatelům, proto crawler používá váš token:
+
+1. přihlaste se na https://shadeglass.eu ve svém prohlížeči,
+2. na té stránce otevřete konzoli vývojářských nástrojů (Chrome: `Cmd+Option+J`) a spusťte
+   `copy(JSON.parse(localStorage.getItem('ngStorage-currentUser')).token)` – token se zkopíruje do schránky,
+3. uložte ho: `pbpaste > secrets/shadeglass.token` (funguje i proměnná prostředí `SHADEGLASS_TOKEN`).
+
+Když token chybí, vypršel nebo ho server odmítne, crawler vypíše varování, Shadeglass přeskočí a ostatní
+zdroje proběhnou normálně.
+
+**BCP** ukazuje army listy jen přihlášeným uživatelům s prémiovým předplatným. Výsledky se stáhnou i bez něj;
+pro decklisty Warhammer Underworlds použije crawler váš token:
+
+1. přihlaste se na https://www.bestcoastpairings.com ve svém prohlížeči,
+2. na té stránce otevřete konzoli vývojářských nástrojů a spusťte
+   `copy(localStorage.getItem('AuthIdentityServiceProvider.web-app.refreshToken'))`,
+3. uložte ho: `pbpaste > secrets/bcp.token` (nebo nastavte proměnnou prostředí `BCP_TOKEN`).
+
+Je to dlouhodobý refresh token; krátkodobý přístupový token si z něj crawler vyrobí sám. Bez tokenu, nebo když
+účet nemá prémiové předplatné, crawler vypíše varování, že decklisty z BCP nelze získat, a pokračuje. Jeden army
+list = jedno volání API, takže první stažení u velké hry trvá hodiny (každý seznam se stahuje jen jednou).
+
+## Ovládání dashboardu
+
+<!-- TODO PICTURE: Snímek hlavičky s drobečkovou navigací regionu, tlačítky období a přepínači.
+     Navržený soubor: docs/img/filters.png -->
+
+### Filtry
+
+Region, období a přepínače platí pro všechno na všech záložkách.
 
 - **Region**: kliknutím na kontinent nebo zemi (v tabulce nebo v grafu) se přiblížíte; zpět vede drobečková navigace nahoře.
-- **Časové období**: tlačítka vedle regionu – „Vše“, aktuální edice – „2. edice“ u Warhammer Underworlds (od 16. 11. 2024 –
-  Embergard), „KT24“ u Kill Teamu (od 5. 10. 2024 – Hivestorm), „4. edice“ u Age of
-  Sigmar (od 13. 7. 2024), „11. edice“ u Warhammer 40,000 (od 20. 6. 2026); jen když data obsahují turnaje před tímto dnem i po něm; od toho dne do nejnovějšího turnaje; výchozí volba, „Vše“ je třeba
-  zvolit), nejnovější kalendářní rok (jen když data pokrývají víc
-  let), „Poslední měsíc“, „Poslední 3 měsíce“ a „Posledních 6 měsíců“ (klouzavě zpět od nejnovějšího
-  turnaje v datech, např. 1. 10.–31. 10. nebo 10. 9.–9. 10., i přes přelom roku; jen když jsou kratší než celá data). Starší kalendářní roky jsou v nabídce „Starší“,
-  která pak ukazuje vybraný rok. Po najetí myší na tlačítko edice se ukáže, odkdy platí, u posledních
-  1 / 3 / 6 měsíců přesná data klouzavého období. Na telefonu jsou jen tři tlačítka – edice (bez ní „Vše“), nejnovější rok a „3 měsíce“ –
-  a ostatní období jsou v nabídce „Jiné“; přepínače tam jsou bez slova „Pouze“.
+- **Časové období**: tlačítka vedle regionu:
+  - **aktuální edice** – „11. edice“ u Warhammer 40,000 (od 20. 6. 2026), „4. edice“ u Age of Sigmar
+    (od 13. 7. 2024), „KT24“ u Kill Teamu (od 5. 10. 2024 – Hivestorm), „2. edice“ u Warhammer Underworlds
+    (od 16. 11. 2024 – Embergard); od toho dne do nejnovějšího turnaje. Je to výchozí volba a existuje jen tehdy, když data
+    obsahují turnaje před tímto dnem i po něm;
+  - **Vše**;
+  - **nejnovější kalendářní rok** (jen když data pokrývají víc let);
+  - **Poslední měsíc**, **Poslední 3 měsíce** a **Posledních 6 měsíců**, klouzavě zpět od nejnovějšího turnaje
+    v datech (např. 1. 10.–31. 10. nebo 10. 9.–9. 10., i přes přelom roku; jen když jsou kratší než celá data);
+  - **Starší**: nabídka se staršími kalendářními roky, která pak ukazuje vybraný rok.
+
+  Po najetí myší na tlačítko edice se ukáže, odkdy platí, u posledních 1 / 3 / 6 měsíců přesná data klouzavého
+  období. Na telefonu jsou jen tři tlačítka – edice (bez ní „Vše“), nejnovější rok a „3 měsíce“ – a ostatní
+  období jsou v nabídce „Jiné“; přepínače tam jsou bez slova „Pouze“.
+- **Pouze 2000 pts / Pouze Classified / Pouze Nemesis** (Age of Sigmar / Kill Team / Warhammer Underworlds, za
+  tlačítky časového období; výchozí vypnuto): všechny statistiky se počítají jen z turnajů, u kterých byl rozpoznán
+  formát 2000 bodů / Classified / Nemesis (viz [Formáty hry](#formáty-hry)).
+- **Pouze velké turnaje** (všechny hry; výchozí vypnuto): všechny statistiky se počítají jen z velkých turnajů
+  = turnajů s alespoň 16 hráči a alespoň 4 odehranými koly. Turnaje s neznámým počtem kol (např. jsou zadané jen
+  konečné výsledky) velké turnaje nejsou. Přepínač jde kombinovat s přepínačem formátu.
+
+### Boxy
+
+- **Box frakce (Warband)**: kliknutím přepnete mezi nejúspěšnější frakcí (výchozí; nejvyšší win rate mezi frakcemi
+  s alespoň minimálním počtem hráčů) a nejhranější.
+- **Box Zemí**: země s nejvíc turnaji a pod ní země s nejvíc turnaji na milion obyvatel (jen země s aspoň
+  1 milionem obyvatel a aspoň 5 turnaji za období kratší než 3 měsíce, 10 od 3 měsíců – u Warhammer Underworlds
+  2 a 5; `countries.POPULATION`).
+- **Box Zdroje**: malý prstencový graf s podílem turnajů z jednotlivých zdrojů v aktuálním výběru (po najetí myší
+  plný název a počet); zobrazí se, když data pocházejí aspoň ze dvou zdrojů.
+- **Boxy decku a kombinace decků** (jen Warhammer Underworlds): viz [Nemesis decky](#nemesis-decky-warhammer-underworlds).
+
+### Záložky
+
 - **Turnaje a účasti za měsíc** (Přehled, Turnaje, Hráči): měsíc, který ještě neskončil (data končí před jeho
   posledním dnem, např. u denně aktualizovaného dashboardu), se v těchto grafech nezobrazuje – třetina měsíce
   by vypadala jako prudký propad; součty v nadpisech ho započítávají. „Poslední měsíc“ ukazuje oba své neúplné měsíce.
-- **Pouze Nemesis / Pouze Classified / Pouze 2000 pts** (Warhammer Underworlds / Kill Team / Age of Sigmar, za tlačítky
-  časového období; výchozí vypnuto): všechny statistiky se počítají jen z turnajů, u kterých byl rozpoznán formát
-  Nemesis / Classified / 2000 bodů. Formát AoS je velikost armády (2000, 1000, 1500 nebo neznámý; turnaj, který
-  velikost neuvádí, se bere jako 2000, když má aspoň 8 hráčů nebo 3 kola); turnaje AoS
-  Spearhead jsou samostatná hra a do AoS se nepočítají.
-- **Pouze velké turnaje** (všechny hry, vedle přepínače výše; výchozí vypnuto): všechny statistiky se počítají
-  jen z velkých turnajů = turnajů s alespoň 16 hráči a alespoň 4 odehranými koly. Turnaje s neznámým počtem kol
-  (např. jsou zadané jen konečné výsledky) velké turnaje nejsou. Přepínač jde kombinovat s přepínačem formátu.
-  Na záložce Turnaje je panel **Velké turnaje** (velké proti ostatním turnajům: počet, podíl, účast, průměrná
-  velikost a měsíční graf) a seznam turnajů má sloupec Velký.
-- **Box frakce (Warband)**: kliknutím přepnete mezi nejúspěšnější frakcí (výchozí; nejvyšší win rate mezi frakcemi
-  s alespoň minimálním počtem hráčů) a nejhranější.
-- **Box Zemí**: země s nejvíc turnaji a pod ní země s nejvíc turnaji na milion obyvatel
-  (jen země s aspoň 1 milionem obyvatel a aspoň 5 turnaji za období kratší než 3 měsíce, 10 od 3 měsíců –
-  u Warhammer Underworlds 2 a 5; `countries.POPULATION`). Mapa světa na záložce Turnaje má nad sebou
-  stejný přepínač („Počet turnajů | Na milion obyvatel“).
-- **Box Zdroje**: malý prstencový graf s podílem turnajů z jednotlivých zdrojů v aktuálním výběru
-  (po najetí myší plný název a počet); zobrazí se, když data pocházejí aspoň ze dvou zdrojů.
-- **Mapa** (záložka Turnaje): počet turnajů v jednotlivých zemích jako teplotní mapa pro aktuální region
-  a období; kliknutím na zemi se na ni přiblížíte. Při vybraném kontinentu nebo zemi se mapa přiblíží; dá se
-  posouvat tažením a přibližovat tlačítky + / −. Online turnaje na mapě nejsou (kolik jich je, říká poznámka pod mapou). Při vybrané zemi
-  ukazuje mapa místo toho kolečko za každé město (čím větší kolečko, tím víc turnajů); vzdálené části země
-  s turnaji a vždy Kanárské ostrovy, Aljaška a Havaj jsou v orámovaných výřezech. Polohy měst pocházejí
-  ze souřadnic míst konání v BCP; města z ostatních zdrojů se přiřadí podle názvu, případně z malé tabulky
-  v `countries.py` (`CITY_COORDS`) – chybějící města vypíše generátor. Celý stát nebo země místo města
-  (Shadeglass „USA - Connecticut“, ChampionsHub „Polska“) kolečko nedostane, turnaj je jen v poznámce pod mapou.
-- **Záložka frakcí (Warbandy)**: graf úspěšnosti nad tabulkou s výskytem, win rate, percentilem, podílem,
-  počtem turnajů, výher, remíz, proher, 1. míst a pódií (1. až 3. místo). Pod ní panel **Pódium**: sloupcový
-  graf 15 frakcí s nejvíce pódii (rozdělený na 1., 2. a 3. místo) a vedle něj tabulka s podílem pódií
-  (pódia / výskyty se známým umístěním). Pak panel **Vzestupy a pády**: 10 frakcí s největším zlepšením
-  a 10 s největším zhoršením win rate ve zvoleném období proti stejně dlouhému období těsně před ním
-  (rok proti předchozímu roku, posledních N měsíců proti N měsícům před nimi), jen frakce s alespoň nastaveným
-  minimem výskytů v každém z obou období (vlastní posuvník; výchozí 10, u Warhammer Underworlds 3); u „Vše“,
-  „2. edice“ / „KT24“ a nejstaršího roku není s čím srovnávat, panel se tam nezobrazuje.
-- **Povolené na turnajích / Legacy** (jen Warhammer Underworlds, záložka Warbandy): zobrazí všechny warbandy,
-  jen povolené na turnajích nebo jen Legacy (viz níže).
-- **Classified / Declassified** (jen Kill Team, záložka Týmy): zobrazí všechny týmy, jen Classified nebo jen
-  Declassified. U Classified se výhry, remízy, prohry a win rate počítají jen ze zápasů proti Classified týmům;
-  Declassified týmy mají vždy všechny zápasy. Seznam Classified týmů si `generate.py` při každém spuštění vezme
-  z nejnovějšího PDF Approved Ops Tournament Companion na Warhammer Community
-  ([downloads](https://www.warhammer-community.com/en-gb/downloads/kill-team/)) a přidá týmy vydané po něm
-  (jejich pravidla vyšla na stejné stránce později, nebo tým poprvé hraný až po PDF, který se hned hodně hraje) –
-  sleduje tak rotaci bez změny kódu. Classified turnaje (povolené jen Classified týmy) se poznají z názvu a popisu
-  turnaje, případně jako Declassified, když aspoň dva hráči hráli Declassified tým; záložka Turnaje je ukazuje
-  v panelu „Turnaje podle formátu“. Bez internetu se použije naposledy stažený seznam (`data/kt_classified.json`).
+- **Záložka Turnaje**: turnaje podle formátu, panel **Velké turnaje** (velké proti ostatním turnajům: počet, podíl,
+  účast, průměrná velikost a měsíční graf) a seznam turnajů se sloupcem Velký.
+- **Mapa** (záložka Turnaje): počet turnajů v jednotlivých zemích jako teplotní mapa pro aktuální region a období,
+  nad ní přepínač „Počet turnajů | Na milion obyvatel“; kliknutím na zemi se na ni přiblížíte. Při vybraném
+  kontinentu nebo zemi se mapa přiblíží; dá se posouvat tažením a přibližovat tlačítky + / −. Online turnaje na mapě
+  nejsou (kolik jich je, říká poznámka pod mapou). Při vybrané zemi ukazuje mapa místo toho kolečko za každé město
+  (čím větší kolečko, tím víc turnajů); vzdálené části země s turnaji a vždy Kanárské ostrovy, Aljaška a Havaj jsou
+  v orámovaných výřezech. Polohy měst pocházejí ze souřadnic míst konání v BCP; města z ostatních zdrojů se přiřadí
+  podle názvu, případně z malé tabulky v `countries.py` (`CITY_COORDS`) – chybějící města vypíše generátor. Celý stát
+  nebo země místo města (Shadeglass „USA - Connecticut“, ChampionsHub „Polska“) kolečko nedostane, turnaj je jen
+  v poznámce pod mapou.
+- **Záložka frakcí (Warbandy)**: graf úspěšnosti nad tabulkou s výskytem, win rate, percentilem, podílem, počtem
+  turnajů, výher, remíz, proher, 1. míst a pódií (1. až 3. místo). Pod ní:
+  - **Pódium**: sloupcový graf 15 frakcí s nejvíce pódii (rozdělený na 1., 2. a 3. místo) a vedle něj tabulka
+    s podílem pódií (pódia / výskyty se známým umístěním);
+  - **Vzestupy a pády**: 10 frakcí s největším zlepšením a 10 s největším zhoršením win rate ve zvoleném období proti
+    stejně dlouhému období těsně před ním (rok proti předchozímu roku, posledních N měsíců proti N měsícům před nimi),
+    jen frakce s alespoň nastaveným minimem výskytů v každém z obou období (vlastní posuvník; výchozí 10, u Warhammer
+    Underworlds 3). U „Vše“, aktuální edice a nejstaršího roku není s čím srovnávat, panel se tam nezobrazuje.
+  - přepínače **Classified / Declassified** (Kill Team, záložka Týmy) a **Povolené na turnajích / Legacy** (Warhammer
+    Underworlds) – viz [Funkce pro jednotlivé hry](#funkce-pro-jednotlivé-hry).
 - **Záložka Nemesis** (jen Warhammer Underworlds): kliknutím na warbandu nebo deck v kterékoli tabulce zobrazíte,
-  co se s ní / s ním hraje (při vybraném decku ukazují tabulky karet jen karty tohoto decku; štítky nad tabulkami filtr zruší); „Řadit podle“ přepíná tabulky mezi nejhranějšími
-  a nejúspěšnějšími (win rate, s minimálním počtem hráčů).
+  co se s ní / s ním hraje (při vybraném decku ukazují tabulky karet jen karty tohoto decku; štítky nad tabulkami
+  filtr zruší); „Řadit podle“ přepíná tabulky mezi nejhranějšími a nejúspěšnějšími (win rate, s minimálním počtem
+  hráčů).
 
-### Parametry
+<!-- TODO PICTURE: Snímek mapy světa na záložce Turnaje a mapy měst jedné země s výřezy.
+     Navržený soubor: docs/img/map.png -->
 
-| Parametr | Skript | Význam |
-|---|---|---|
-| `--game` | oba | Název hry. Nemusí být přesný: `"Warhammer Underworlds"`, `warhammer-underworlds`, `WarhammerUnderworlds`, `underworlds`, `whu`, `aos`, `40k`, `kill team`… Při nejednoznačném zadání skript vypíše kandidáty. |
-| `--start`, `--end` | oba | Období `YYYY-MM-DD` (alias `--startDate`, `--endDate`). |
-| `--delay` | crawl | Sekund mezi voláními API, výchozí **2**. |
-| `--refresh` | crawl | Stáhne znovu výsledky všech turnajů, i nezměněných. |
-| `--sources` | oba | Zdroje oddělené čárkou, výchozí všechny: `bcp,championshub,shadeglass,newrecruit`. |
-| `--db` | oba | Cesta k databázi (výchozí `data/tourney.sqlite`). |
-| `--out` | generate | Výstupní složka. |
-| `--no-excel` | generate | Nevytvářet sešit Excelu. |
+### Jazyky a vzhled
 
-Crawler je **přírůstkový**: při dalším spuštění stáhne znovu jen turnaje, které
-se ve zdroji změnily. Přerušení (Ctrl+C) nic nepokazí, další běh naváže.
-Doba běhu ≈ počet turnajů × 2 s (např. 700 turnajů ≈ 25 min).
-U velkých her (40k, AoS) to mohou být hodiny, proto se vyplatí stahovat po
-kratších obdobích.
+Dashboard je v **češtině a angličtině**. Jazyk se volí automaticky podle nastavení prohlížeče a systému (pořadí
+preferovaných jazyků); slovenština dostane českou verzi. Když mezi nimi není žádný podporovaný jazyk, použije se
+**angličtina**. Excel se generuje v obou jazycích (`…_cs.xlsx`, `…_en.xlsx`) a dashboard odkazuje na ten, který
+odpovídá zvolenému jazyku. Názvy turnajů, měst a frakcí zůstávají tak, jak jsou ve zdroji.
+
+Dashboard se řídí nastavením vzhledu (světlý/tmavý) v operačním systému nebo prohlížeči a přepíná se automaticky,
+i když je zrovna otevřený. Barvy obou režimů jsou definované jako proměnné CSS na začátku `template/style.css`.
+Hlavička (název hry, záložky, filtry) má slabý nádech barvy hry, aby se hry daly na první pohled odlišit:
+Warhammer 40,000 šedomodrá, Age of Sigmar šarlatová, Kill Team oranžová, Warhammer Underworlds karmínová,
+Magic: The Gathering hnědooranžová (jen tyto přesné názvy her; ostatní hry mají neutrální pozadí).
+
+<!-- TODO PICTURE: Stejný pohled ve světlém a tmavém režimu vedle sebe a na telefonu.
+     Navržený soubor: docs/img/light-dark-phone.png -->
 
 ## Jak se počítají statistiky
 
-- **Turnaj se počítá**, pokud už proběhl, není testovací (označený tak ve zdroji,
-  nebo má v názvu testovací slovo bez ohledu na velikost písmen: „test“, „Test01“, „PS_TEST“, „Testi“, „tester“, „Testing 123“, španělské „prueba“/„testeo“), není to liga, má aspoň 2 hráče
-  a aspoň 2 odehraná kola (méně kol = testovací turnaj; kola se berou z výsledků, u BCP i ze stavu turnaje;
-  turnaje s vyplněným umístěním se ponechávají vždy, kromě případu, kdy mají všichni hráči stejné umístění –
-  BCP dává všem 1. místo v turnaji, který nikdy nezačal).
-  Nedohrané nebo zrušené turnaje bez hráčů se vynechávají; dashboard v patičce
-  uvádí, kolik jich bylo vynecháno a proč.
-- **Ligy** jsou dlouhodobé soutěže, ne jednorázové turnaje, proto se vynechávají. Zdroje je označují
-  jen výjimečně (ChampionsHub ano, BCP v praxi ne), takže za ligu se považuje i akce, která trvá
-  7 a více dní, nebo 3 a více dní a má v názvu slovo liga/league/ligue/lega… Jednodenní „4. kolo
-  české ligy“ je normální turnaj.
-- **Duplicity**: stejný turnaj může být zveřejněný ve více zdrojích. Turnaje z různých zdrojů ve stejný
-  nebo sousední den a ve stejné zemi se počítají jednou, když mají podobný název, nebo stejný počet
-  hráčů (aspoň 4) a k tomu stejné město či z velké části stejné složení frakcí (např. „Faraos Casual
-  turnering april 2026“ na Shadeglass = „CPH Monthly April 2026“ na BCP) – nikdy ale, když je známé místo
-  konání obou a je od sebe aspoň 10 km („Store Championship Brno“ a „Store Championship Praha“ zůstanou dva
-  turnaje). Ponechá se kopie s více výsledky. Generátor vypíše každou odstraněnou duplicitu.
-- **Frakce** se mezi zdroji párují podle názvu bez ohledu na velikost písmen, diakritiku, apostrofy
-  a úvodní „The“ („Borgit’s Beastgrabbaz“ = „Borgit's Beastgrabbaz“, „The Jaws of Itzl“ = „Jaws of Itzl“);
-  sloučí se i názvy lišící se jen překlepem (podobnost nad 90 %, např. „Condemners“ / „Condemnors“).
-  Názvy, které se liší víc, jsou v seznamu `FACTION_ALIASES` v `common.py`.
-- **Účasti hráčů** = součet hráčů zapsaných na turnajích (jeden hráč na více
-  turnajích se počítá vícekrát).
+### Které turnaje se počítají
+
+Turnaj se počítá, pokud už proběhl a neplatí nic z tohoto (dashboard v patičce uvádí, kolik jich bylo vynecháno
+a proč):
+
+- **Testovací turnaje**: označené tak ve zdroji, nebo s testovacím slovem v názvu bez ohledu na velikost písmen:
+  „test“, „Test01“, „PS_TEST“, „Testi“, „tester“, „Testing 123“, španělské „prueba“/„testeo“.
+- **Zástupné názvy**: celý název je jen „New Tournament“, „Nowy turniej“… (pokusy pořadatelů); „Warhammer
+  Underworlds Tournament“ je skutečný název a zůstává.
+- **Jiná hra** v názvu: „Unmatched“ – pražská skupina zapisovala své turnaje Unmatched v BCP jako Warhammer Underworlds.
+- **Ligy** – dlouhodobé soutěže, ne jednorázové turnaje. Zdroje je označují jen výjimečně (ChampionsHub ano, BCP
+  v praxi ne), takže za ligu se považuje i akce, která trvá 7 a více dní, nebo 3 a více dní a má v názvu slovo
+  liga/league/ligue/lega… Jednodenní „4. kolo české ligy“ je normální turnaj.
+- **Méně než 2 hráči** nebo **méně než 2 odehraná kola** (testovací turnaj; kola se berou z výsledků, u BCP i ze
+  stavu turnaje). Turnaje s vyplněným umístěním se ponechávají vždy, kromě případu, kdy mají všichni hráči stejné
+  umístění – BCP dává všem 1. místo v turnaji, který nikdy nezačal.
+- **Nedohrané nebo zrušené** turnaje se vůbec nenačítají.
+- **Duplicity** (níže).
+
+### Duplicity
+
+Stejný turnaj může být zveřejněný ve více zdrojích. Turnaje z různých zdrojů ve stejný nebo sousední den a ve
+stejné zemi se počítají jednou, když mají podobný název, nebo stejný počet hráčů (aspoň 4) a k tomu stejné město
+či z velké části stejné složení frakcí (např. „Faraos Casual turnering april 2026“ na Shadeglass = „CPH Monthly
+April 2026“ na BCP) – nikdy ale, když je známé místo konání obou a je od sebe aspoň 10 km („Store Championship
+Brno“ a „Store Championship Praha“ zůstanou dva turnaje). Ponechá se kopie s více výsledky. Generátor vypíše
+každou odstraněnou duplicitu.
+
+### Ukazatele
+
+- **Účasti hráčů** = součet hráčů zapsaných na turnajích (jeden hráč na více turnajích se počítá vícekrát).
 - **Win rate** = (výhry + ½ remíz) / odehrané hry.
-- **Ø percentil** = průměrné umístění přepočtené na 0–100 (100 = vítěz, 0 = poslední),
-  takže je srovnatelné mezi malými a velkými turnaji.
-- Turnaje, jejichž celý název je jen **obecné slovo** („New Tournament“, „Nowy turniej“…), se vyřazují jako
-  pokusy pořadatelů; „Warhammer Underworlds Tournament“ je skutečný název a zůstává. Vyřazují se i turnaje s **jinou
-  hrou** v názvu („Unmatched“ – pražská skupina zapisovala své turnaje Unmatched v BCP jako Warhammer Underworlds).
-- **Statistiky frakcí** nezahrnují (do počtu turnajů a účastí se vše počítá dál): turnaje se skrytými
-  výsledky (`hidePlacings`), turnaje s méně než 6 hráči (jeden výsledek by příliš pohnul percentilem)
-  a hráče, kteří turnaj nedohráli (BCP `dropped`, Shadeglass `dnf`, odhlášení v New Recruit), a turnaje, kde má
-  aspoň 75 % hráčů (a aspoň 5) stejnou frakci – frakce nebyly vyplněné (BCP pak ukáže první frakci hry, třeba
-  v Age of Sigmar „Beasts of Chaos“), nebo šlo o tematický turnaj (generátor je vypíše).
-  **Volná kola** a **zrcadlové zápasy** (stejná frakce na obou stranách) se do win rate nepočítají tam,
-  kde je zdroj rozliší: volná kola (bye) u BCP, ChampionsHub, Shadeglass a New Recruit, zrcadlové zápasy
-  u BCP, Shadeglass a New Recruit (u ChampionsHub by bylo potřeba stahovat párování každého kola).
-  U BCP crawler stahuje párování kol každého turnaje (jedno volání API navíc na turnaj). Patička
-  dashboardu uvádí, kolik výsledků se vynechalo.
-- **Země**: BCP ji vrací nejednotně (`CZ`, `Česko`, `Czechia`, `España`, `Россия`…).
-  Normalizuje se přes tabulku v `countries.py`. Neznámý název se odhadne podle
-  nejbližšího turnaje se známou zemí (do 300 km). Nerozpoznané hodnoty vypíše
-  generátor a dashboard je uvede v patičce, takže je lze doplnit do `countries.py`.
-- **Města**: řada turnajů na BCP nemá vyplněné město. Doplní se (`countries.py`) z kraje, který je celý
-  jedním městem („Hlavní město Praha“ → Praha, Oslo, Bangkok…), jinak z adresy (část před názvem země bez
-  PSČ a čísel: „Dvorská 258, Hradec Králové 503 11, Česko“ → Hradec Králové; část, která je kraj, hrabství
-  nebo ulice, se přeskočí). Ve Velké Británii stačí i samotné PSČ – podle jeho oblasti (NG7 2WS →
-  Nottingham), město uvedené v adrese má ale přednost („…, Addlestone KT15 2GB, UK“ → Addlestone).
+- **Ø percentil** = průměrné umístění přepočtené na 0–100 (100 = vítěz, 0 = poslední), takže je srovnatelné mezi
+  malými a velkými turnaji.
+
+### Statistiky frakcí
+
+Statistiky frakcí nezahrnují (do počtu turnajů a účastí se vše počítá dál):
+
+- turnaje se skrytými výsledky (`hidePlacings`);
+- turnaje s méně než 6 hráči (jeden výsledek by příliš pohnul percentilem);
+- turnaje, kde má aspoň 75 % hráčů (a aspoň 5) stejnou frakci – frakce nebyly vyplněné (BCP pak ukáže první frakci
+  hry, třeba v Age of Sigmar „Beasts of Chaos“), nebo šlo o tematický turnaj (generátor je vypíše);
+- hráče, kteří turnaj nedohráli (BCP `dropped`, Shadeglass `dnf`, odhlášení v New Recruit).
+
+**Volná kola** a **zrcadlové zápasy** (stejná frakce na obou stranách) se do win rate nepočítají tam, kde je zdroj
+rozliší: volná kola (bye) u BCP, ChampionsHub, Shadeglass a New Recruit, zrcadlové zápasy u BCP, Shadeglass a New
+Recruit (u ChampionsHub by bylo potřeba stahovat párování každého kola). U BCP crawler stahuje párování kol každého
+turnaje (jedno volání API navíc na turnaj). Patička dashboardu uvádí, kolik výsledků se vynechalo.
+
+**Frakce** se mezi zdroji párují podle názvu bez ohledu na velikost písmen, diakritiku, apostrofy a úvodní „The“
+(„Borgit’s Beastgrabbaz“ = „Borgit's Beastgrabbaz“, „The Jaws of Itzl“ = „Jaws of Itzl“); sloučí se i názvy
+lišící se jen překlepem (podobnost nad 90 %, např. „Condemners“ / „Condemnors“). Názvy, které se liší víc, jsou
+v seznamu `FACTION_ALIASES` v `common.py`.
+
+### Země a města
+
+- **Země**: BCP ji vrací nejednotně (`CZ`, `Česko`, `Czechia`, `España`, `Россия`…). Normalizuje se přes tabulku
+  v `countries.py`. Neznámý název se odhadne podle nejbližšího turnaje se známou zemí (do 300 km). Nerozpoznané
+  hodnoty vypíše generátor a dashboard je uvede v patičce, takže je lze doplnit do `countries.py`.
+- **Města**: řada turnajů na BCP nemá vyplněné město. Doplní se (`countries.py`) z kraje, který je celý jedním
+  městem („Hlavní město Praha“ → Praha, Oslo, Bangkok…), jinak z adresy (část před názvem země bez PSČ a čísel:
+  „Dvorská 258, Hradec Králové 503 11, Česko“ → Hradec Králové; část, která je kraj, hrabství nebo ulice, se
+  přeskočí). Ve Velké Británii stačí i samotné PSČ – podle jeho oblasti (NG7 2WS → Nottingham), město uvedené
+  v adrese má ale přednost („…, Addlestone KT15 2GB, UK“ → Addlestone).
 
 ## Formáty hry
 
@@ -212,36 +321,60 @@ Spojení, která o formátu nejsou, se ignorují – např. „Rivals decks“ u
 formátech), španělské „rival“ (soupeř) nebo „World Championship“. Formáty, které existovaly jen ve starší edici, se
 rozpoznávají jen u turnajů před vydáním nové edice (Underworlds Championship a Relic jen před 16. 11. 2024).
 
-Statistika formátů (panel v Přehledu a na záložce Turnaje, sloupec Formát v seznamu turnajů a v Excelu) se zobrazí jen tehdy, když kompletní
-data obsahují aspoň dva různé rozpoznané formáty. Filtr regionu ani období ji neskryje, takže je vidět
-i to, že se v některé zemi hraje jen jeden formát. Podporované hry: Warhammer Underworlds, Warhammer 40,000,
-Star Wars Unlimited, Lorcana, X-Wing, Blood Bowl, Star Wars Legion, Pokémon, Yu-Gi-Oh! a Magic: The Gathering.
-Další lze doplnit v `formats.py`.
+Statistika formátů (panel v Přehledu a na záložce Turnaje, sloupec Formát v seznamu turnajů a v Excelu) se zobrazí
+jen tehdy, když kompletní data obsahují aspoň dva různé rozpoznané formáty. Filtr regionu ani období ji neskryje,
+takže je vidět i to, že se v některé zemi hraje jen jeden formát.
 
-U Warhammer Underworlds se využívají i decklisty hráčů: turnaj, u kterého název ani popis formát neprozradí,
-je turnaj formátu Nemesis, když aspoň 75 % hráčů zadalo rozpoznaný decklist a aspoň 90 % z nich (alespoň 3)
-jsou Nemesis decky.
+| Hra | Poznámky |
+|---|---|
+| Warhammer 40,000 | formáty definované v `formats.py` |
+| Age of Sigmar | velikost armády: 2000 pts (standard), 1000 pts, 1500 pts, jinak neznámý; turnaj, který velikost neuvádí, se bere jako 2000, když má aspoň 8 hráčů nebo 3 kola. Turnaje **Spearhead** jsou samostatná hra a do AoS se nepočítají. |
+| Kill Team | Classified / Declassified (viz [Kill Team Classified](#kill-team-classified)) |
+| Warhammer Underworlds | Nemesis, Rivals…; u turnajů s neznámým formátem rozhodují decklisty (viz [Nemesis decky](#nemesis-decky-warhammer-underworlds)) |
+| Magic: The Gathering, Star Wars Unlimited, Lorcana, X-Wing, Blood Bowl, Star Wars Legion, Pokémon, Yu-Gi-Oh! | formáty definované v `formats.py` |
 
-## Nemesis decky (Warhammer Underworlds)
+Další hry lze doplnit v `formats.py`.
 
-Záložka **Nemesis** a dva boxy v horním řádku (nejhranější deck a nejhranější kombinace decků, se zkratkami
-decků jako „BA+CC“) se zobrazí jen u Warhammer Underworlds. Počítají se jen turnaje formátu Nemesis a stejní
-hráči jako ve statistikách warband (bez turnajů s méně než 6 hráči a bez hráčů, kteří turnaj nedohráli).
-Tabulky (prvních 12): warbanda + decky a kombinace decků (počet hráčů, podíl, win rate, výhry, remízy, prohry,
-pódia), jednotlivé decky (počet hráčů, podíl, win rate) a nejčastější objectives, ploys a upgrades.
+## Funkce pro jednotlivé hry
+
+### Kill Team Classified
+
+Přepínač **Všechny / Classified / Declassified** na záložce Týmy zobrazí všechny týmy, jen Classified nebo jen
+Declassified. U Classified se výhry, remízy, prohry a win rate počítají jen ze zápasů proti Classified týmům;
+Declassified týmy mají vždy všechny zápasy.
+
+Seznam Classified týmů si `generate.py` při každém spuštění vezme z nejnovějšího PDF Approved Ops Tournament
+Companion na Warhammer Community ([downloads](https://www.warhammer-community.com/en-gb/downloads/kill-team/))
+a přidá týmy vydané po něm (jejich pravidla vyšla na stejné stránce později, nebo tým poprvé hraný až po PDF, který
+se hned hodně hraje) – sleduje tak rotaci bez změny kódu. Bez internetu se použije naposledy stažený seznam
+(`data/kt_classified.json`).
+
+Classified turnaje (povolené jen Classified týmy) se poznají z názvu a popisu turnaje, případně jako Declassified,
+když aspoň dva hráči hráli Declassified tým; záložka Turnaje je ukazuje v panelu „Turnaje podle formátu“.
+
+### Nemesis decky (Warhammer Underworlds)
+
+<!-- TODO PICTURE: Snímek záložky Nemesis s vybranou warbandou (štítky, tabulka warbanda + decky).
+     Navržený soubor: docs/img/nemesis.png -->
+
+Záložka **Nemesis** a dva boxy v horním řádku (nejhranější deck a nejhranější kombinace decků, se zkratkami decků
+jako „BA+CC“) se zobrazí jen u Warhammer Underworlds. Počítají se jen turnaje formátu Nemesis a stejní hráči jako
+ve statistikách warband (bez turnajů s méně než 6 hráči a bez hráčů, kteří turnaj nedohráli). Tabulky (prvních 12):
+warbanda + decky a kombinace decků (počet hráčů, podíl, win rate, výhry, remízy, prohry, pódia), jednotlivé decky
+(počet hráčů, podíl, win rate) a nejčastější objectives, ploys a upgrades.
 
 Ve **2. edici** (Embergard, od 16. 11. 2024) se Nemesis deck skládá z karet dvou Rivals balíčků, v **1. edici**
 z frakčních karet warbandy a jednoho univerzálního Rivals balíčku (kombinace decků proto existují jen ve 2. edici).
 Karty stejného jména jsou stejná karta a v decku smí být každé jméno jen jednou, takže karta, která je v několika
 balíčcích, může pocházet z kteréhokoli z nich.
 
-**Katalog karet**: crawler stahuje karty všech Rivals balíčků pro formát Nemesis z [UnderworldsDB](https://www.underworldsdb.com)
-do tabulky `cards` – 2. edici při každém spuštění (nový balíček se objeví, jakmile ho UnderworldsDB zařadí),
-uzavřenou 1. edici jednou (znovu s `--refresh`).
+**Katalog karet**: crawler stahuje karty všech Rivals balíčků pro formát Nemesis z
+[UnderworldsDB](https://www.underworldsdb.com) do tabulky `cards` – 2. edici při každém spuštění (nový balíček se
+objeví, jakmile ho UnderworldsDB zařadí), uzavřenou 1. edici jednou (znovu s `--refresh`).
 
-**Odkud jsou decklisty**: registrace na ChampionsHub a Shadeglass ukládají oba zvolené balíčky; seznamy ze
-Shadeglass a New Recruit a army listy z BCP jsou volný text (BCP vyžaduje prémiový účet, viz níže). Text se
-rozpoznává v tomto pořadí:
+**Odkud jsou decklisty**: registrace na ChampionsHub a Shadeglass ukládají oba zvolené balíčky; seznamy ze Shadeglass
+a New Recruit a army listy z BCP jsou volný text (BCP vyžaduje prémiový účet, viz
+[Přístupové tokeny](#přístupové-tokeny)). Text se rozpoznává v tomto pořadí:
 
 1. odkaz na UnderworldsDB (`shared.php?deck=0,ES2,EK3,…`) nebo kódy karet na začátku řádků
    (`ES1 - Sally Forth`, i v jiném jazyce) – kompletní seznam karet;
@@ -250,95 +383,69 @@ rozpoznává v tomto pořadí:
    „DS/EoK“), i s překlepy („Cauntdown to Cataclism“, „Void cursed“) nebo španělsky („Asalto-Furia“,
    „Pillaje y saqueo“). Když text obsahuje i slova, která nejsou balíčky, počítají se jen celé názvy balíčků.
 
-Kompletní seznam karet je Nemesis deck, když všechny jeho karty pokryjí dva Rivals balíčky (1. edice: karty
-warbandy a jeden univerzální balíček); seznam celý z jednoho balíčku je Rivals deck. Když je možných kombinací víc,
-vyhraje ta, jejíž balíčky přispívají nejvíc karet, které jinde nejsou. Odkazy na underworlds-deckers.com (už
-nefunguje) a wunderworlds.club (jeho čísla karet nejde přeložit) se nerozpoznávají. Generátor vypíše, kolik
-decklistů a jakým způsobem rozpoznal.
+Kompletní seznam karet je Nemesis deck, když všechny jeho karty pokryjí dva Rivals balíčky (1. edice: karty warbandy
+a jeden univerzální balíček); seznam celý z jednoho balíčku je Rivals deck. Když je možných kombinací víc, vyhraje
+ta, jejíž balíčky přispívají nejvíc karet, které jinde nejsou. Odkazy na underworlds-deckers.com (už nefunguje)
+a wunderworlds.club (jeho čísla karet nejde přeložit) se nerozpoznávají. Generátor vypíše, kolik decklistů a jakým
+způsobem rozpoznal.
 
-## Zdroje
+Turnaj, u kterého název ani popis formát neprozradí, je turnaj formátu Nemesis, když aspoň 75 % hráčů zadalo
+rozpoznaný decklist a aspoň 90 % z nich (alespoň 3) jsou Nemesis decky.
 
-| Zdroj | Co se čte |
-|---|---|
-| Best Coast Pairings | neoficiální API (`newprod-api.bestcoastpairings.com`): hledání turnajů, hráči turnaje s umístěním, párování kol; u Warhammer Underworlds i army listy (prémiový účet, viz níže) |
-| ChampionsHub | veřejné API webové aplikace (`api.championshub.app`): ukončené turnaje, detail turnaje, přihlášení hráči s konečnými výsledky. Seznam her se čte přímo z webové aplikace, takže hry, které ChampionsHub přidá později, se najdou automaticky. |
-| New Recruit | otevřené RPC API tvůrce armád (`newrecruit.eu/api/rpc`): ukončené turnaje, detail turnaje, zápisy zápasů (skóre a frakce obou hráčů) a soupisky. Všechny edice hry se počítají jako jedna hra („Age of Sigmar 3.0“ + „4.0“). Turnajů je v New Recruit málo (např. u AoS 4.0 celkem 25), ale může doplnit turnaje, které jinde nejsou. Výsledky se počítají ze zápisů zápasů (vyšší skóre vyhrává, stejné skóre je remíza); pořadí podle bodů a pak součtu skóre, pokud turnaj nemá vlastní pořadí. |
-| Shadeglass | API webové aplikace (`shadeglass.eu`): turnaje s hráči (výhry/remízy/prohry, body, glory, warbanda). Jen Warhammer Underworlds (hlavně Polsko, 2018–2026); u jiných her se zdroj přeskočí. Potřebuje váš přístupový token, viz níže. |
+### Warbandy povolené na turnajích (Warhammer Underworlds)
 
-ChampionsHub ukládá datum jako místní půlnoc převedenou do UTC bez časového pásma; místní datum se
-proto dopočítá přibližným posunem podle kontinentu.
-
-### Přístupový token pro Shadeglass
-
-Shadeglass ukazuje turnaje starší 30 dnů jen přihlášeným uživatelům, proto crawler používá váš token:
-
-1. přihlaste se na https://shadeglass.eu ve svém prohlížeči,
-2. na té stránce otevřete konzoli vývojářských nástrojů (Chrome: `Cmd+Option+J`) a spusťte
-   `copy(JSON.parse(localStorage.getItem('ngStorage-currentUser')).token)` – token se zkopíruje do schránky,
-3. uložte ho: `pbpaste > secrets/shadeglass.token` (složka `secrets/` se necommituje; funguje i
-   proměnná prostředí `SHADEGLASS_TOKEN`).
-
-### Token pro BCP (decklisty)
-
-BCP ukazuje army listy jen přihlášeným uživatelům s prémiovým předplatným. Výsledky se stáhnou i bez něj;
-pro decklisty Warhammer Underworlds použije crawler váš token:
-
-1. přihlaste se na https://www.bestcoastpairings.com ve svém prohlížeči,
-2. na té stránce otevřete konzoli vývojářských nástrojů a spusťte
-   `copy(localStorage.getItem('AuthIdentityServiceProvider.web-app.refreshToken'))`,
-3. uložte ho: `pbpaste > secrets/bcp.token` (nebo nastavte proměnnou prostředí `BCP_TOKEN`).
-
-Je to dlouhodobý refresh token; krátkodobý přístupový token si z něj crawler vyrobí sám. Bez tokenu, nebo když
-účet nemá prémiové předplatné, crawler vypíše varování, že decklisty z BCP nelze získat, a pokračuje. Jeden army
-list = jedno volání API, takže první stažení u velké hry trvá hodiny (každý seznam se stahuje jen jednou).
-
-### Shadeglass
-
-Když token chybí, vypršel nebo ho server odmítne, crawler vypíše varování, Shadeglass přeskočí a ostatní
-zdroje proběhnou normálně. Shadeglass neukládá konečné pořadí; dopočítá se z turnajových bodů a
-rozhodovacího kritéria turnaje (výsledky soupeřů nebo rozdíl glory). Použije se i formát zvolený
-pořadatelem: Nemesis a Rivals přímo, Championship jen když název ani popis formát nezmiňují (je to
-nejspíš výchozí volba formuláře).
-
-**Datový model** (`data/tourney.sqlite`, stejný pro všechny zdroje): `games` (katalog her každého zdroje),
-`events` (položky seznamu turnajů), `event_details` (hráči a výsledky) a `event_extra` (párování kol a army
-listy z BCP). Klíčem je vždy `source` + vlastní id ve zdroji a ukládá se původní JSON ze zdroje; `cards` obsahuje
-katalog karet Underworlds. Starší databáze jen z BCP (`data/bcp.sqlite`) se při
-prvním spuštění převede automaticky (starý soubor zůstane).
-
-**Warbandy povolené na turnajích** (`wu_nemesis.LEGAL_WARBANDS` / `LEGACY_WARBANDS`): pravidla Organised Play
-z února 2026 povolují ve formátech Rivals a Nemesis všechny warbandy se symbolem sezóny Embergard nebo Spitewood
+Přepínač **Všechny / Povolené na turnajích / Legacy** na záložce Warbandy zobrazí všechny warbandy, jen povolené na
+turnajích nebo jen Legacy. Seznamy (`wu_nemesis.LEGAL_WARBANDS` / `LEGACY_WARBANDS`) vycházejí z pravidel Organised
+Play z února 2026: formáty Rivals a Nemesis povolují všechny warbandy se symbolem sezóny Embergard nebo Spitewood
 a 13 warband ke stažení zdarma; ostatní jsou Legacy. Seznamy jsou vypsané jmény podle
 [UnderworldsDB](https://www.underworldsdb.com/warbands.php), která stejné warbandy označuje jako povolené (OP legal);
-po vydání nového dokumentu s formáty je aktualizujte. Filtr používá dnešní povolení pro celé období. Warbandu,
-která není v žádném seznamu, generátor vypíše a zobrazí se jen pod volbou „Všechny“.
+po vydání nového dokumentu s formáty je aktualizujte. Filtr používá dnešní povolení pro celé období. Warbandu, která
+není v žádném seznamu, generátor vypíše a zobrazí se jen pod volbou „Všechny“.
 
-**Přidání zdroje**: napište modul ve složce `sources/` s funkcemi `list_games`, `crawl` a `load` (převod dat
-zdroje na společný formát turnaje popsaný v `sources/__init__.py`) a přidejte ho do `SOURCES`.
+## Zdroje dat
+
+| Zdroj | Zkr. | Co se čte |
+|---|---|---|
+| [Best Coast Pairings](https://www.bestcoastpairings.com) | BCP | neoficiální API (`newprod-api.bestcoastpairings.com`): hledání turnajů, hráči turnaje s umístěním, párování kol; u Warhammer Underworlds i army listy (prémiový účet, viz [Přístupové tokeny](#přístupové-tokeny)) |
+| [ChampionsHub](https://championshub.app) | CH | veřejné API webové aplikace (`api.championshub.app`): ukončené turnaje, detail turnaje, přihlášení hráči s konečnými výsledky. Seznam her se čte přímo z webové aplikace, takže hry, které ChampionsHub přidá později, se najdou automaticky. |
+| [New Recruit](https://www.newrecruit.eu) | NR | otevřené RPC API tvůrce armád (`newrecruit.eu/api/rpc`): ukončené turnaje, detail turnaje, zápisy zápasů (skóre a frakce obou hráčů) a soupisky |
+| [Shadeglass](https://shadeglass.eu) | SG | API webové aplikace (`shadeglass.eu`): turnaje s hráči (výhry/remízy/prohry, body, glory, warbanda). Jen Warhammer Underworlds (hlavně Polsko, 2018–2026); u jiných her se zdroj přeskočí. Potřebuje váš přístupový token, viz [Přístupové tokeny](#přístupové-tokeny). |
+
+Zvláštnosti zdrojů:
+
+- **ChampionsHub** ukládá datum jako místní půlnoc převedenou do UTC bez časového pásma; místní datum se proto
+  dopočítá přibližným posunem podle kontinentu.
+- **New Recruit** počítá všechny edice hry jako jednu hru („Age of Sigmar 3.0“ + „4.0“). Turnajů je v něm málo
+  (např. u AoS 4.0 celkem 25), ale může doplnit turnaje, které jinde nejsou. Výsledky se počítají ze zápisů zápasů
+  (vyšší skóre vyhrává, stejné skóre je remíza); pořadí podle bodů a pak součtu skóre, pokud turnaj nemá vlastní pořadí.
+- **Shadeglass** neukládá konečné pořadí; dopočítá se z turnajových bodů a rozhodovacího kritéria turnaje (výsledky
+  soupeřů nebo rozdíl glory). Použije se i formát zvolený pořadatelem: Nemesis a Rivals přímo, Championship jen když
+  název ani popis formát nezmiňují (je to nejspíš výchozí volba formuláře).
 
 ## Denní aktualizace a publikování
 
-Veřejné dashboardy (Warhammer Underworlds na http://underworlds.example.com/, Kill Team na
-http://kill-team.example.com/, Age of Sigmar na http://age-of-sigmar.example.com/, Warhammer 40,000 na
-http://40k.example.com/) aktualizuje jednou denně
-server. Seznam dashboardů je v `dashboards.json`:
+Veřejné dashboardy lze aktualizovat jednou denně. Jejich seznam je v `dashboards.json`:
 
 ```json
 {"slug": "warhammer-underworlds", "game": "underworlds", "start": "2018-01-01", "excel": true,
- "remote": "/underworlds", "url": "http://underworlds.example.com/"}
+ "remote": "/underworlds", "url": "https://example.com/"}
 ```
 
-`daily.py` je projde: znovu stáhne turnaje za posledních 7 dní (`--refresh`, aby se zachytily později
-doplněné detaily, třeba decklisty), přegeneruje dashboard (od `start` do dneška) do `dashboards/<slug>/`
-a nahraje ho pomocí `publish.py`. Dashboard se přegeneruje, jen když se od minulého generování změnilo něco,
-z čeho vzniká: data hry v databázi (turnaje, detaily, párování – znovu stažený stejný obsah není změna),
-seznam Classified týmů Kill Teamu, kód (`*.py`, `sources/`, `template/`) nebo jeho položka v `dashboards.json`;
-otisk těchto částí je v `data/generated/<slug>.json`. Jinak dashboard zůstane přesně takový, jaký je (i s datem
-v patičce), a nic se nenahrává; `--force` ho přegeneruje vždy. `"excel": false` vynechá excelové sešity – Age of Sigmar a
-Warhammer 40,000 je mají vypnuté: na serveru trvaly většinu času. Webhosting nespouští žádné skripty: `publish.py` nahraje přes FTP (lftp, explicit TLS)
-jen soubory, jejichž obsah se od minulého uploadu změnil (SHA-256 v `data/published/<slug>.json`),
-`index.html` jako poslední, a smaže soubory, které už neexistují. Přihlášení k hostingu je
-v `secrets/hosting.json` (`{"host", "port", "user", "password"}`, FTP; `tls_fingerprint` = SHA-1 self-signed certifikátu hostingu, jen ten se přijme).
+`daily.py` je projde: znovu stáhne turnaje za posledních 7 dní (`--refresh`, aby se zachytily později doplněné
+detaily, třeba decklisty), přegeneruje dashboard (od `start` do dneška) do `dashboards/<slug>/` a nahraje ho pomocí
+`publish.py`.
+
+- Dashboard se **přegeneruje, jen když se od minulého generování změnilo něco, z čeho vzniká**: data hry v databázi
+  (turnaje, detaily, párování – znovu stažený stejný obsah není změna), seznam Classified týmů Kill Teamu, kód
+  (`*.py`, `sources/`, `template/`) nebo jeho položka v `dashboards.json`; otisk těchto částí je
+  v `data/generated/<slug>.json`. Jinak dashboard zůstane přesně takový, jaký je (i s datem v patičce), a nic se
+  nenahrává; `--force` ho přegeneruje vždy.
+- `"excel": false` vynechá excelové sešity – hodí se u her, kde by jejich generování trvalo velmi dlouho,
+  například Warhammer 40,000.
+- Webhosting nespouští žádné skripty: `publish.py` nahraje přes FTP (lftp, explicit TLS) jen soubory, jejichž obsah se
+  od minulého uploadu změnil (SHA-256 v `data/published/<slug>.json`), `index.html` jako poslední, a smaže soubory,
+  které už neexistují. Přihlášení k hostingu je v `secrets/hosting.json` (`{"host", "port", "user", "password"}`, FTP;
+  `tls_fingerprint` = SHA-1 self-signed certifikátu hostingu, jen ten se přijme).
 
 ```bash
 python3 daily.py [--only SLUG] [--days 7] [--no-upload] [--force]
@@ -346,32 +453,98 @@ python3 publish.py SLUG [--all]       # ruční upload; --all = všechny soubory
 ```
 
 **Přidání dashboardu**: přidat položku do `dashboards.json`, jednou ručně stáhnout historii
-(`crawl.py --game … --start …`; velké hry trvají hodiny), pushnout na GitHub – další denní běh ho převezme.
-Na serveru je `openpyxl` 3.1.3 a `pypdf` 3.17.4 (poslední verze pro Python 3.6; `pip install --user`).
+(`crawl.py --game … --start …`; velké hry trvají hodiny) – další denní běh ho převezme.
 
-**Server** (Python 3.6): repozitář je naklonovaný
-v `~/tourney-stats` s read-only deploy klíčem GitHubu; v `~/tourney-stats-local/` je klíč, `git-ssh.sh`
-a aktuální certifikáty CA (`cacert.pem` – systémové jsou zastaralé). Cron spouští `cron/run-daily.sh`,
-který udělá `git pull` (push na GitHub se tedy nasadí při dalším běhu) a pak `daily.py`.
-Crontab má jen root (webové rozhraní), každý den v 5:00:
+**Plánování**: spouštějte `daily.py` jednou denně, třeba z cronu:
 
 ```
-su user -c "HOME=/home/user /home/user/tourney-stats/cron/run-daily.sh > /home/user/tourney-stats/logs/cron-last.out 2>&1"
+0 5 * * * cd /cesta/k/tourney-stats && python3 daily.py
 ```
 
-## Soubory
+`cron/run-daily.sh` je ukázkový obal, který nejdřív aktualizuje kód přes `git pull` a pak spustí `daily.py`.
 
-- `crawl.py`: stahování dat ze všech zdrojů do SQLite
-- `daily.py`, `publish.py`, `dashboards.json`, `cron/run-daily.sh`: denní aktualizace a upload na webhosting
-- `generate.py`: spojení zdrojů (ligy, duplicity), výpočty a sestavení dashboardu a Excelu
-- `sources/`: modul pro každý zdroj (`bcp.py`, `championshub.py`, `shadeglass.py`, `newrecruit.py`) a společné rozhraní (`__init__.py`)
-- `common.py`: HTTP klient (omezení rychlosti, opakování při chybě), databáze, párování názvů
-- `countries.py`: normalizace zemí a kontinentů
-- `formats.py`: definice formátů her a jejich rozpoznávání
-- `wu_nemesis.py`: katalog karet Warhammer Underworlds (UnderworldsDB) a rozpoznávání decklistů
-- `template/`: HTML, CSS, JS dashboardu, překlady (`i18n.js`), lokální kopie knihovny Apache ECharts 5.6.0 a
-  `world.js` (hranice zemí pro mapu světa: Natural Earth 1:50m, volné dílo, zjednodušené, klíčem je kód ISO 3166 alpha-2)
-- `tests/`: regresní testy pravidel pro data – `python3 tests/run.py` (bez dalších knihoven, internetu i databáze;
-  `python3 tests/run.py formats` spustí jen testy, které mají v názvu „formats“)
+## Jak to funguje
 
-Všechny zdroje jsou neoficiální API; jejich podoba se může kdykoli změnit.
+1. **Stažení** (`crawl.py`): název hry se vyhledá v každém zdroji, vypíšou se turnaje zdroje v daném období a stáhnou
+   se jejich detaily – jen nové nebo změněné – přes společného HTTP klienta s omezením rychlosti a opakováním při
+   chybě. Původní JSON ze zdroje se ukládá do SQLite, takže generátor se může měnit bez nového stahování.
+2. **Načtení**: každý zdroj převede svá surová data na společný formát turnaje (název, datum, země, hráči, nápovědy
+   formátu, výsledky s frakcí, umístěním a výhrami/remízami/prohrami).
+3. **Vyčištění**: pravidla pro vynechání turnajů, pak odstranění duplicit mezi zdroji.
+4. **Sestavení** (`generate.py`): normalizace zemí a měst, sloučení frakcí mezi zdroji, rozpoznání formátů; výsledek
+   se zapíše jako úsporná sloupcová pole do `data.js` vedle kopie `template/`, k tomu sešity Excelu.
+5. **Zobrazení**: `app.js` počítá všechny statistiky v prohlížeči z `data.js`, takže filtry reagují okamžitě a není
+   potřeba server.
+
+**Datový model** (`data/tourney.sqlite`, stejný pro všechny zdroje): `games` (katalog her každého zdroje), `events`
+(položky seznamu turnajů), `event_details` (hráči a výsledky) a `event_extra` (párování kol a army listy z BCP).
+Klíčem je vždy `source` + vlastní id ve zdroji a ukládá se původní JSON ze zdroje; `cards` obsahuje katalog karet
+Underworlds. Starší databáze jen z BCP (`data/bcp.sqlite`) se při prvním spuštění převede automaticky (starý soubor
+zůstane).
+
+### Struktura projektu
+
+| Cesta | Obsah |
+|---|---|
+| `crawl.py` | Stahování dat ze všech zdrojů do SQLite |
+| `generate.py` | Spojení zdrojů (ligy, duplicity), výpočty a sestavení dashboardu a Excelu |
+| `sources/` | Modul pro každý zdroj (`bcp.py`, `championshub.py`, `shadeglass.py`, `newrecruit.py`) a společné rozhraní (`__init__.py`) |
+| `common.py` | HTTP klient (omezení rychlosti, opakování při chybě), databáze, párování názvů |
+| `countries.py` | Normalizace zemí, kontinentů a měst |
+| `formats.py` | Definice formátů her a jejich rozpoznávání |
+| `wu_nemesis.py` | Katalog karet Warhammer Underworlds (UnderworldsDB) a rozpoznávání decklistů |
+| `kt_classified.py` | Seznam Classified týmů Kill Teamu z Warhammer Community |
+| `daily.py`, `publish.py`, `dashboards.json`, `cron/run-daily.sh` | Denní aktualizace a upload na webhosting |
+| `template/` | HTML, CSS, JS dashboardu, překlady (`i18n.js`), lokální kopie knihovny Apache ECharts 5.6.0 a `world.js` (hranice zemí pro mapu světa) |
+| `tests/` | Regresní testy pravidel pro data |
+
+### Rozšíření
+
+- **Přidání zdroje**: napište modul ve složce `sources/` s funkcemi `list_games`, `crawl` a `load` (převod dat
+  zdroje na společný formát turnaje popsaný v `sources/__init__.py`) a přidejte ho do `SOURCES`.
+- **Přidání jazyka**: doplňte blok se stejnými klíči do `template/i18n.js` a další sloupec překladů v `generate.py`
+  (Excel) a `countries.py` (země).
+- **Přidání formátů hry**: nadefinujte je v `formats.py`.
+
+## Testy
+
+```bash
+python3 tests/run.py            # všechny testy
+python3 tests/run.py formats    # jen testy, které mají v názvu „formats“
+```
+
+Testy pokrývají pravidla pro data (formáty, duplicity, země a města, slučování frakcí, decklisty, výsledky každého
+zdroje). Nepotřebují další knihovny, internet ani databázi a běží i na Pythonu 3.6.
+
+## Řešení problémů
+
+| Problém | Co dělat |
+|---|---|
+| Skript vypíše několik kandidátů hry | Název hry je nejednoznačný. Použijte přesnější název ze seznamu. |
+| `Shadeglass` se přeskočí s varováním | Token pro Shadeglass chybí, vypršel nebo ho server odmítl. Získejte nový, viz [Přístupové tokeny](#přístupové-tokeny). |
+| „decklists cannot be downloaded from BCP“ | Token pro BCP chybí nebo účet nemá prémiové předplatné. Výsledky se stáhnou i tak. |
+| Stahování trvá hodiny | U velkých her normální (jedno volání API za 2 s). Můžete ho kdykoli přerušit a spustit znovu, nebo stahovat kratší období. |
+| Generátor vypíše neznámou zemi | Doplňte hodnotu do tabulky aliasů v `countries.py`. |
+| Generátor vypíše město bez polohy | Doplňte ho do `CITY_COORDS` v `countries.py`. |
+| Dashboard Kill Teamu bez internetu | Použije se naposledy stažený seznam Classified týmů (`data/kt_classified.json`). |
+| Statistiky frakcí vypadají rozdělené | Dva zápisy jedné frakce se nesloučily. Doplňte je do `FACTION_ALIASES` v `common.py`. |
+
+## Upozornění
+
+Projekt není spojený s Best Coast Pairings, ChampionsHub, New Recruit, Shadeglass, UnderworldsDB ani Games Workshop,
+ani jimi podporovaný či schválený. Všechny zdroje jsou neoficiální API; jejich podoba se může kdykoli změnit nebo
+mohou přestat fungovat. Názvy her a frakcí jsou ochranné známky svých vlastníků.
+
+## Licence
+
+Vydáno pod licencí [WTFPL](http://www.wtfpl.net/) – Do What The F*ck You Want To Public License, viz [LICENSE](LICENSE).
+
+## Poděkování
+
+- [Apache ECharts](https://echarts.apache.org/) 5.6.0 za grafy a mapy
+- [Natural Earth](https://www.naturalearthdata.com/) za hranice zemí 1:50m (volné dílo), zjednodušené pro mapu světa
+- [openpyxl](https://openpyxl.readthedocs.io/) za sešity Excelu
+- [pypdf](https://pypdf.readthedocs.io/) za čtení Tournament Companion Kill Teamu
+- [UnderworldsDB](https://www.underworldsdb.com) za katalog karet Warhammer Underworlds
+- [Best Coast Pairings](https://www.bestcoastpairings.com), [ChampionsHub](https://championshub.app),
+  [New Recruit](https://www.newrecruit.eu) a [Shadeglass](https://shadeglass.eu) za data turnajů
