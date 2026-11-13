@@ -518,6 +518,9 @@ python3 tests/run.py formats    # jen testy, které mají v názvu „formats“
 Testy pokrývají pravidla pro data (formáty, duplicity, země a města, slučování frakcí, decklisty, výsledky každého
 zdroje). Nepotřebují další knihovny, internet ani databázi a běží i na Pythonu 3.6.
 
+Git hook pre-commit je spustí (spolu s kontrolou syntaxe dashboardu) před každým commitem a při chybě commit
+zastaví. V každém klonu ho jednou zapněte: `git config core.hooksPath hooks`.
+
 ## Řešení problémů
 
 | Problém | Co dělat |

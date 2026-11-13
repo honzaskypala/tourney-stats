@@ -529,6 +529,9 @@ python3 tests/run.py formats    # only the tests whose name contains "formats"
 The tests cover the data rules (formats, duplicates, countries and towns, faction merging, decklists, each source's
 results). They need no extra libraries, no internet and no database, and run on Python 3.6 too.
 
+A git pre-commit hook runs them (and a syntax check of the dashboard) before every commit and stops the commit
+on a failure. Turn it on once per clone: `git config core.hooksPath hooks`.
+
 ## Troubleshooting
 
 | Problem | What to do |
