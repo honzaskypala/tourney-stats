@@ -169,7 +169,7 @@ Region, období a přepínače platí pro všechno na všech záložkách.
   Po najetí myší na tlačítko edice se ukáže, odkdy platí, u posledních 1 / 3 / 6 měsíců přesná data klouzavého
   období. Na telefonu jsou jen tři tlačítka – edice (bez ní „Vše“), nejnovější rok a „3 měsíce“ – a ostatní
   období jsou v nabídce „Jiné“; přepínače tam jsou bez slova „Pouze“.
-- **Pouze 2000 pts / Pouze Classified / Pouze Nemesis** (Age of Sigmar / Kill Team / Warhammer Underworlds, za
+- **Pouze 2000 pts / Pouze Classified / Pouze Nemesis** (Age of Sigmar a Warhammer 40,000 / Kill Team / Warhammer Underworlds, za
   tlačítky časového období; výchozí vypnuto): všechny statistiky se počítají jen z turnajů, u kterých byl rozpoznán
   formát 2000 bodů / Classified / Nemesis (viz [Formáty hry](#formáty-hry)).
 - **Pouze velké turnaje** (všechny hry; výchozí vypnuto): všechny statistiky se počítají jen z velkých turnajů
@@ -328,7 +328,7 @@ takže je vidět i to, že se v některé zemi hraje jen jeden formát.
 
 | Hra | Poznámky |
 |---|---|
-| Warhammer 40,000 | formáty definované v `formats.py` |
+| Warhammer 40,000 | jako Age of Sigmar: 2000 pts (i „Strike Force“), 1000 pts (i „Incursion“), 1500 pts, jinak neznámý; turnaj, který velikost neuvádí, se bere jako 2000, když má aspoň 8 hráčů nebo 3 kola. Turnaje **Combat Patrol** a **Boarding Actions** jsou samostatné hry a nepočítají se. |
 | Age of Sigmar | velikost armády: 2000 pts (standard), 1000 pts, 1500 pts, jinak neznámý; turnaj, který velikost neuvádí, se bere jako 2000, když má aspoň 8 hráčů nebo 3 kola. Turnaje **Spearhead** jsou samostatná hra a do AoS se nepočítají. |
 | Kill Team | Classified / Declassified (viz [Kill Team Classified](#kill-team-classified)) |
 | Warhammer Underworlds | Nemesis, Rivals…; u turnajů s neznámým formátem rozhodují decklisty (viz [Nemesis decky](#nemesis-decky-warhammer-underworlds)) |

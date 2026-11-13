@@ -54,7 +54,12 @@ def is_aos(name):
     return common.norm(name) in ("age of sigmar", "warhammer age of sigmar")
 
 
-# Age of Sigmar events that name no points limit are most likely the standard 2000 points – when they are real
+def is_points_game(name):
+    """Games whose formats are the points limit, 2000 the standard (formats.py): Age of Sigmar, Warhammer 40,000."""
+    return is_aos(name) or common.is_40k(name)
+
+
+# Age of Sigmar (and Warhammer 40,000) events that name no points limit are most likely the standard 2000 points – when they are real
 # tournaments (at least 8 players or 3 rounds) and the source does not name another format (ChampionsHub "OTHER":
 # Path to Glory…); agreed with the user
 AOS_DEFAULT_FORMAT, DEFAULT_MIN_PLAYERS, DEFAULT_MIN_ROUNDS = "2000", 8, 3
@@ -65,7 +70,11 @@ def is_full_event(e):
                                          or rounds_known(e) >= DEFAULT_MIN_ROUNDS)
 
 
-OTHER_GAME_BY_GAME = [(is_aos, re.compile(r"\bspearhead\w*", re.IGNORECASE))]   # also Polish "Spearheady"
+OTHER_GAME_BY_GAME = [(is_aos, re.compile(r"\bspearhead\w*", re.IGNORECASE)),   # also Polish "Spearheady"
+                      # Warhammer 40,000 Combat Patrol and Boarding Actions: own small games (agreed with the user)
+                      (common.is_40k, re.compile(r"\bcombat\s?patrol|\bpatrulla\w*\s+de\s+combate|\bpattuglia\w*\s+da\s+combattimento"
+                                                 r"|\bpatrouille\w*\s+de\s+combat|\bkampfpatrouille|\bboarding\s+actions?"
+                                                 r"|\babordaje\w*|\babbordaggio", re.IGNORECASE))]
 
 
 def other_game(game_name):
@@ -657,7 +666,7 @@ def main():
         classified = kt_classified.Classified(info) if info else None
     events, results, faction_label, skipped, dropped, faction_out, deck_stats = load(
         db, found, start, end, game_formats, catalog, kill_team, classified, other_game(name),
-        AOS_DEFAULT_FORMAT if is_aos(name) else None)
+        AOS_DEFAULT_FORMAT if is_points_game(name) else None)
     if not events:
         sys.exit(f"The database has no {name} events for {start} – {end}. Run crawl.py.")
     if classified:
@@ -672,7 +681,7 @@ def main():
                   ", ".join(new))
             events, results, faction_label, skipped, dropped, faction_out, deck_stats = load(
                 db, found, start, end, game_formats, catalog, kill_team, classified, other_game(name),
-        AOS_DEFAULT_FORMAT if is_aos(name) else None)
+        AOS_DEFAULT_FORMAT if is_points_game(name) else None)
 
     data, unknown, no_place = build(events, results, game_formats)
     if catalog:
@@ -705,7 +714,7 @@ def main():
             "unknownCountries": sorted(unknown), "sourceCounts": dict(by_src),
             "factionExcluded": dict(faction_out), "minFactionField": MIN_FACTION_FIELD,
             # the global "<format> only" switch and the kind of the faction legality switch
-            "onlyFormat": "Nemesis" if catalog else "Classified" if kill_team else "2000 pts" if is_aos(name) else None,
+            "onlyFormat": "Nemesis" if catalog else "Classified" if kill_team else "2000 pts" if is_points_game(name) else None,
             "legalKind": "classified" if classified else "wu" if wu_nemesis.applies(name) else None,
             # default minimum entries of "winners & losers" (Underworlds has far fewer events)
             "trendMin": 3 if wu_nemesis.applies(name) else 10,

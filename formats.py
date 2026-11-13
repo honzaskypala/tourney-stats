@@ -24,7 +24,7 @@ import re
 # Words that mark an explicit format statement, in the languages seen on BCP.
 _FORMAT_WORD = (r"(?:format\w*|formát\w*|modalidad|modalit[aà]|modo(?:\s+de\s+juego)?|game\s*mode|"
                 r"spielmodus|tryb\w*|play\w*\s+in)")
-_PTS = r"\s?(?:pts|points?|punti|puntos|punkte|bodů|bodu|body|pkt|punkty)\b"
+_PTS = r"\s?(?:pts?|points?|punti|puntos|punkte|bodů|bodu|body|pkt|punkty)\b"
 # Between a format name and the format word: punctuation, or "and/or <another word>"
 # ("Nemesis and Rivals formats" counts as an explicit mention of both).
 _GLUE = r"[\s*_\"'“”»)\-]*(?:(?:and|or|y|o|e|a|und|oder|et|ou|/|&|,)\s*\w+[\s*_\"'“”»)\-]*)?"
@@ -60,14 +60,13 @@ GAMES = {
             r"german|french|uk|us|canadian|australian)\s+championship\w*",
         ],
     },
-    "warhammer 40000": {
+    # Warhammer 40,000 like Age of Sigmar: the points limit (agreed with the user); Combat Patrol and Boarding
+    # Actions are other games (generate.OTHER_GAME_BY_GAME)
+    "warhammer 40 000": {
         "formats": [
-            _f("incursion", "Incursion (1000)", [r"incursi[oó]n\w*", r"1[ .,]?000" + _PTS]),
-            _f("strikeforce", "Strike Force (2000)", [r"strike\s?force", r"2[ .,]?000" + _PTS]),
-            _f("onslaught", "Onslaught (3000)", [r"onslaught", r"3[ .,]?000" + _PTS]),
-            _f("combatpatrol", "Combat Patrol", [r"combat\s?patrol", r"patrulla\s+de\s+combate", r"pattuglia\s+da\s+combattimento",
-                                                 r"patrouille\s+de\s+combat", r"kampfpatrouille"]),
-            _f("boarding", "Boarding Actions", [r"boarding\s+actions?", r"acciones\s+de\s+abordaje", r"azioni\s+d'?abbordaggio"]),
+            _f("2000", "2000 pts", [r"2[ .,]?000" + _PTS, r"2k", r"strike\s?force"]),
+            _f("1000", "1000 pts", [r"1[ .,]?000" + _PTS, r"1k", r"incursi[oó]n\w*"]),
+            _f("1500", "1500 pts", [r"1[ .,]?500" + _PTS]),
         ],
         "noise": [],
     },

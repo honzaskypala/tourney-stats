@@ -172,7 +172,7 @@ The region, period and switches apply to everything on every tab.
   Hovering the edition button shows since when it counts, hovering the last 1 / 3 / 6 months shows the exact
   dates of the rolling period. Phones show only three buttons – the edition (without one "All"), the newest
   year and "3 months" – and the other periods in an "Other" drop-down; the switches drop the word "only" there.
-- **2000 pts only / Classified only / Nemesis only** (Age of Sigmar / Kill Team / Warhammer Underworlds, after the
+- **2000 pts only / Classified only / Nemesis only** (Age of Sigmar and Warhammer 40,000 / Kill Team / Warhammer Underworlds, after the
   period buttons; off by default): all statistics are computed only from events whose format was detected as
   2000 points / Classified / Nemesis (see [Game formats](#game-formats)).
 - **Grand Tournaments only** (every game; off by default): all statistics are computed only from Grand Tournaments
@@ -336,7 +336,7 @@ does not hide them, so you can see that a country plays only one format.
 
 | Game | Notes |
 |---|---|
-| Warhammer 40,000 | formats defined in `formats.py` |
+| Warhammer 40,000 | as Age of Sigmar: 2000 pts (also "Strike Force"), 1000 pts (also "Incursion"), 1500 pts, otherwise unknown; an event naming no limit counts as 2000 when it has at least 8 players or 3 rounds. **Combat Patrol** and **Boarding Actions** events are separate games and left out. |
 | Age of Sigmar | the points limit: 2000 pts (the standard), 1000 pts, 1500 pts, otherwise unknown; an event naming no limit counts as 2000 when it has at least 8 players or 3 rounds. **Spearhead** events are a separate game and left out of AoS. |
 | Kill Team | Classified / Declassified (see [Kill Team Classified](#kill-team-classified)) |
 | Warhammer Underworlds | Nemesis, Rivals…; decklists decide events with an unknown format (see [Nemesis decks](#nemesis-decks-warhammer-underworlds)) |

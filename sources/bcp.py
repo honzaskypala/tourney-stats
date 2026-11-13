@@ -35,6 +35,8 @@ API = "https://newprod-api.bestcoastpairings.com"
 HEADERS = {"client-id": "web-app"}
 TOKEN_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "secrets", "bcp.token")
 NO_LISTS = "decklists cannot be downloaded from BCP"
+# Warhammer 40,000 groups of factions: a player with only the group has no known faction
+GROUPS_40K = {"imperium", "chaos", "xenos", "forcesofthehivemind"}
 
 
 class ListsUnavailable(Exception):
@@ -219,6 +221,9 @@ class BCP:
         out = []
         # per-game opponents only for Kill Team (Classified statistics) – elsewhere they only took memory
         want_opp = kt_classified.applies(game.get("name") or "")
+        # BCP's parent faction is the faction elsewhere, but in Warhammer 40,000 only a group (Imperium, Chaos,
+        # "Space Marines (Astartes)" for Dark Angels…, "Forces of the Hive Mind" for Tyranids and Genestealer Cults)
+        own_faction = common.is_40k(game.get("name"))
         for ev_raw, det_raw, pairs_raw, lists_raw in rows:
             lists = json.loads(lists_raw) if lists_raw else {}
             e = json.loads(ev_raw)
@@ -230,6 +235,9 @@ class BCP:
 
             def faction(p):
                 fac = p.get("faction") or {}
+                if own_faction:
+                    name = (fac.get("name") or "").strip()
+                    return "" if common.name_key(name) in GROUPS_40K else name
                 return ((fac.get("parentFaction") or {}).get("name") or fac.get("name") or "").strip()
 
             fkeys = {p.get("id"): common.name_key(faction(p)) for p in players or []}

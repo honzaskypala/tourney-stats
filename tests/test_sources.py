@@ -59,6 +59,28 @@ def test_bcp_pairings():
     assert all(x["opp"] is None for x in e["results"]) and wtl(e["results"][0]) == (1, 0, 0, 0)
 
 
+def test_bcp_40k_own_faction():
+    # Warhammer 40,000: BCP's parent faction is only a group ("Space Marines (Astartes)" for Dark Angels and Blood
+    # Angels, "Imperium", "Chaos") – the player's own faction counts, so this game is no mirror match
+    db = database()
+    players = [{"id": "a", "placing": 1, "faction": {"name": "Dark Angels", "parentFaction": {"name": "Space Marines (Astartes)"}}},
+               {"id": "b", "placing": 2, "faction": {"name": "Blood Angels", "parentFaction": {"name": "Space Marines (Astartes)"}}},
+               {"id": "c", "placing": 3, "faction": {"name": "Orks"}},
+               {"id": "d", "placing": 4, "faction": {"name": "Chaos", "parentFaction": {"name": "Chaos"}}}]   # only the group
+    pairs = [{"round": 1, "p1": "a", "p2": "b", "r1": 2, "r2": 0}, {"round": 2, "p1": "a", "p2": "c", "r1": 2, "r2": 0}]
+    event = {"id": "E4", "name": "40k RTT", "dates": {"start": "2026-07-04T09:00:00Z"}, "location": {"country": "US"},
+             "status": {"currentRound": 2, "ended": True}, "playerCounts": {"total": 3}}
+    store(db, "bcp", "E4", "G", "2026-07-04T09:00:00Z", event, {"active": players}, pairings=pairs)
+    [e] = bcp.SOURCE.load(db, {"id": "G", "name": "Warhammer 40,000"}, "2026-07-04", "2026-07-04")
+    r = {x["placing"]: x for x in e["results"]}
+    assert (r[1]["fname"], r[2]["fname"], r[3]["fname"], r[4]["fname"]) == ("Dark Angels", "Blood Angels", "Orks", "")
+    assert wtl(r[1]) == (2, 0, 0, 0) and wtl(r[2]) == (0, 0, 1, 0)
+    # other games keep the parent faction (there it is the faction, the own name a sub-faction)
+    [e] = bcp.SOURCE.load(db, {"id": "G", "name": "Age of Sigmar"}, "2026-07-04", "2026-07-04")
+    r = {x["placing"]: x for x in e["results"]}
+    assert r[1]["fname"] == "Space Marines (Astartes)" and wtl(r[1]) == (1, 0, 0, 1)
+
+
 def test_bcp_without_pairings_and_town_from_region():
     db = database()
     games = [{"gameResult": 2}, {"gameResult": 1}, {"gameResult": 0}, {"gameResult": 2}]

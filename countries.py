@@ -89,16 +89,16 @@ LU|Lucembursko|EU|Luxembourg;Luxemburg
 LV|Lotyšsko|EU|Latvia;Latvija
 MA|Maroko|AF|Morocco
 MC|Monako|EU|Monaco
-MD|Moldavsko|EU|Moldova
+MD|Moldavsko|EU|Moldova;Молдова
 ME|Černá Hora|EU|Montenegro;Crna Gora
 MK|Severní Makedonie|EU|North Macedonia;Macedonia
 MT|Malta|EU|Malta
 MX|Mexiko|NA|Mexico;México;Messico;Mexique
-MY|Malajsie|AS|Malaysia
+MY|Malajsie|AS|Malaysia;马来西亚
 NG|Nigérie|AF|Nigeria
 NI|Nikaragua|NA|Nicaragua
 NL|Nizozemsko|EU|Netherlands;Nederland;Holland;The Netherlands;Países Bajos;Paesi Bassi;Pays-Bas;Niederlande
-NO|Norsko|EU|Norway;Norge;Noruega;Norvegia;Norwegen
+NO|Norsko|EU|Norway;Norge;Noruega;Norvegia;Norwegen;Норвегія
 NZ|Nový Zéland|OC|New Zealand;Aotearoa;Nueva Zelanda
 OM|Omán|AS|Oman
 PA|Panama|NA|Panama;Panamá
@@ -346,6 +346,10 @@ CITY_COORDS = {
     ("PL", "piotrkow trybunalski"): (51.405, 19.703), ("PL", "pruszkow"): (52.171, 20.812),
     ("PL", "goleniow"): (53.564, 14.828), ("GB", "milton keynes"): (52.041, -0.759),
     ("PL", "slupsk"): (54.464, 17.029), ("PL", "olsztyn"): (53.778, 20.480), ("PL", "kalisz"): (51.763, 18.091),
+    ("PL", "chorzow"): (50.297, 18.954), ("PL", "radom"): (51.403, 21.147), ("PL", "gdynia"): (54.519, 18.531),
+    ("PL", "tarnow"): (50.012, 20.985), ("PL", "stargard"): (53.336, 15.050), ("PL", "slawkow"): (50.299, 19.389),
+    ("PL", "grudziadz"): (53.484, 18.754), ("PL", "krotoszyn"): (51.697, 17.437), ("PL", "ostrow wielkopolski"): (51.655, 17.807),
+    ("PL", "oswiecim"): (50.034, 19.211), ("PL", "sosnowiec"): (50.286, 19.104), ("PL", "elblag"): (54.156, 19.404),
 }
 
 

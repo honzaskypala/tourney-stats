@@ -1,8 +1,9 @@
 """Format detection (formats.py)."""
+import common
 import formats
 
 WU = formats.for_game("warhammer underworlds")
-WH40K = formats.for_game("warhammer 40000")
+WH40K = formats.for_game(common.norm("Warhammer 40,000"))     # the name as the sources give it ("40 000")
 SECOND_ED = "2025-03-01"      # after 2024-11-16: only Rivals and Nemesis exist
 FIRST_ED = "2024-05-01"
 
@@ -47,8 +48,25 @@ def test_underworlds_first_edition_formats():
 
 def test_source_hints():
     check(WU, [("Underworlds", "", SECOND_ED, "Nemezis", "nemesis")])          # ChampionsHub pointsLimit
-    check(WH40K, [("GT", "", SECOND_ED, "2000", "strikeforce"),                # a bare points limit
-                  ("GT", "", SECOND_ED, "1000", "incursion")])
+    check(WH40K, [("GT", "", SECOND_ED, "2000", "2000"),                       # ChampionsHub pointsLimit
+                  ("GT", "", SECOND_ED, "1000", "1000"), ("GT", "", SECOND_ED, "OTHER", None)])
+
+
+def test_warhammer_40k_points():
+    # like Age of Sigmar: the points limit (agreed with the user); "Onslaught" is also an organiser's name
+    assert WH40K is not None
+    check(WH40K, [
+        ("Onslaught 2K", "", SECOND_ED, None, "2000"),
+        ("Abington 11th edition 40k 2k Singles July", "", SECOND_ED, None, "2000"),
+        ("2000 pt 40k IRONMAN July 4th, 2026.", "", SECOND_ED, None, "2000"),
+        ("BgM  11th Ed Strikeforce", "", SECOND_ED, None, "2000"),
+        ("TORNEO NOVATOS 1000 PUNTOS", "", SECOND_ED, None, "1000"),
+        ("TLG Novice Incursion Event", "", SECOND_ED, None, "1000"),
+        ("Lords-of-the-41st-millennium-1k", "", SECOND_ED, None, "1000"),
+        ("1500 Point 40K Tournament", "", SECOND_ED, None, "1500"),
+        ("Warhammer 40k RTT", "", SECOND_ED, None, None),                     # "40k" is no points limit
+        ("Warhammer 40,000 Grand Tournament", "", SECOND_ED, None, None),
+    ])
 
 
 def test_age_of_sigmar_points():

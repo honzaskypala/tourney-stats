@@ -40,10 +40,11 @@ def base_name(name):
     return name
 
 
-def faction_name(book):
-    """Faction of an army list's book: "Blades of Khorne - Gorechosen Champions" → "Blades of Khorne"."""
+def faction_name(book, last=False):
+    """Faction of an army list's book: "Blades of Khorne - Gorechosen Champions" → "Blades of Khorne".
+    `last`: Warhammer 40,000 books are "group - army" ("Xenos - Orks", "Imperium - Adeptus Astartes - Ultramarines")."""
     name = re.sub(r"\s*\[[^\]]*\]\s*$", "", book or "")        # "[LEGENDS]"
-    return name.split(" - ")[0].strip()
+    return name.split(" - ")[-1 if last else 0].strip()
 
 
 def _text(s):
@@ -125,6 +126,7 @@ class NewRecruit:
 
     def load(self, db, game, start, end):
         books = game.get("books") or {}
+        last = common.is_40k(game.get("name"))
         rows = db.execute(
             "SELECT e.raw, d.raw FROM events e LEFT JOIN event_details d ON d.source = e.source AND d.event_id = e.id "
             "WHERE e.source = ? AND e.game_id = ? AND substr(e.start,1,10) BETWEEN ? AND ? ORDER BY e.start",
@@ -134,7 +136,7 @@ class NewRecruit:
             e = json.loads(ev_raw)
             det = json.loads(det_raw) if det_raw else {}
             d = det.get("tourny") or {}
-            army = {x["list_key"]: faction_name(books.get(str(x.get("id_book")))) for x in det.get("lists") or []}
+            army = {x["list_key"]: faction_name(books.get(str(x.get("id_book"))), last) for x in det.get("lists") or []}
             list_text = {x["list_key"]: x["text"] for x in det.get("lists") or [] if x.get("text")}
             participants = {p["_id"]: p for p in d.get("participant_list") or []}
             # per-participant record from the match reports
@@ -145,7 +147,7 @@ class NewRecruit:
                 ps, sc = rep["players"], rep["score"]
                 if rep.get("ignore") or rep.get("id_match") in walkovers or len(ps) != 2 or len(sc) != 2 or None in sc:
                     continue
-                factions = [faction_name(books.get(str(p.get("id_book")))) for p in ps]
+                factions = [faction_name(books.get(str(p.get("id_book"))), last) for p in ps]
                 mirror = bool(factions[0]) and factions[0] == factions[1]
                 for i, p in enumerate(ps):
                     r = rec.get(p.get("id_participant"))
@@ -172,7 +174,7 @@ class NewRecruit:
                 p, r = participants[pid], rec[pid]
                 book = max(set(r["books"]), key=r["books"].count) if r["books"] else None
                 key = next((l.get("list_key") for l in p.get("lists") or [] if l.get("list_key")), None)
-                fname = (faction_name(books.get(book)) if book else "") or army.get(key) or ""
+                fname = (faction_name(books.get(book), last) if book else "") or army.get(key) or ""
                 if not (r["w"] + r["t"] + r["l"] + r["mirrors"]) and pid in rankings:   # no reports – use the rankings' W/L
                     r = {"w": rankings[pid].get("wins") or 0, "t": 0, "l": rankings[pid].get("losses") or 0, "mirrors": 0, "opp": None}
                 results.append({"fkey": common.name_key(fname) or None, "fname": fname,

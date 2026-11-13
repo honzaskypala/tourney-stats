@@ -209,21 +209,27 @@ Newington, 2024-07-14, is intentionally left unmerged – BCP has no results for
 (also short ones: "Kasrkin"/"Kasrkins") are merged into the more common one – the generator prints every
 such merge – `common.FACTION_DISTINCT` lists look-alikes that are never merged (Kill Team "Hunter Cadre" ≠
 "Hunter Clade"), then `common.FACTION_ALIASES` for bigger differences (e.g. "Garrek's Blood Reavers", Kill Team "Legionaries" = "Legionary", "Ork Kommandos" = "Kommandos", "The Gellerpox" = "Gellerpox Infected"…, Age of Sigmar "Orruk Warclans - Ironjawz" = "Ironjawz";
-plain "Orruk Warclans" stays apart – it could be either). BCP uses the parent
-faction; New Recruit strips armies of renown (" - …") and "[LEGENDS]"; Shadeglass "Unknown" means
+plain "Orruk Warclans" stays apart – it could be either; Warhammer 40,000 codex chapters – Ultramarines, Imperial Fists,
+Salamanders, Raven Guard, Iron Hands, White Scars, "Space Marines" – = BCP's "Space Marines (Astartes)", chapters with their
+own codex stay apart, agreed with the user). BCP uses the parent faction, except Warhammer 40,000 (`common.is_40k`), where
+the parent is only a group (Imperium, Chaos, "Space Marines (Astartes)" for Dark Angels, "Forces of the Hive Mind") – the
+player's own faction counts and a bare group (`bcp.GROUPS_40K`) means no faction; New Recruit strips armies of renown
+(" - …") and "[LEGENDS]", for 40K it takes the last part ("Imperium - Adeptus Astartes - Ultramarines"); Shadeglass "Unknown" means
 no faction. Check new data for near-duplicate faction names before trusting faction statistics.
 What factions are called: BCP's `factionLabel` (Warband, Faction…), overridden per game by
 `generate.FACTION_LABEL` (Kill Team → "Team": Týmy / Teams); the dashboard translates it (`factionSingular`,
 `factionPlural`, `factionOf` for "Ze statistik týmů vynecháno" in `i18n.js`), the Czech Excel by
 `FACTION_LABEL_CS`. The faction tile's title is the plural (Týmy, Warbandy, Frakce).
 
-**Formats**: Age of Sigmar formats are the points limit, agreed with the user: 2000 pts (the standard), 1000 pts,
-1500 pts, otherwise unknown (also "2k"/"1k" in names; ChampionsHub `pointsLimit` "OTHER" = unknown). An AoS event
+**Formats**: Age of Sigmar and Warhammer 40,000 (`generate.is_points_game`) formats are the points limit, agreed with the
+user: 2000 pts (the standard; 40K also "Strike Force"), 1000 pts (40K also "Incursion"), 1500 pts, otherwise unknown (also
+"2k"/"1k", "2000 pt" in names; ChampionsHub `pointsLimit` "OTHER" = unknown; 40K "Onslaught" is also an organiser's name). An AoS event
 naming no limit counts as 2000 pts when it has ≥8 players or ≥3 rounds and the source names no other format
 (`generate.AOS_DEFAULT_FORMAT`, `is_full_event`; agreed with the user – 56 % were unknown, mostly ordinary 2000 events). Age of Sigmar
 **Spearhead** is a separate game (own ready-made armies; BCP has it apart, ChampionsHub and some BCP organisers
 enter it as AoS): events with "Spearhead…" in the name are excluded from AoS as `otherGame`
-(`generate.OTHER_GAME_BY_GAME`, AoS only). Underworlds Championship and Relic exist only before the 2nd edition (2024-11-16).
+(`generate.OTHER_GAME_BY_GAME`, AoS only); likewise Warhammer 40,000 **Combat Patrol** and **Boarding Actions** (with
+Spanish/Italian/French/German names) are excluded from 40K (agreed with the user). Underworlds Championship and Relic exist only before the 2nd edition (2024-11-16).
 "Rivals" as a word is noise in "Rivals decks" and in Spanish "rival" (opponent), "Championship" in
 "World/Store/National Championship". ChampionsHub `pointsLimit` ("Nemezis", "2000") is a trusted
 hint; Shadeglass `PlayFormat` 6 = Nemesis and 2 = Rivals are trusted, 1 = Championship is probably
@@ -317,7 +323,7 @@ the only source of 1st-edition history. New Recruit has very few tournaments (Ao
   Tabs on phones (≤600 px) wrap onto two rows as bordered buttons (no horizontal scrolling – the last tab
   used to be off screen and unreachable).
 - A global "<format> only" switch (`meta.onlyFormat`: Underworlds "Pouze Nemesis", Kill Team "Pouze
-  Classified", Age of Sigmar "Pouze 2000 pts"; off by default, hash `n=1`) placed after the period buttons with a gap; when on,
+  Classified", Age of Sigmar and Warhammer 40,000 "Pouze 2000 pts"; off by default, hash `n=1`) placed after the period buttons with a gap; when on,
   `regionEvents` keeps only events of that format, so it applies to everything like the period filter.
 - Grand Tournament = ≥16 players (`players`, else results) and ≥4 rounds played (`generate.rounds_known`: most
   games of one player or BCP `rounds_hint`; unknown rounds = not a GT) → `events.gt`. Czech calls it "velký turnaj", English keeps

@@ -193,6 +193,11 @@ def norm(s):
     return re.sub(r"[^a-z0-9]+", " ", s).strip()
 
 
+def is_40k(name):
+    """Warhammer 40,000 itself (not Kill Team or other spin-offs)."""
+    return norm(name) == "warhammer 40 000"
+
+
 # Faction names that differ too much to be matched automatically (key → key of the official name).
 FACTION_ALIASES = {
     "garreksbloodreavers": "garreksreavers",
@@ -209,6 +214,16 @@ FACTION_ALIASES = {
     # Age of Sigmar: the 4th edition split Orruk Warclans – "Orruk Warclans - Ironjawz" is Ironjawz (confirmed by the user)
     "orrukwarclansironjawz": "ironjawz",
     "orrukwarclanskruleboyz": "kruleboyz",
+    # Warhammer 40,000: BCP has the codex chapters as one faction "Space Marines (Astartes)", ChampionsHub and
+    # New Recruit name the chapter (agreed with the user); chapters with their own codex stay apart
+    "spacemarines": "spacemarinesastartes",
+    "ultramarines": "spacemarinesastartes",
+    "imperialfists": "spacemarinesastartes",
+    "salamanders": "spacemarinesastartes",
+    "ravenguard": "spacemarinesastartes",
+    "ironhands": "spacemarinesastartes",
+    "whitescars": "spacemarinesastartes",
+    "agentsoftheimperium": "imperialagents",       # New Recruit "Imperium - Agents of the Imperium"
 }
 
 # Faction keys that look alike (≥ 90 % similar) but are different factions – never merged as typos.

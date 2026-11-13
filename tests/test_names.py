@@ -45,6 +45,15 @@ def test_new_recruit_names():
     assert newrecruit.base_name("Kill Team (2021)") == "Kill Team"
     assert newrecruit.faction_name("Blades of Khorne - Gorechosen Champions") == "Blades of Khorne"   # army of renown
     assert newrecruit.faction_name("Space Wolves [LEGENDS]") == "Space Wolves"
+    # Warhammer 40,000 books are "group - army": the army is the last part
+    assert newrecruit.faction_name("Xenos - Orks", last=True) == "Orks"
+    assert newrecruit.faction_name("Imperium - Adeptus Astartes - Ultramarines", last=True) == "Ultramarines"
+    assert newrecruit.faction_name("Chaos - Renegades & Heretics [LEGENDS]", last=True) == "Renegades & Heretics"
+    # Warhammer 40,000: codex chapters are BCP's "Space Marines (Astartes)"; chapters with their own codex stay apart
+    sm = common.name_key("Space Marines (Astartes)")
+    assert common.name_key("Ultramarines") == common.name_key("Space Marines") == common.name_key("White Scars") == sm
+    assert common.name_key("Dark Angels") != sm and common.name_key("Space Wolves") != sm and common.name_key("Black Templars") != sm
+    assert common.name_key("Agents of the Imperium") == common.name_key("Imperial Agents")
 
 
 def test_warband_legality():
