@@ -224,6 +224,7 @@ FACTION_ALIASES = {
     "ironhands": "spacemarinesastartes",
     "whitescars": "spacemarinesastartes",
     "agentsoftheimperium": "imperialagents",       # New Recruit "Imperium - Agents of the Imperium"
+    "slaanesh": "emperorschildren",                # BCP's January 2025 entry for Emperor's Children (no parent faction)
 }
 
 # Faction keys that look alike (≥ 90 % similar) but are different factions – never merged as typos.

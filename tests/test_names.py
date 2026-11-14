@@ -34,7 +34,8 @@ def test_name_key():
     for old, new in [("Ork Kommandos", "Kommandos"), ("Intercession", "Intercession Squad"), ("The Gellerpox", "Gellerpox Infected"),
                      ("Chaos Cultists", "Chaos Cult"), ("Kill Team Justinian", "Strike Force Justian"),
                      ("Starstriders", "Elucidian Starstriders"), ("Blooded Traitors", "Blooded"), ("Troupe", "Void-Dancer Troupe"),
-                     ("Orruk Warclans - Ironjawz", "Ironjawz"), ("Orruk Warclans - Kruleboyz", "Kruleboyz")]:
+                     ("Orruk Warclans - Ironjawz", "Ironjawz"), ("Orruk Warclans - Kruleboyz", "Kruleboyz"),
+                     ("Slaanesh", "Emperor's Children")]:
         assert common.name_key(old) == common.name_key(new), old
     assert common.norm("40k") == "40000"
 
