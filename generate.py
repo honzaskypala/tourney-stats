@@ -46,8 +46,9 @@ SKIP_TEXT = {
 
 # Events of another game entered under this one: a Prague group ran its Unmatched tournaments on BCP as
 # Warhammer Underworlds events ("Turnaj Unmatched ÚDKH"); Age of Sigmar Spearhead (its own game, own armies)
-# is entered as Age of Sigmar on ChampionsHub and often on BCP too ("4 Spearhead w Poznańskim Wargamerze!")
-OTHER_GAME = re.compile(r"\bunmatched\b", re.IGNORECASE)
+# is entered as Age of Sigmar on ChampionsHub and often on BCP too ("4 Spearhead w Poznańskim Wargamerze!");
+# a Yu-Gi-Oh! team event on BCP as Warhammer 40,000 ("Yu-Gi-Oh! - 3v3 Team Challenge #2 - Malvern")
+OTHER_GAME = re.compile(r"\b(?:unmatched|yu[- ]?gi[- ]?oh)\b", re.IGNORECASE)
 
 
 def is_aos(name):
@@ -248,34 +249,71 @@ def load(db, found, start, end, game_formats, catalog=None, kill_team=False, cla
     `catalog` (wu_nemesis.Catalog, Warhammer Underworlds only) recognises the players' decklists;
     Kill Team (`kill_team`) detects Classified tournaments with `classified` (kt_classified.Classified or None)."""
     today = dt.date.today().isoformat()
-    raw = []
-    for src in sources.SOURCES:
-        if src.key in found:
-            raw += src.load(db, found[src.key], start, end)
 
+    def skip_reason(e):
+        if e["test"]:
+            return "test"
+        if TEST_NAME.search(e["name"]):
+            return "testName"
+        if GENERIC_NAME.match(common.norm(e["name"])):
+            return "genericName"
+        if other.search(e["name"]):
+            return "otherGame"
+        if e["date"] > today:
+            return "future"
+        if is_league(e):
+            return "league"
+        if e["players"] is not None and e["players"] < 2:
+            return "fewPlayers"
+        if rounds_played(e) is not None and rounds_played(e) < 2:
+            return "fewRounds"
+        return None
+
+    def compact(e):
+        """What the rest needs of an event (its format decided here, while the description is at hand): the sources'
+        full events of a big game (Warhammer 40,000: 300,000 results with descriptions and decklists) did not fit
+        a small server's memory."""
+        for r in e["results"]:
+            r["nem"] = catalog.parse(r.get("decklist"), e["date"], r["fname"]) if catalog and r.get("decklist") else None
+        if kill_team:
+            fmt = kt_classified.detect_format(e["name"], e["description"], [r["fname"] for r in e["results"]], classified)
+        else:
+            fmt = formats.detect(game_formats, e["name"], e["description"], e["date"], e["format_hint"]) if game_formats else None
+        from_decks = False
+        if fmt is None and game_formats and catalog:
+            fmt = deck_format(e)
+            from_decks = bool(fmt)
+        if fmt is None and game_formats and e.get("format_fallback"):
+            fmt = formats.detect(game_formats, "", "", e["date"], e["format_fallback"])
+        if fmt is None and default_format and is_full_event(e):
+            fmt = default_format
+        out = {k: e[k] for k in ("source", "url", "name", "date", "city", "raw_country", "lat", "lon", "online",
+                                 "players", "fetched")}
+        out.update(format=fmt, from_decks=from_decks, has_results=any(r["placing"] for r in e["results"]), gt=is_gt(e),
+                   gt_unknown=(e["players"] or len(e["results"])) >= GT_MIN_PLAYERS and not rounds_known(e),
+                   mirrors=sum(r.get("mirrors") or 0 for r in e["results"]),
+                   decklists=[(r["nem"]["how"] if r["nem"] else "unrecognised", bool(r["nem"] and r["nem"]["nemesis"]))
+                              for r in e["results"] if r.get("decklist")],
+                   # at most 10 keys: a bigger dict takes almost twice the memory
+                   results=[{"fkey": r["fkey"], "fname": r["fname"], "placing": r["placing"], "field": r["field"],
+                             "w": r["w"], "t": r["t"], "l": r["l"], "opp": r.get("opp"), "nem": r["nem"],
+                             "dropped": bool(r.get("dropped"))} for r in e["results"]])
+        return out
+
+    # the sources yield their events one by one: each is checked and compacted at once
     skipped = collections.Counter()
     kept = []
     faction_label = None
-    for e in raw:
-        if e["test"]:
-            skipped["test"] += 1
-        elif TEST_NAME.search(e["name"]):
-            skipped["testName"] += 1
-        elif GENERIC_NAME.match(common.norm(e["name"])):
-            skipped["genericName"] += 1
-        elif other.search(e["name"]):
-            skipped["otherGame"] += 1
-        elif e["date"] > today:
-            skipped["future"] += 1
-        elif is_league(e):
-            skipped["league"] += 1
-        elif e["players"] is not None and e["players"] < 2:
-            skipped["fewPlayers"] += 1
-        elif rounds_played(e) is not None and rounds_played(e) < 2:
-            skipped["fewRounds"] += 1
-        else:
-            kept.append(e)
-            faction_label = faction_label or e["faction_label"]
+    for src in sources.SOURCES:
+        if src.key not in found:
+            continue
+        for e in src.load(db, found[src.key], start, end):
+            reason = skip_reason(e)
+            if reason:
+                skipped[reason] += 1
+            else:
+                kept.append(compact(e))
+                faction_label = faction_label or e["faction_label"]
     kept, dropped = dedupe(kept)
     if dropped:
         skipped["duplicate"] += len(dropped)
@@ -284,44 +322,29 @@ def load(db, found, start, end, game_formats, catalog=None, kill_team=False, cla
     faction_out = collections.Counter()
     deck_stats = collections.Counter()
     events, results = [], []
-    for e in kept:
-        idx = len(events)
-        for r in e["results"]:
-            r["nem"] = catalog.parse(r.get("decklist"), e["date"], r["fname"]) if catalog and r.get("decklist") else None
-            if r.get("decklist"):
-                deck_stats[(e["source"], r["nem"]["how"] if r["nem"] else "unrecognised",
-                            bool(r["nem"] and r["nem"]["nemesis"]))] += 1
-        if kill_team:
-            fmt = kt_classified.detect_format(e["name"], e["description"], [r["fname"] for r in e["results"]], classified)
-        else:
-            fmt = formats.detect(game_formats, e["name"], e["description"], e["date"], e["format_hint"]) if game_formats else None
-        if fmt is None and game_formats and catalog:
-            fmt = deck_format(e)
-            if fmt:
-                deck_stats["formatFromDecks"] += 1
-        if fmt is None and game_formats and e.get("format_fallback"):
-            fmt = formats.detect(game_formats, "", "", e["date"], e["format_fallback"])
-        if fmt is None and default_format and is_full_event(e):
-            fmt = default_format
+    for idx, e in enumerate(kept):
+        e_results = e.pop("results")
+        for how in e.pop("decklists"):
+            deck_stats[(e["source"],) + how] += 1
+        if e.pop("from_decks"):
+            deck_stats["formatFromDecks"] += 1
         # events whose details are not downloaded yet still count (events, attendance) – reported separately
-        events.append({**{k: e[k] for k in ("source", "url", "name", "date", "city", "raw_country", "lat", "lon", "online",
-                                            "players", "fetched")},
-                       "format": fmt, "has_results": any(r["placing"] for r in e["results"]), "gt": is_gt(e),
-                       "gt_unknown": (e["players"] or len(e["results"])) >= GT_MIN_PLAYERS and not rounds_known(e)})
-        faction_out["mirrors"] += sum(r.get("mirrors") or 0 for r in e["results"])
-        if len(e["results"]) and (e["players"] or len(e["results"])) < MIN_FACTION_FIELD:
-            faction_out["smallEvent"] += len(e["results"])
+        events.append(e)
+        faction_out["mirrors"] += e.pop("mirrors")
+        if len(e_results) and (e["players"] or len(e_results)) < MIN_FACTION_FIELD:
+            faction_out["smallEvent"] += len(e_results)
             continue
-        same = same_faction(e["results"])
+        same = same_faction(e_results)
         if same:
-            faction_out["sameFaction"] += len(e["results"])
-            events[-1]["same_faction"] = same
+            faction_out["sameFaction"] += len(e_results)
+            e["same_faction"] = same
             continue
-        for r in e["results"]:
-            if r.get("dropped"):
+        for r in e_results:
+            if r.pop("dropped"):
                 faction_out["dropped"] += 1
             else:
-                results.append(dict(r, e=idx))
+                r["e"] = idx
+                results.append(r)
     return events, results, faction_label, skipped, dropped, faction_out, deck_stats
 
 

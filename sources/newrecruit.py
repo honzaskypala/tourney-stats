@@ -131,7 +131,6 @@ class NewRecruit:
             "SELECT e.raw, d.raw FROM events e LEFT JOIN event_details d ON d.source = e.source AND d.event_id = e.id "
             "WHERE e.source = ? AND e.game_id = ? AND substr(e.start,1,10) BETWEEN ? AND ? ORDER BY e.start",
             (self.key, game["id"], start, end))   # row by row: all raw JSON at once did not fit a small server's memory
-        out = []
         for ev_raw, det_raw in rows:
             e = json.loads(ev_raw)
             det = json.loads(det_raw) if det_raw else {}
@@ -186,7 +185,7 @@ class NewRecruit:
             country = e.get("country") or d.get("country") or {}
             if country.get("name") == "Afghanistan":
                 country = {}   # the first item of the form = not filled in (seen on German events)
-            out.append({
+            yield {
                 "source": self.key, "id": e["_id"], "url": f"{SITE}/app/tournydetails/rankings?id={e['_id']}",
                 "name": (e.get("name") or "").strip(), "description": _text(d.get("description")),
                 "format_hint": points, "format_fallback": None,
@@ -196,8 +195,7 @@ class NewRecruit:
                 "players": (len(participants) or e.get("confirmed_participants")) if det_raw else e.get("confirmed_participants"),
                 "league": False, "test": False, "fetched": det_raw is not None,
                 "faction_label": None, "results": results,
-            })
-        return out
+            }
 
 
 SOURCE = NewRecruit()

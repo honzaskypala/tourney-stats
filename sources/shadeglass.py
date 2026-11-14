@@ -106,7 +106,6 @@ class Shadeglass:
             "SELECT e.raw, d.raw FROM events e LEFT JOIN event_details d ON d.source = e.source AND d.event_id = e.id "
             "WHERE e.source = ? AND e.game_id = ? AND substr(e.start,1,10) BETWEEN ? AND ? ORDER BY e.start",
             (self.key, game["id"], start, end))   # row by row: all raw JSON at once did not fit a small server's memory
-        out = []
         for ev_raw, det_raw in rows:
             e = json.loads(ev_raw)
             if e.get("Status") != FINISHED:      # cancelled or never finished
@@ -158,7 +157,7 @@ class Shadeglass:
             prefix, _, city = (e.get("City") or "").partition(" - ")
             online = bool(e.get("IsOnline")) or any(w in prefix.lower() for w in ONLINE_CITY)
             pf = e.get("PlayFormat")
-            out.append({
+            yield {
                 "source": self.key, "id": e["EntityGuid"], "url": f"{SITE}/Tournament/{e['EntityGuid']}",
                 "name": (e.get("Name") or "").strip(), "description": det.get("Description") or e.get("Description") or "",
                 "format_hint": FORMAT_HINT.get(pf), "format_fallback": FORMAT_FALLBACK.get(pf),
@@ -168,8 +167,7 @@ class Shadeglass:
                 "players": len(players) if det_raw else None,
                 "league": False, "test": False, "fetched": det_raw is not None,
                 "faction_label": None, "results": results,
-            })
-        return out
+            }
 
 
 SOURCE = Shadeglass()

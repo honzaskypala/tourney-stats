@@ -53,16 +53,18 @@ DK|Dánsko|EU|Denmark;Danmark;Dinamarca;Danimarca;Dänemark
 DO|Dominikánská republika|NA|Dominican Republic;República Dominicana
 DZ|Alžírsko|AF|Algeria
 EC|Ekvádor|SA|Ecuador
-EE|Estonsko|EU|Estonia;Eesti
+EE|Estonsko|EU|Estonia;Eesti;Эстония
 EG|Egypt|AF|Egypt
 ES|Španělsko|EU|Spain;España;Espanya;Espagne;Spagna;Spanien;Hiszpania
 FI|Finsko|EU|Finland;Suomi;Finlandia;Finnland
+FK|Falklandy|SA|Falkland Islands;Falkland Islands (Islas Malvinas);Islas Malvinas
 FO|Faerské ostrovy|EU|Faroe Islands;Føroyar
 FR|Francie|EU|France;Francia;Frankreich;Francja;Francie;Frankrijk
 GB|Spojené království|EU|United Kingdom;UK;Great Britain;England;Scotland;Wales;Northern Ireland;Reino Unido;Regno Unito;Royaume-Uni;Inglaterra;Inghilterra
 GE|Gruzie|AS|Georgia;Грузия
 GG|Guernsey|EU|Guernsey
 GI|Gibraltar|EU|Gibraltar
+GL|Grónsko|NA|Greenland;Groenlandia;Grønland;Kalaallit Nunaat
 GR|Řecko|EU|Greece;Ελλάδα;Hellas;Grecia;Griechenland
 GT|Guatemala|NA|Guatemala
 HK|Hongkong|AS|Hong Kong;香港
@@ -86,7 +88,7 @@ LB|Libanon|AS|Lebanon
 LI|Lichtenštejnsko|EU|Liechtenstein
 LT|Litva|EU|Lithuania;Lietuva;Litwa
 LU|Lucembursko|EU|Luxembourg;Luxemburg
-LV|Lotyšsko|EU|Latvia;Latvija
+LV|Lotyšsko|EU|Latvia;Latvija;Латвия
 MA|Maroko|AF|Morocco
 MC|Monako|EU|Monaco
 MD|Moldavsko|EU|Moldova;Молдова
@@ -124,11 +126,12 @@ TH|Thajsko|AS|Thailand;ประเทศไทย;泰国;Tailandia
 TN|Tunisko|AF|Tunisia
 TR|Turecko|EU|Turkey;Türkiye
 TT|Trinidad a Tobago|NA|Trinidad and Tobago
-TW|Tchaj-wan|AS|Taiwan;臺灣;台灣
+TW|Tchaj-wan|AS|Taiwan;臺灣;台灣;台湾
 UA|Ukrajina|EU|Ukraine;Україна;Украина
-US|Spojené státy|NA|United States;USA;United States of America;America;Estados Unidos;Stati Uniti;États-Unis;EEUU;Stany Zjednoczone;アメリカ合衆国
+US|Spojené státy|NA|United States;USA;United States of America;America;Estados Unidos;Stati Uniti;États-Unis;EEUU;Stany Zjednoczone;アメリカ合衆国;สหรัฐอเมริกา
 UY|Uruguay|SA|Uruguay
 UZ|Uzbekistán|AS|Uzbekistan;Oʻzbekiston;Узбекистан
+VA|Vatikán|EU|Vatican City;Holy See;Vatican City (Holy See);Città del Vaticano
 VE|Venezuela|SA|Venezuela
 VN|Vietnam|AS|Vietnam;Viet Nam
 ZA|Jihoafrická republika|AF|South Africa
@@ -350,6 +353,8 @@ CITY_COORDS = {
     ("PL", "tarnow"): (50.012, 20.985), ("PL", "stargard"): (53.336, 15.050), ("PL", "slawkow"): (50.299, 19.389),
     ("PL", "grudziadz"): (53.484, 18.754), ("PL", "krotoszyn"): (51.697, 17.437), ("PL", "ostrow wielkopolski"): (51.655, 17.807),
     ("PL", "oswiecim"): (50.034, 19.211), ("PL", "sosnowiec"): (50.286, 19.104), ("PL", "elblag"): (54.156, 19.404),
+    ("PL", "zgierz"): (51.855, 19.406), ("PL", "gorzow wielkopolski"): (52.731, 15.240), ("PL", "tarnobrzeg"): (50.573, 21.679),
+    ("PL", "pionki"): (51.477, 21.451),
 }
 
 

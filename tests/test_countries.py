@@ -5,7 +5,11 @@ import countries as c
 def test_lookup_spellings():
     for raw, want in [("ES", "ES"), ("España", "ES"), ("POL", "PL"), ("DEN", "DK"), ("GER", "DE"), ("NED", "NL"),
                       ("Россия", "RU"), ("Czech Republic", "CZ"), ("Česká republika", "CZ"), ("czechia", "CZ"),
-                      ("United Kingdom", "GB"), ("England", "GB"), ("USA", "US"), ("", None), ("Atlantis", None)]:
+                      ("United Kingdom", "GB"), ("England", "GB"), ("USA", "US"), ("", None), ("Atlantis", None),
+                      # seen in BCP / New Recruit (Warhammer 40,000)
+                      ("Латвия", "LV"), ("台湾", "TW"), ("สหรัฐอเมริกา", "US"), ("Groenlandia", "GL"),
+                      ("Vatican City (Holy See)", "VA"), ("Эстония", "EE"),
+                      ("Falkland Islands (Islas Malvinas)", "FK")]:
         assert c.lookup(raw) == want, (raw, c.lookup(raw), want)
 
 

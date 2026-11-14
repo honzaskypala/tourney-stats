@@ -91,10 +91,12 @@ without re-crawling. A legacy BCP-only `data/bcp.sqlite` is migrated automatical
 across sources, columnar arrays for size) → writes `data.js` + copies `template/` + Excel. The rules
 themselves are in "Data rules" below. **Memory:** production has very little RAM (`CLAUDE.local.md`) – sources read their rows one by one (no `fetchall`; BCP
 in batches of 200 events – one cursor open for the whole load read-locked the DB for minutes and a parallel crawler
-failed on "database is locked"),
+failed on "database is locked") and `yield` their events: `generate.load` checks each at once and keeps only a
+compact copy (format decided there, no description or decklist, results with at most 10 keys – a bigger dict takes
+almost twice the memory; Warhammer 40,000 with 300,000 results peaked at 533 MB locally and swapped in production),
 the Excel is written with openpyxl `write_only` (a full workbook took ~170 MB) through `generate.StreamingXmlfile` when
 lxml is missing (et_xmlfile 1.x – the newest for Python 3.6 – only pretends to stream and built every sheet in memory: 614 MB) and BCP keeps per-game opponents only
-for Kill Team; AoS 2018–2026 peaks at ~165 MB locally (was 474 MB and swapped for an hour in production). Skip reasons are codes in `SKIP_TEXT`, translated in Excel and
+for Kill Team; AoS 2016–2026 peaks at ~157 MB locally (40K 2025–2026: ~317 MB) (was 474 MB and swapped for an hour in production). Skip reasons are codes in `SKIP_TEXT`, translated in Excel and
 in `template/i18n.js` (`skip`) – a new reason needs all three.
 
 **Nemesis decks** (`wu_nemesis.py`, Warhammer Underworlds only – `applies(game name)`): the card
@@ -143,7 +145,7 @@ order (`CONT_ORDER`) so neighbouring colours stay distinguishable.
 - test events: source flag, or a test word in the name (`TEST_NAME`, case-insensitive; digits and underscores separate words): "test", "tester", "testi", "testtt", "Test01", "PS_TEST", Spanish "prueba"/"testeo", "testing" followed by digits or alone ("Testing 123") – not "Contest", "Pruebas", "testujemy format BO2", "Renegade Testing RTT";
 - placeholder names (`GENERIC_NAME`: the whole name is "New Tournament", "Nowy turniej", "Event 2"…);
 - another game in the name (`OTHER_GAME`: "Unmatched" – a Prague group ran its Unmatched tournaments on BCP as
-  Warhammer Underworlds events, agreed with the user);
+  Warhammer Underworlds events, agreed with the user; "Yu-Gi-Oh" – a team event on BCP as Warhammer 40,000);
 - events in the future; unfinished/cancelled events are not loaded at all (ChampionsHub only
   `FINISHED`, New Recruit only closed = status 3, Shadeglass only status 3);
 - **leagues** – long-running competitions, not single tournaments. Sources rarely flag them (BCP's
@@ -212,7 +214,9 @@ such merge – `common.FACTION_DISTINCT` lists look-alikes that are never merged
 "Hunter Clade"), then `common.FACTION_ALIASES` for bigger differences (e.g. "Garrek's Blood Reavers", Kill Team "Legionaries" = "Legionary", "Ork Kommandos" = "Kommandos", "The Gellerpox" = "Gellerpox Infected"…, Age of Sigmar "Orruk Warclans - Ironjawz" = "Ironjawz";
 plain "Orruk Warclans" stays apart – it could be either; Warhammer 40,000 codex chapters – Ultramarines, Imperial Fists,
 Salamanders, Raven Guard, Iron Hands, White Scars, "Space Marines" – = BCP's "Space Marines (Astartes)", chapters with their
-own codex stay apart, agreed with the user). BCP uses the parent faction, except Warhammer 40,000 (`common.is_40k`), where
+own codex stay apart, agreed with the user). BCP uses the parent faction (without one, the name before ": " – AoS 3rd
+edition events name the sub-faction, "Kharadron Overlords: Barak-Nar", and the similarity merge joined Barak-Nar into
+Barak-Zon), except Warhammer 40,000 (`common.is_40k`), where
 the parent is only a group (Imperium, Chaos, "Space Marines (Astartes)" for Dark Angels, "Forces of the Hive Mind") – the
 player's own faction counts and a bare group (`bcp.GROUPS_40K`) means no faction; New Recruit strips armies of renown
 (" - …") and "[LEGENDS]", for 40K it takes the last part ("Imperium - Adeptus Astartes - Ultramarines"); Shadeglass "Unknown" means
@@ -384,7 +388,8 @@ the only source of 1st-edition history. New Recruit has very few tournaments (Ao
   computed from the chart size (four edges would stretch the map) – the map is re-rendered on resize/expand. Towns are `data.places` ([name, lat, lon]) + `events.place`
   (index or -1), built by `countries.places`: key = country + normalised town name, position = median of
   the BCP venue coordinates of that town, else `countries.CITY_COORDS` (add towns the generator prints as
-  missing); a "town" that is a region (`countries.NOT_TOWNS`: Shadeglass "Connecticut") or the event's own country
+  missing – except ambiguous names: ChampionsHub "PL Brzozówka" (address "Owocowa 95") is one of several Polish
+  villages, it stays without coordinates – agreed with the user, do not offer it again); a "town" that is a region (`countries.NOT_TOWNS`: Shadeglass "Connecticut") or the event's own country
   (ChampionsHub "Polska") is no town – no made-up position; events with coordinates but no town take the nearest town ≤30 km, others are counted in the note.
   Zoom buttons + / − in the map's top right corner (`.map-zoom`, like Google Maps; ×1.5 around the current centre,
   not below zoom 1 = the map as first drawn; a tall map's inset row leaves room for them; the main map's circles

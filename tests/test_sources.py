@@ -81,6 +81,25 @@ def test_bcp_40k_own_faction():
     assert r[1]["fname"] == "Space Marines (Astartes)" and wtl(r[1]) == (1, 0, 0, 1)
 
 
+def test_bcp_subfaction_in_name():
+    # BCP Age of Sigmar 3rd edition (2022–2024): the sub-faction in the name, no parent – "Barak-Nar" and
+    # "Barak-Zon" are both Kharadron Overlords (the similarity merge used to join one skyport into another)
+    db = database()
+    players = [{"id": "a", "placing": 1, "faction": {"name": "Kharadron Overlords: Barak-Nar"}},
+               {"id": "b", "placing": 2, "faction": {"name": "Kharadron Overlords: Barak-Zon"}},
+               {"id": "c", "placing": 3, "faction": {"name": "Sons of Behemat: Taker Tribe"}},
+               {"id": "d", "placing": 4, "faction": {"name": "Seraphon"}}]
+    pairs = [{"round": 1, "p1": "a", "p2": "b", "r1": 2, "r2": 0}, {"round": 1, "p1": "c", "p2": "d", "r1": 2, "r2": 0},
+             {"round": 2, "p1": "a", "p2": "c", "r1": 2, "r2": 0}]
+    event = {"id": "E5", "name": "AoS RTT", "dates": {"start": "2023-05-06T09:00:00Z"}, "location": {"country": "US"},
+             "status": {"currentRound": 2, "ended": True}, "playerCounts": {"total": 4}}
+    store(db, "bcp", "E5", "G", "2023-05-06T09:00:00Z", event, {"active": players}, pairings=pairs)
+    [e] = bcp.SOURCE.load(db, {"id": "G", "name": "Age of Sigmar"}, "2023-05-06", "2023-05-06")
+    r = {x["placing"]: x for x in e["results"]}
+    assert [r[i]["fname"] for i in (1, 2, 3, 4)] == ["Kharadron Overlords", "Kharadron Overlords", "Sons of Behemat", "Seraphon"]
+    assert wtl(r[1]) == (1, 0, 0, 1) and wtl(r[2]) == (0, 0, 0, 1)    # Barak-Nar vs Barak-Zon is a mirror match
+
+
 def test_bcp_without_pairings_and_town_from_region():
     db = database()
     games = [{"gameResult": 2}, {"gameResult": 1}, {"gameResult": 0}, {"gameResult": 2}]
@@ -184,16 +203,19 @@ def test_championshub():
     people = [{"status": "APPROVED", "army": {"name": "Orks "}, "finalResult": {"place": 1, "wins": 3, "draws": 0, "loss": 1},
                "metadata": {"deck1": "Blazing Assault", "deck2": "Reckless Fury"}},
               {"status": "APPROVED", "army": {"name": "Necrons"}, "finalResult": {"place": 2, "wins": 2, "loss": 2}},
-              {"status": "REJECTED", "army": {"name": "Tau"}, "finalResult": {}}]
+              {"status": "REJECTED", "army": {"name": "Tau"}, "finalResult": {}},
+              {"status": "APPROVED", "army": {"name": "Grand Alliance Order"}, "finalResult": {"place": 3, "wins": 1, "loss": 3}}]
     event = {"id": "C1", "name": "CH", "startsAt": "2025-05-31T22:00:00.000Z", "country": "PL", "city": {"name": "Gliwice"},
              "pointsLimit": "Nemezis", "type": "TOURNAMENT", "submissionsCount": 3}
     store(db, "championshub", "C1", "wh_uw", event["startsAt"], event,
           {"event": {"description": "<p>Turniej &amp; pizza</p>"}, "submission": {"people": people}})
     [e] = championshub.SOURCE.load(db, {"id": "wh_uw"}, "2025-06-01", "2025-06-01")
-    assert (e["date"], e["city"], e["players"], e["format_hint"]) == ("2025-06-01", "Gliwice", 2, "Nemezis")   # only APPROVED
+    assert (e["date"], e["city"], e["players"], e["format_hint"]) == ("2025-06-01", "Gliwice", 3, "Nemezis")   # only APPROVED
     assert e["description"].split() == ["Turniej", "&", "pizza"]
     orks = e["results"][0]
-    assert orks["fname"] == "Orks" and wtl(orks) == (3, 0, 1, 0) and orks["field"] == 2
+    assert orks["fname"] == "Orks" and wtl(orks) == (3, 0, 1, 0) and orks["field"] == 3
+    # a grand alliance is no warband (Underworlds "Grand Alliance Order")
+    assert (e["results"][2]["fname"], e["results"][2]["fkey"]) == ("", None)
     assert orks["decklist"] == {"decks": ["Blazing Assault", "Reckless Fury"]} and e["results"][1]["decklist"] is None
 
 

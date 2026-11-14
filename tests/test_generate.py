@@ -29,6 +29,7 @@ def test_other_game_names():
     other = lambda s: bool(generate.OTHER_GAME.search(s))                     # noqa: E731
     assert other("Turnaj Unmatched ÚDKH") and other("UDKH Unmatched turnaj")   # Prague Unmatched events entered as Underworlds
     assert not other("Warhammer Underworlds Nemesis") and not other("Unmatchedness")
+    assert other("Yu-Gi-Oh! - 3v3 Team Challenge #2 - Malvern") and other("Yugioh locals")   # entered as 40K on BCP
     # Age of Sigmar: Spearhead is its own game, entered as AoS on ChampionsHub and BCP
     aos, kt = generate.other_game("Warhammer: Age of Sigmar"), generate.other_game("Kill Team")
     assert aos.search("4 Spearhead w Poznańskim Wargamerze!") and aos.search("SPEARHEADY w Dżingwinie")

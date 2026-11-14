@@ -7,7 +7,8 @@ Every source is a module with a `SOURCE` object that provides:
     crawl(db, client, game, start, end, refresh)
                              – download events of `game` in the date range into the database
     load(db, game, start, end)
-                             – read the stored events and return them as normalised events (below)
+                             – read the stored events and yield them one by one as normalised events
+                               (below; a generator – the generator compacts each event at once)
 
 Normalised event (a dict, the same for every source):
 

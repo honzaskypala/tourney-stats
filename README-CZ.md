@@ -248,7 +248,8 @@ a proč):
   „test“, „Test01“, „PS_TEST“, „Testi“, „tester“, „Testing 123“, španělské „prueba“/„testeo“.
 - **Zástupné názvy**: celý název je jen „New Tournament“, „Nowy turniej“… (pokusy pořadatelů); „Warhammer
   Underworlds Tournament“ je skutečný název a zůstává.
-- **Jiná hra** v názvu: „Unmatched“ – pražská skupina zapisovala své turnaje Unmatched v BCP jako Warhammer Underworlds.
+- **Jiná hra** v názvu: „Unmatched“ – pražská skupina zapisovala své turnaje Unmatched v BCP jako Warhammer Underworlds;
+  „Yu-Gi-Oh“ – týmový turnaj zapsaný v BCP jako Warhammer 40,000.
 - **Ligy** – dlouhodobé soutěže, ne jednorázové turnaje. Zdroje je označují jen výjimečně (ChampionsHub ano, BCP
   v praxi ne), takže za ligu se považuje i akce, která trvá 7 a více dní, nebo 3 a více dní a má v názvu slovo
   liga/league/ligue/lega… Jednodenní „4. kolo české ligy“ je normální turnaj.

@@ -254,7 +254,7 @@ were excluded and why):
 - **Placeholder names**: the whole name is "New Tournament", "Nowy turniej"…; "Warhammer Underworlds Tournament" is a
   real name and stays.
 - **Another game** in the name: "Unmatched" – a Prague group entered its Unmatched tournaments on BCP as Warhammer
-  Underworlds.
+  Underworlds; "Yu-Gi-Oh" – a team event entered on BCP as Warhammer 40,000.
 - **Leagues** – long-running competitions, not single tournaments. Sources rarely mark them (ChampionsHub does, BCP
   in practice does not), so an event also counts as a league when it lasts 7 days or more, or 3 days or more with
   "league" (liga, ligue, lega…) in its name. A one-day "4th round of the Czech league" is a normal tournament.

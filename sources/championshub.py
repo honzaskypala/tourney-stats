@@ -136,7 +136,6 @@ class ChampionsHub:
             "SELECT e.raw, d.raw FROM events e LEFT JOIN event_details d ON d.source = e.source AND d.event_id = e.id "
             "WHERE e.source = ? AND e.game_id = ? ORDER BY e.start",
             (self.key, game["id"]))   # row by row: all raw JSON at once did not fit a small server's memory
-        out = []
         for ev_raw, det_raw in rows:
             e = json.loads(ev_raw)
             date = _local_date(e.get("startsAt"), e.get("country"))
@@ -150,6 +149,8 @@ class ChampionsHub:
             for p in people:
                 fr = p.get("finalResult") or {}
                 fname = ((p.get("army") or {}).get("name") or "").strip()
+                if fname.startswith("Grand Alliance "):     # Underworlds "Grand Alliance Order": no warband
+                    fname = ""
                 meta = p.get("metadata") or {}
                 results.append({"fkey": common.name_key(fname) or None, "fname": fname,
                                 "placing": fr.get("place") or 0, "field": len(placed),
@@ -159,7 +160,7 @@ class ChampionsHub:
                                 # Underworlds: the two Nemesis decks chosen in the registration form
                                 "decklist": _decklist(meta)})
             city = e.get("city") or {}
-            out.append({
+            yield {
                 "source": self.key, "id": e["id"], "url": f"{SITE}{game['id']}/events/{e['id']}",
                 "name": (e.get("name") or "").strip(),
                 "description": _text(detail.get("description") or detail.get("descriptionEN")),
@@ -170,8 +171,7 @@ class ChampionsHub:
                 "players": len(people) if det_raw else e.get("submissionsCount"),
                 "league": e.get("type") == "LEAGUE", "test": False, "fetched": det_raw is not None,
                 "faction_label": None, "results": results,
-            })
-        return out
+            }
 
 
 SOURCE = ChampionsHub()

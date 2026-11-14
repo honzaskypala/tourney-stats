@@ -218,7 +218,6 @@ class BCP:
                     "WHERE e.source = ? AND e.id IN (" + ",".join("?" * len(part)) + ") ORDER BY e.start",
                     [self.key] + part).fetchall()
         rows = batches()
-        out = []
         # per-game opponents only for Kill Team (Classified statistics) – elsewhere they only took memory
         want_opp = kt_classified.applies(game.get("name") or "")
         # BCP's parent faction is the faction elsewhere, but in Warhammer 40,000 only a group (Imperium, Chaos,
@@ -238,7 +237,9 @@ class BCP:
                 if own_faction:
                     name = (fac.get("name") or "").strip()
                     return "" if common.name_key(name) in GROUPS_40K else name
-                return ((fac.get("parentFaction") or {}).get("name") or fac.get("name") or "").strip()
+                parent = (fac.get("parentFaction") or {}).get("name")
+                # without a parent the sub-faction is in the name (AoS 3rd edition: "Kharadron Overlords: Barak-Nar")
+                return (parent or (fac.get("name") or "").split(": ")[0]).strip()
 
             fkeys = {p.get("id"): common.name_key(faction(p)) for p in players or []}
             # W/D/L from the pairings when downloaded: byes (no opponent) and mirror matches are left
@@ -289,7 +290,7 @@ class BCP:
             if not city:   # a city region first – the address may name only a district ("Vinohrady")
                 city = (countries.region_town(loc.get("state"))
                         or countries.address_town(loc.get("formatted_address"), iso, loc.get("state")) or "")
-            out.append({
+            yield {
                 "source": self.key, "id": e["id"], "url": f"https://www.bestcoastpairings.com/event/{e['id']}",
                 "name": (e.get("name") or "").strip(), "description": e.get("description") or "", "format_hint": None,
                 "date": dates["start"][:10], "end": (dates.get("end") or dates["start"])[:10],
@@ -300,8 +301,7 @@ class BCP:
                 "test": bool((e.get("flags") or {}).get("testEvent")), "fetched": det_raw is not None,
                 "faction_label": game.get("factionLabel") or (e.get("gameSystem") or {}).get("factionLabel"),
                 "results": results,
-            })
-        return out
+            }
 
 
 SOURCE = BCP()
