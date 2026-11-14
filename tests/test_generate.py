@@ -30,6 +30,11 @@ def test_other_game_names():
     assert other("Turnaj Unmatched ÚDKH") and other("UDKH Unmatched turnaj")   # Prague Unmatched events entered as Underworlds
     assert not other("Warhammer Underworlds Nemesis") and not other("Unmatchedness")
     assert other("Yu-Gi-Oh! - 3v3 Team Challenge #2 - Malvern") and other("Yugioh locals")   # entered as 40K on BCP
+    assert other("Digimon Team Event") and other("Magic: the Gathering - Modern 3v3 Team Challenge!")
+    assert not other("Mindgames and Magic July '26 RTT") and not other("MTG Osan Tabletop presents MAY 40k RTT")
+    mtg, ygo = generate.other_game("Magic: The Gathering"), generate.other_game("Yu-Gi-Oh!")   # a game keeps its own events
+    assert not mtg.search("Magic: the Gathering - Modern 3v3") and mtg.search("Yugioh locals")
+    assert not ygo.search("Yu-Gi-Oh! locals") and ygo.search("Digimon Team Event")
     # Age of Sigmar: Spearhead is its own game, entered as AoS on ChampionsHub and BCP
     aos, kt = generate.other_game("Warhammer: Age of Sigmar"), generate.other_game("Kill Team")
     assert aos.search("4 Spearhead w Poznańskim Wargamerze!") and aos.search("SPEARHEADY w Dżingwinie")
@@ -38,9 +43,11 @@ def test_other_game_names():
     # Warhammer 40,000: Combat Patrol and Boarding Actions are their own small games (agreed with the user)
     wh = generate.other_game("Warhammer 40,000")
     for name in ("Combat Patrol - New", "Amcorp 40K Combat Patrol Roulette", "Boarding Actions: Landing Party 1 @Chimère",
-                 "TORNEO ABORDAJES MORADA", "Torneo Patrulla de Combate", "Kampfpatrouille Turnier"):
+                 "TORNEO ABORDAJES MORADA", "Torneo Patrulla de Combate", "Kampfpatrouille Turnier",
+                 "2. AoS Skirmish im Outer Rim", "ELBCOAST CUP 16 AGE OF SIGMAR", "Warhammer aos mayo 26"):
         assert wh.search(name), name
-    for name in ("Onslaught 2K", "40K Mox Boarding House RTT", "BgM  11th Ed Strikeforce", "Spearhead Assault 40k"):
+    for name in ("Onslaught 2K", "40K Mox Boarding House RTT", "BgM  11th Ed Strikeforce", "Spearhead Assault 40k",
+                 "Chaos Reigns RTT"):
         assert not wh.search(name), name
     assert not aos.search("Combat Patrol") and not kt.search("Combat Patrol")
     assert generate.is_points_game("Warhammer 40,000") and generate.is_points_game("Age of Sigmar")

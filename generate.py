@@ -47,8 +47,10 @@ SKIP_TEXT = {
 # Events of another game entered under this one: a Prague group ran its Unmatched tournaments on BCP as
 # Warhammer Underworlds events ("Turnaj Unmatched ÚDKH"); Age of Sigmar Spearhead (its own game, own armies)
 # is entered as Age of Sigmar on ChampionsHub and often on BCP too ("4 Spearhead w Poznańskim Wargamerze!");
-# a Yu-Gi-Oh! team event on BCP as Warhammer 40,000 ("Yu-Gi-Oh! - 3v3 Team Challenge #2 - Malvern")
-OTHER_GAME = re.compile(r"\b(?:unmatched|yu[- ]?gi[- ]?oh)\b", re.IGNORECASE)
+# card game events on BCP as Warhammer 40,000 ("Yu-Gi-Oh! - 3v3 Team Challenge #2 - Malvern", "Digimon Team Event",
+# "Magic: the Gathering - Modern 3v3 Team Challenge!"; not "MTG Osan Tabletop presents MAY 40k RTT" – a shop's name)
+OTHER_GAMES = [r"unmatched", r"yu[- ]?gi[- ]?oh", r"digimon", r"magic:?\s+the\s+gathering"]
+OTHER_GAME = re.compile(r"\b(?:%s)\b" % "|".join(OTHER_GAMES), re.IGNORECASE)
 
 
 def is_aos(name):
@@ -75,13 +77,17 @@ OTHER_GAME_BY_GAME = [(is_aos, re.compile(r"\bspearhead\w*", re.IGNORECASE)),   
                       # Warhammer 40,000 Combat Patrol and Boarding Actions: own small games (agreed with the user)
                       (common.is_40k, re.compile(r"\bcombat\s?patrol|\bpatrulla\w*\s+de\s+combate|\bpattuglia\w*\s+da\s+combattimento"
                                                  r"|\bpatrouille\w*\s+de\s+combat|\bkampfpatrouille|\bboarding\s+actions?"
-                                                 r"|\babordaje\w*|\babbordaggio", re.IGNORECASE))]
+                                                 r"|\babordaje\w*|\babbordaggio"
+                                                 # Age of Sigmar events entered as 40K on BCP ("ELBCOAST CUP 16 AGE OF SIGMAR")
+                                                 r"|\baos\b|\bage\s+of\s+sigmar", re.IGNORECASE))]
 
 
 def other_game(game_name):
     """Regex of names of other games entered under `game_name`."""
+    own = [g for g in OTHER_GAMES if re.search(g, game_name, re.IGNORECASE)]   # a Magic dashboard keeps "Magic: the Gathering"
+    names = [r"\b(?:%s)\b" % "|".join(g for g in OTHER_GAMES if g not in own)]
     extra = [p.pattern for applies, p in OTHER_GAME_BY_GAME if applies(game_name)]
-    return re.compile("|".join([OTHER_GAME.pattern] + extra), re.IGNORECASE)
+    return re.compile("|".join(names + extra), re.IGNORECASE)
 
 # Events named e.g. "test", "Warhammer Underworlds Test", "Fake Tester Tournament", "Test01", "PS_TEST", "testtt",
 # "Testi", Spanish "Prueba" / "Torneo Prueba" / "Testeo", or "Testing 123" are not real tournaments. Digits and

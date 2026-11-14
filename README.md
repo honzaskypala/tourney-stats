@@ -254,7 +254,8 @@ were excluded and why):
 - **Placeholder names**: the whole name is "New Tournament", "Nowy turniej"…; "Warhammer Underworlds Tournament" is a
   real name and stays.
 - **Another game** in the name: "Unmatched" – a Prague group entered its Unmatched tournaments on BCP as Warhammer
-  Underworlds; "Yu-Gi-Oh" – a team event entered on BCP as Warhammer 40,000.
+  Underworlds; "Yu-Gi-Oh", "Digimon", "Magic: the Gathering" – card game events entered on BCP as Warhammer 40,000 (a dashboard of
+  that game keeps them; a shop called "MTG …" does not count); for Warhammer 40,000 also "AoS" / "Age of Sigmar".
 - **Leagues** – long-running competitions, not single tournaments. Sources rarely mark them (ChampionsHub does, BCP
   in practice does not), so an event also counts as a league when it lasts 7 days or more, or 3 days or more with
   "league" (liga, ligue, lega…) in its name. A one-day "4th round of the Czech league" is a normal tournament.
@@ -336,7 +337,7 @@ does not hide them, so you can see that a country plays only one format.
 
 | Game | Notes |
 |---|---|
-| Warhammer 40,000 | as Age of Sigmar: 2000 pts (also "Strike Force"), 1000 pts (also "Incursion"), 1500 pts, otherwise unknown; an event naming no limit counts as 2000 when it has at least 8 players or 3 rounds. **Combat Patrol** and **Boarding Actions** events are separate games and left out. |
+| Warhammer 40,000 | as Age of Sigmar: 2000 pts (also "Strike Force"), 1000 pts (also "Incursion"), 1500 pts, otherwise unknown; an event naming no limit counts as 2000 when it has at least 8 players or 3 rounds. **Combat Patrol** and **Boarding Actions** events are separate games and left out, as are Age of Sigmar events entered as 40K. |
 | Age of Sigmar | the points limit: 2000 pts (the standard), 1000 pts, 1500 pts, otherwise unknown; an event naming no limit counts as 2000 when it has at least 8 players or 3 rounds. **Spearhead** events are a separate game and left out of AoS. |
 | Kill Team | Classified / Declassified (see [Kill Team Classified](#kill-team-classified)) |
 | Warhammer Underworlds | Nemesis, Rivals…; decklists decide events with an unknown format (see [Nemesis decks](#nemesis-decks-warhammer-underworlds)) |

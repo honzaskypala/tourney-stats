@@ -145,7 +145,8 @@ order (`CONT_ORDER`) so neighbouring colours stay distinguishable.
 - test events: source flag, or a test word in the name (`TEST_NAME`, case-insensitive; digits and underscores separate words): "test", "tester", "testi", "testtt", "Test01", "PS_TEST", Spanish "prueba"/"testeo", "testing" followed by digits or alone ("Testing 123") – not "Contest", "Pruebas", "testujemy format BO2", "Renegade Testing RTT";
 - placeholder names (`GENERIC_NAME`: the whole name is "New Tournament", "Nowy turniej", "Event 2"…);
 - another game in the name (`OTHER_GAME`: "Unmatched" – a Prague group ran its Unmatched tournaments on BCP as
-  Warhammer Underworlds events, agreed with the user; "Yu-Gi-Oh" – a team event on BCP as Warhammer 40,000);
+  Warhammer Underworlds events, agreed with the user; "Yu-Gi-Oh", "Digimon", "Magic: the Gathering" – card game events on BCP as Warhammer 40,000, not "MTG Osan Tabletop" –
+  a shop; `OTHER_GAMES` – a dashboard of that game itself keeps them);
 - events in the future; unfinished/cancelled events are not loaded at all (ChampionsHub only
   `FINISHED`, New Recruit only closed = status 3, Shadeglass only status 3);
 - **leagues** – long-running competitions, not single tournaments. Sources rarely flag them (BCP's
@@ -234,7 +235,7 @@ naming no limit counts as 2000 pts when it has ≥8 players or ≥3 rounds and t
 **Spearhead** is a separate game (own ready-made armies; BCP has it apart, ChampionsHub and some BCP organisers
 enter it as AoS): events with "Spearhead…" in the name are excluded from AoS as `otherGame`
 (`generate.OTHER_GAME_BY_GAME`, AoS only); likewise Warhammer 40,000 **Combat Patrol** and **Boarding Actions** (with
-Spanish/Italian/French/German names) are excluded from 40K (agreed with the user). Underworlds Championship and Relic exist only before the 2nd edition (2024-11-16).
+Spanish/Italian/French/German names) and Age of Sigmar events entered as 40K ("AoS", "Age of Sigmar" in the name) are excluded from 40K (agreed with the user). Underworlds Championship and Relic exist only before the 2nd edition (2024-11-16).
 "Rivals" as a word is noise in "Rivals decks" and in Spanish "rival" (opponent), "Championship" in
 "World/Store/National Championship". ChampionsHub `pointsLimit` ("Nemezis", "2000") is a trusted
 hint; Shadeglass `PlayFormat` 6 = Nemesis and 2 = Rivals are trusted, 1 = Championship is probably

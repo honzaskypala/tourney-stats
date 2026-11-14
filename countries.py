@@ -354,7 +354,8 @@ CITY_COORDS = {
     ("PL", "grudziadz"): (53.484, 18.754), ("PL", "krotoszyn"): (51.697, 17.437), ("PL", "ostrow wielkopolski"): (51.655, 17.807),
     ("PL", "oswiecim"): (50.034, 19.211), ("PL", "sosnowiec"): (50.286, 19.104), ("PL", "elblag"): (54.156, 19.404),
     ("PL", "zgierz"): (51.855, 19.406), ("PL", "gorzow wielkopolski"): (52.731, 15.240), ("PL", "tarnobrzeg"): (50.573, 21.679),
-    ("PL", "pionki"): (51.477, 21.451),
+    ("PL", "pionki"): (51.477, 21.451), ("PL", "chrzanow"): (50.135, 19.402), ("PL", "piaseczno"): (52.081, 21.024),
+    ("PL", "koscierzyna"): (54.122, 17.981), ("PL", "zielonki"): (50.120, 19.924),   # Zielonki by Kraków ("Arena Kraków")
 }
 
 

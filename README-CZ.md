@@ -249,7 +249,8 @@ a proč):
 - **Zástupné názvy**: celý název je jen „New Tournament“, „Nowy turniej“… (pokusy pořadatelů); „Warhammer
   Underworlds Tournament“ je skutečný název a zůstává.
 - **Jiná hra** v názvu: „Unmatched“ – pražská skupina zapisovala své turnaje Unmatched v BCP jako Warhammer Underworlds;
-  „Yu-Gi-Oh“ – týmový turnaj zapsaný v BCP jako Warhammer 40,000.
+  „Yu-Gi-Oh“, „Digimon“, „Magic: the Gathering“ – turnaje karetních her zapsané v BCP jako Warhammer 40,000 (dashboard
+  té hry je ponechá; obchod nazvaný „MTG …“ se nepočítá); u Warhammer 40,000 také „AoS“ / „Age of Sigmar“.
 - **Ligy** – dlouhodobé soutěže, ne jednorázové turnaje. Zdroje je označují jen výjimečně (ChampionsHub ano, BCP
   v praxi ne), takže za ligu se považuje i akce, která trvá 7 a více dní, nebo 3 a více dní a má v názvu slovo
   liga/league/ligue/lega… Jednodenní „4. kolo české ligy“ je normální turnaj.
@@ -329,7 +330,7 @@ takže je vidět i to, že se v některé zemi hraje jen jeden formát.
 
 | Hra | Poznámky |
 |---|---|
-| Warhammer 40,000 | jako Age of Sigmar: 2000 pts (i „Strike Force“), 1000 pts (i „Incursion“), 1500 pts, jinak neznámý; turnaj, který velikost neuvádí, se bere jako 2000, když má aspoň 8 hráčů nebo 3 kola. Turnaje **Combat Patrol** a **Boarding Actions** jsou samostatné hry a nepočítají se. |
+| Warhammer 40,000 | jako Age of Sigmar: 2000 pts (i „Strike Force“), 1000 pts (i „Incursion“), 1500 pts, jinak neznámý; turnaj, který velikost neuvádí, se bere jako 2000, když má aspoň 8 hráčů nebo 3 kola. Turnaje **Combat Patrol** a **Boarding Actions** jsou samostatné hry a nepočítají se, stejně jako turnaje Age of Sigmar zapsané jako 40K. |
 | Age of Sigmar | velikost armády: 2000 pts (standard), 1000 pts, 1500 pts, jinak neznámý; turnaj, který velikost neuvádí, se bere jako 2000, když má aspoň 8 hráčů nebo 3 kola. Turnaje **Spearhead** jsou samostatná hra a do AoS se nepočítají. |
 | Kill Team | Classified / Declassified (viz [Kill Team Classified](#kill-team-classified)) |
 | Warhammer Underworlds | Nemesis, Rivals…; u turnajů s neznámým formátem rozhodují decklisty (viz [Nemesis decky](#nemesis-decky-warhammer-underworlds)) |
