@@ -307,8 +307,10 @@ in `FACTION_ALIASES` in `common.py`.
   normalised using the table in `countries.py`. An unknown name is estimated from the nearest event with a known
   country (within 300 km). The generator prints unrecognised values and the dashboard lists them in the footer, so
   they can be added to `countries.py`.
-- **Towns**: many BCP venues have no town. It is then taken (`countries.py`) from a region that is a single city
-  ("Hlavní město Praha" → Praha, Oslo, Bangkok…), otherwise from the address (the part before the country without
+- **Towns**: a BCP region that is a single city ("Hlavní město Praha" → Praha, Oslo, Bangkok…) gives the town even
+  when the venue names a district ("Praha 14"); on the map a Czech district ("Liberec-Nové Město", "Pardubice
+  II-Polabiny") counts under its town when that town appears on its own. Many BCP venues have no town; it is then taken (`countries.py`) from
+  the region as above, otherwise from the address (the part before the country without
   postcode and numbers: "Dvorská 258, Hradec Králové 503 11, Česko" → Hradec Králové; a part that is the region, a
   county or a street is skipped). In the UK a postcode alone is enough: its area gives the town (NG7 2WS →
   Nottingham), but a town in the address wins ("…, Addlestone KT15 2GB, UK" → Addlestone, not Kingston upon Thames).

@@ -31,7 +31,7 @@ def test_address_town():
 
 
 def test_region_town():
-    assert c.region_town("Hlavní město Praha") == "Praha"
+    assert c.region_town("Hlavní město Praha") == "Praha" and c.region_town("Prague") == "Praha"
     assert c.region_town("Jihomoravský kraj") is None
 
 
@@ -75,3 +75,17 @@ def test_places():
     assert [e["place"] for e in events] == [0, 0, 1, 1, 1, -1, -1, -1], [e["place"] for e in events]
     assert places[1] == ["Brno", 49.3, 16.6], places
     assert dict(missing) == {("CZ", "Nowhere Town"): 1}, missing
+
+
+def test_places_czech_districts():
+    """A district of a Czech town ("Liberec-Nové Město", "Pardubice II-Polabiny", "Plzeň Předměstí") is that town;
+    a town whose first word is no town of its own stays ("Frýdek-Místek"), and so do towns abroad ("Spokane Valley")."""
+    ev = lambda iso, city, lat=None, lon=None: {"iso": iso, "city": city, "lat": lat, "lon": lon, "online": False}  # noqa: E731
+    events = [ev("CZ", "Liberec", 50.77, 15.06), ev("CZ", "Liberec-Nové Město", 50.77, 15.05),
+              ev("CZ", "Pardubice II-Polabiny", 50.05, 15.77), ev("CZ", "Pardubice", 50.04, 15.78),
+              ev("CZ", "Plzeň Předměstí", 49.74, 13.37),
+              ev("CZ", "Plzeň", 49.75, 13.38), ev("CZ", "Frýdek-Místek", 49.68, 18.35),
+              ev("US", "Spokane", 47.66, -117.43), ev("US", "Spokane Valley", 47.67, -117.24)]
+    places, _ = c.places(events)
+    assert [places[e["place"]][0] for e in events] == ["Liberec", "Liberec", "Pardubice", "Pardubice", "Plzeň", "Plzeň",
+                                                      "Frýdek-Místek", "Spokane", "Spokane Valley"], places

@@ -301,8 +301,10 @@ v seznamu `FACTION_ALIASES` v `common.py`.
 - **Země**: BCP ji vrací nejednotně (`CZ`, `Česko`, `Czechia`, `España`, `Россия`…). Normalizuje se přes tabulku
   v `countries.py`. Neznámý název se odhadne podle nejbližšího turnaje se známou zemí (do 300 km). Nerozpoznané
   hodnoty vypíše generátor a dashboard je uvede v patičce, takže je lze doplnit do `countries.py`.
-- **Města**: řada turnajů na BCP nemá vyplněné město. Doplní se (`countries.py`) z kraje, který je celý jedním
-  městem („Hlavní město Praha“ → Praha, Oslo, Bangkok…), jinak z adresy (část před názvem země bez PSČ a čísel:
+- **Města**: kraj v BCP, který je celý jedním městem („Hlavní město Praha“ → Praha, Oslo, Bangkok…), určí město,
+  i když místo konání uvádí městskou část („Praha 14“); na mapě se česká městská část („Liberec-Nové Město“,
+  „Pardubice II-Polabiny“) počítá pod své město, pokud se to město v datech objevuje samo. Řada turnajů na BCP nemá vyplněné město; doplní se
+  (`countries.py`) z takového kraje, jinak z adresy (část před názvem země bez PSČ a čísel:
   „Dvorská 258, Hradec Králové 503 11, Česko“ → Hradec Králové; část, která je kraj, hrabství nebo ulice, se
   přeskočí). Ve Velké Británii stačí i samotné PSČ – podle jeho oblasti (NG7 2WS → Nottingham), město uvedené
   v adrese má ale přednost („…, Addlestone KT15 2GB, UK“ → Addlestone).

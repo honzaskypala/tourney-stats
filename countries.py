@@ -297,7 +297,7 @@ def uk_town(address, postcode=None):
 
 # Regions (BCP `state`) that are a single city – used when an event has neither a town nor an address.
 CITY_REGIONS = {
-    "hlavni mesto praha": "Praha", "oslo": "Oslo", "wien": "Wien", "berlin": "Berlin", "hamburg": "Hamburg",
+    "hlavni mesto praha": "Praha", "prague": "Praha", "oslo": "Oslo", "wien": "Wien", "berlin": "Berlin", "hamburg": "Hamburg",
     "bremen": "Bremen", "krung thep maha nakhon": "Bangkok", "seoul": "Seoul", "上海市": "Shanghai",
     "北京市": "Beijing", "thanh pho ho chi minh": "Ho Chi Minh City", "daerah khusus ibukota jakarta": "Jakarta",
 }
@@ -369,21 +369,51 @@ def _town_key(s):
     return _norm(s).replace("ł", "l").replace("-", " ")
 
 
+# Czech addresses name a town's district: "Liberec-Nové Město", "Pardubice II-Polabiny", "Praha 14", "Plzeň Předměstí"
+# (address_town dropped "3-Jižní") – such a name is merged into the longest leading words that are a town of their own
+_ROMAN = re.compile(r"^[ivx]+$")
+
+
+def _district_towns(keys):
+    """{district key: town key} for Czech towns ("liberec nove mesto" → "liberec") among `keys` (iso, town key)."""
+    known = set(keys) | {k for k in CITY_COORDS if k[0] == "CZ"}
+    out = {}
+    for iso, name in keys:
+        words = name.split()
+        if iso != "CZ" or len(words) < 2:
+            continue
+        for n in range(len(words) - 1, 0, -1):
+            head = words[:n]
+            while len(head) > 1 and (head[-1].isdigit() or _ROMAN.match(head[-1])):
+                head = head[:-1]
+            if (iso, " ".join(head)) in known:
+                out[(iso, name)] = (iso, " ".join(head))
+                break
+    return out
+
+
 def places(events):
     """Towns of the events for the city map: adds `place` (index into the returned list or -1) to each event.
 
     A town's position is the median of its events' venue coordinates (BCP), else CITY_COORDS; the name is
     its most common spelling. Events with coordinates but no town get the nearest town within 30 km. Returns ([[name, lat, lon], …], Counter of (iso, town) without coordinates)."""
-    def town(e):
+    def own_key(e):
         if not e["city"] or lookup(e["city"]) == e["iso"]:
             return None
         key = (e["iso"], _town_key(e["city"]))
         return None if key in NOT_TOWNS else key
+    district = _district_towns({own_key(e) for e in events if own_key(e)})
+
+    def town(e):
+        key = own_key(e)
+        return district.get(key, key)
     spell = collections.defaultdict(collections.Counter)
     for e in events:
         if e["online"] or not town(e) or e["iso"] in ("ONLINE", "XX"):
             continue
-        spell[town(e)][e["city"]] += 1
+        # a district counts under its town's name, its leading words ("Liberec-Nové Město" → Liberec)
+        words = len(town(e)[1].split())
+        spell[town(e)][e["city"] if own_key(e) == town(e) else " ".join(re.split(r"[\s-]+", e["city"].strip())[:words])] += 1
     medians = _town_medians(events, town)
     out, index, missing = [], {}, collections.Counter()
     for e in events:

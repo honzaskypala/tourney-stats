@@ -281,15 +281,14 @@ class BCP:
             # rounds played by the event status: the current round of an unfinished event may not be over
             status = e.get("status") or {}
             current = status.get("currentRound") or 0
-            # many venues have no town: take it from the address (UK: also from the postcode), or from
-            # a region that is one city ("Hlavní město Praha")
-            city = loc.get("city") or ""
+            # a region that is one city wins – the town field may name a district ("Praha 14");
+            # many venues have no town: take it from the address (UK: also from the postcode)
+            city = countries.region_town(loc.get("state")) or loc.get("city") or ""
             iso = countries.lookup(loc.get("country"))
             if not city and iso == "GB":
                 city = countries.uk_town(loc.get("formatted_address"), loc.get("zip")) or ""
-            if not city:   # a city region first – the address may name only a district ("Vinohrady")
-                city = (countries.region_town(loc.get("state"))
-                        or countries.address_town(loc.get("formatted_address"), iso, loc.get("state")) or "")
+            if not city:
+                city = countries.address_town(loc.get("formatted_address"), iso, loc.get("state")) or ""
             yield {
                 "source": self.key, "id": e["id"], "url": f"https://www.bestcoastpairings.com/event/{e['id']}",
                 "name": (e.get("name") or "").strip(), "description": e.get("description") or "", "format_hint": None,

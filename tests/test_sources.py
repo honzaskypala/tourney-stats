@@ -108,7 +108,10 @@ def test_bcp_without_pairings_and_town_from_region():
              "status": {"currentRound": 4, "ended": True}, "playerCounts": {"total": 2}}
     store(db, "bcp", "E2", "G", "2025-06-01T09:00:00Z", event, {"active": [bcp_player("a", "Orks", 1, total_games=games)]})
     store(db, "bcp", "E3", "G", "2025-06-01T09:00:00Z", dict(event, id="E3"))      # details not downloaded
-    e2, e3 = bcp.SOURCE.load(db, {"id": "G"}, "2025-06-01", "2025-06-01")
+    # the town field names a Prague district (Warhammer 40,000, GoldenAxe): the city region wins
+    store(db, "bcp", "E4", "G", "2025-06-01T09:00:00Z", dict(event, id="E4", location=dict(event["location"], city="Praha 14")))
+    e2, e3, e4 = bcp.SOURCE.load(db, {"id": "G"}, "2025-06-01", "2025-06-01")
+    assert e4["city"] == "Praha"
     assert wtl(e2["results"][0]) == (2, 1, 1, 0) and e2["results"][0]["opp"] is None
     assert e2["city"] == "Praha" and e2["rounds_hint"] == 4
     assert not e3["fetched"] and e3["players"] == 2 and e3["results"] == []
