@@ -398,7 +398,11 @@ the only source of 1st-edition history. New Recruit has very few tournaments (Ao
   (ChampionsHub "Polska") is no town – no made-up position; events with coordinates but no town take the nearest town ≤30 km, others are counted in the note.
   Zoom buttons + / − in the map's top right corner (`.map-zoom`, like Google Maps; ×1.5 around the current centre,
   not below zoom 1 = the map as first drawn; a tall map's inset row leaves room for them; the main map's circles
-  have z 2, under the inset frames). A ↕ button in the map's LED title (`.led-btn`, LED colour) stretches the map to the window height minus
+  have z 2, under the inset frames); on touch screens also pinch with two fingers (`roam: true`, same `scaleLimit`) – a plain
+  mouse wheel is stopped in the capture phase on `#ev-map` before ECharts gets it, so it still scrolls the page; with Ctrl / Cmd
+  (and a Mac trackpad pinch = wheel + Ctrl) it zooms the map and `preventDefault` stops the browser's page zoom; the map note
+  says so (`mapWheelZoom`) only without a touch screen (`maxTouchPoints`, `any-pointer: coarse`), naming only this platform's key
+  ("Cmd ⌘" on a Mac, else "Ctrl"). A ↕ button in the map's LED title (`.led-btn`, LED colour) stretches the map to the window height minus
   the sticky header and ~140 px (`sizeMap`, kept on window resize), scrolls the panel to the top; again = back.
 - Factions tab: the scatter chart (narrower than 600 px: axis labels inside equal 6 px margins on both sides
   (`containLabel`), "50 %" inside above the line, point labels on the left from the middle on) above the table (table columns include wins, draws, losses, 1st places,

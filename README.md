@@ -199,7 +199,7 @@ The region, period and switches apply to everything on every tab.
   average size and a monthly chart) and the event list with a GT column.
 - **Map** (Events tab): events per country as a heat map in the current region and period, with the switch
   "Events | Per million inhabitants" above it; click a country to drill down to it. A continent or a country zooms
-  the map in; the map can be dragged and zoomed with the + / − buttons. Online events are not on it (the note under
+  the map in; the map can be dragged and zoomed with the + / − buttons (on phones and tablets also by pinching, on a computer with the mouse wheel while holding Ctrl / Cmd). Online events are not on it (the note under
   the map says how many there are). With a country selected, the map shows a circle per town instead (the bigger
   the circle, the more events); distant parts of the country with events, and always the Canaries, Alaska and
   Hawaii, are shown in framed insets. Town positions come from BCP venue coordinates; towns of the other sources are

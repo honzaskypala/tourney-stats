@@ -958,8 +958,11 @@
     };
     $("ev-map-led").textContent = cities ? plural("townsN", values.length, nf.format(values.length))
       : plural("countriesN", Object.keys(counts).length, nf.format(Object.keys(counts).length));
-    $("ev-map-note").textContent = cities ? t("noteMapTowns") + (noTown ? " " + t("mapNoTown", { n: nf.format(noTown) }) : "")
-      : (perCap ? t("noteMapPerCapita", { n: capitaMinEvents() }) : t("noteMap")) + (online ? " " + t("mapOnline", { n: nf.format(online) }) : "");
+    // without a touch screen: how to zoom by the wheel, with the modifier of this platform only (Cmd on a Mac, else Ctrl)
+    const wheelHint = navigator.maxTouchPoints > 0 || matchMedia("(any-pointer: coarse)").matches ? ""
+      : " " + t("mapWheelZoom", { key: /Mac/.test(navigator.platform) ? "Cmd ⌘" : "Ctrl" });
+    $("ev-map-note").textContent = (cities ? t("noteMapTowns") + (noTown ? " " + t("mapNoTown", { n: nf.format(noTown) }) : "")
+      : (perCap ? t("noteMapPerCapita", { n: capitaMinEvents() }) : t("noteMap")) + (online ? " " + t("mapOnline", { n: nf.format(online) }) : "")) + wheelHint;
     const view = state.country ? (cities ? countryView(state.country, 0.85, 40, true) : countryView(state.country)) : state.cont ? MAP_VIEW[state.cont] : null;
     const c = chart("ev-map");
     const narrow = $("ev-map").clientWidth < 600;   // phones: the legend goes below the map
@@ -972,7 +975,7 @@
           label: b === Infinity ? `${a}+` : a === b ? `${a}` : `${a}–${b}` })), outOfRange: { color: C.edge } };
     // phones, the whole world: the map in the middle between the top and the legend (bins × ~15 px) below it
     const mapMid = view ? "30%" : Math.round(($("ev-map").clientHeight - bins.length * 15) / 2);
-    const layout = { roam: "move", ...(narrow ? { layoutCenter: ["50%", mapMid], layoutSize: "100%" } : {}), nameProperty: "name",
+    const layout = { roam: true,...(narrow ? { layoutCenter: ["50%", mapMid], layoutSize: "100%" } : {}), nameProperty: "name",
       center: view ? view[0] : narrow ? undefined : [12, 18], zoom: view ? view[1] : narrow ? 1 : 1.15, scaleLimit: { min: 1, max: 40 },
       itemStyle: { areaColor: C.edge, borderColor: C.panel, borderWidth: 0.6 } };
     const eventsText = (n) => plural("eventsN", n, nf.format(n));
@@ -1425,6 +1428,13 @@
       Object.values(stackRefits).forEach((refit) => refit());
       if (state.view === "events" && (state.country || !state.cont)) renderMap(regionEvents());   // sizes in pixels (town map, world on phones)
     });
+    // map: roam true also zooms by the mouse wheel, which would take the page's scrolling over the map – a plain wheel
+    // is stopped before it reaches ECharts (its inner div), so the page still scrolls; with Ctrl (Windows) / Cmd (Mac)
+    // – and a Mac trackpad pinch, which the browser sends as a wheel with Ctrl – it zooms the map, not the page
+    ["wheel", "mousewheel", "DOMMouseScroll"].forEach((type) => $("ev-map").addEventListener(type, (e) => {
+      if (e.ctrlKey || e.metaKey) e.preventDefault();
+      else e.stopPropagation();
+    }, { capture: true, passive: false }));
     // map: zoom buttons (+ / −) around the current centre; not below zoom 1 (the whole map as first drawn)
     document.querySelector(".map-zoom").addEventListener("click", (e) => {
       const b = e.target.closest("button"), c = charts["ev-map"];
