@@ -1,0 +1,97 @@
+# Data rules (agreed with the user – keep them unless asked to change)
+
+## Data rules (agreed with the user – keep them unless asked to change)
+
+**Excluded events** (counted per reason in the generator output and the dashboard footer):
+- test events: source flag, or a test word in the name (`TEST_NAME`, case-insensitive; digits and underscores separate words): "test", "tester", "testi", "testtt", "Test01", "PS_TEST", Spanish "prueba"/"testeo", "testing" followed by digits or alone ("Testing 123") – not "Contest", "Pruebas", "testujemy format BO2", "Renegade Testing RTT";
+- placeholder names (`GENERIC_NAME`: the whole name is "New Tournament", "Nowy turniej", "Event 2"…);
+- another game in the name (`OTHER_GAME`: "Unmatched" – a Prague group ran its Unmatched tournaments on BCP as
+  Warhammer Underworlds events, agreed with the user; "Yu-Gi-Oh", "Digimon", "Magic: the Gathering" – card game events on BCP as Warhammer 40,000, not "MTG Osan Tabletop" –
+  a shop; `OTHER_GAMES` – a dashboard of that game itself keeps them);
+- events in the future; unfinished/cancelled events are not loaded at all (ChampionsHub only
+  `FINISHED`, New Recruit only closed = status 3, Shadeglass only status 3);
+- **leagues** – long-running competitions, not single tournaments. Sources rarely flag them (BCP's
+  `leagueEvent` is never set in practice; ChampionsHub `type: LEAGUE` is, and their details are not
+  even downloaded), so `is_league` = source flag **or** lasting ≥7 days **or** ≥3 days with a league
+  word in the name (league, liga, ligy, ligue, lega, ліга…). A one-day "4. kolo 🇨🇿 ligy" is a normal
+  tournament – the event description is deliberately not used, Czech events mention the league there;
+- fewer than 2 players (an event that did not take place);
+- fewer than 2 rounds played = a test event (`rounds_played`: the most games one player played – byes are
+  not games – or more by the BCP event status `rounds_hint` = `currentRound` when ended, else
+  `currentRound − 1`; team and old BCP events have no per-player games). Events with placings (the
+  organiser may have entered only the final standings) and events whose details are not downloaded
+  are kept – but ≥2 players all placed equal are no placings (BCP and ChampionsHub put everyone 1st in an event
+  that never started, e.g. the empty second copy of BCP "Thunderworlds Clash! - July", 2026-07-23). E.g. BCP "Not Real" (2018, 8 players, round 1, never ended);
+- duplicates – the same event in another source (see below).
+Events with hidden placings stay in event counts but have no faction results. Events whose details are not
+downloaded yet also stay (events, attendance); they are not an exclusion reason but reported separately
+(`meta.notFetched`, the footer line `notFetched` in `i18n.js`, the generator's "results not downloaded yet").
+
+**Left out of faction statistics only** (events and attendance still count; totals per reason are in
+`meta.factionExcluded` and the dashboard footer): events with fewer than `MIN_FACTION_FIELD` = 6
+players, events where ≥75 % of the players (and ≥5) have one faction (`same_faction`, `SAME_FACTION_SHARE` /
+`SAME_FACTION_MIN`, reason `sameFaction`, the generator lists them; agreed with the user: factions not filled in – BCP
+then shows the game's first faction, AoS "Beasts of Chaos" (in Legends since June 2025) and after it "Blades of Khorne" –
+or a themed event such as Kill Team "Deathwatch Deathmatch"), and players who did not finish (`dropped` in the normalised result: BCP `dropped`,
+Shadeglass `dnf`, New Recruit round `dropouts`; ChampionsHub has no such data). Byes and mirror
+matches are excluded from W/D/L inside the sources where possible: ChampionsHub already omits byes
+(`_` in `finalResult.path`); BCP W/D/L are computed from the round pairings stored in `event_extra`
+(kind `pairings`, one `/v1/pairings?eventId&pairingType=Pairing` call per event; byes = pairing
+without a second player), falling back to the players' per-round results when pairings are missing;
+Shadeglass W/D/L are computed from its round pairings (the players' totals count a bye as a win);
+New Recruit skips `walkover` matches. Mirror matches are removed for BCP, Shadeglass and New
+Recruit – ChampionsHub would need a pairings download per round.
+
+**Duplicates** (`dedupe`, only between different sources): same or neighbouring day, same country,
+and either a similar name (word Jaccard ≥0.5 or string ratio ≥0.75, both ignoring generic words – "Warhammer
+Underworlds Grand Clash Kraków" vs "… Warszawa" are two events; names made only of generic words are compared
+whole), or the
+same player count ≥4 with the same city or a ≥60 % identical faction field – never when both places are known
+and ≥10 km apart (`SAME_PLACE_KM`; place = BCP venue coordinates, else the town: the median of the BCP venues in
+that town, else `countries.CITY_COORDS` – `countries.event_positions`; the user's rule for "Store Championship
+Brno" vs "… Praha", whose words alone give Jaccard 0.5; merged duplicates so far are ≤2 km apart). The copy with more
+results wins, then more players, then source order. When unsure, prefer one event too many over
+merging two different events (e.g. SG "Tabletop Gaming Center Underworlds" Connecticut vs BCP
+Newington, 2024-07-14, is intentionally left unmerged – BCP has no results for it).
+
+**Players, placings, results**
+- Attendance = players registered (BCP `active` list length, else `playerCounts.total`; ChampionsHub
+  only `APPROVED`; a player at several events counts several times).
+- Win rate = (wins + ½ draws) / games; percentile = 100·(n − placing)/(n − 1), 100 = winner.
+- Shadeglass stores no placing: rank by points, then the event's tie-breaker (`TieBreaker` 2 =
+  opponents' points, otherwise glory difference).
+- New Recruit rankings are usually empty: W/D/L come from match reports (higher score wins, equal =
+  draw), ranking by points then total score; the faction comes from the report's `id_book`.
+
+**Dates**
+- BCP treats `endDate` as exclusive – the crawler asks for one more day and filters locally.
+- ChampionsHub stores local midnight as UTC without a time zone (16 Oct 22:00Z = 17 Oct); the local
+  date is recovered with a per-continent offset taken from the eastern end of each continent.
+- Shadeglass dates are local; New Recruit uses the UTC date.
+
+**Factions**: merged across sources by `common.name_key` (case, accents, apostrophes and a leading
+"The" ignored), then keys >90 % similar (longer than 8 characters) or differing only by a plural "s"
+(also short ones: "Kasrkin"/"Kasrkins") are merged into the more common one – the generator prints every
+such merge – `common.FACTION_DISTINCT` lists look-alikes that are never merged (Kill Team "Hunter Cadre" ≠
+"Hunter Clade"), then `common.FACTION_ALIASES` for bigger differences (e.g. "Garrek's Blood Reavers", Kill Team "Legionaries" = "Legionary", "Ork Kommandos" = "Kommandos", "The Gellerpox" = "Gellerpox Infected"…, Age of Sigmar "Orruk Warclans - Ironjawz" = "Ironjawz";
+plain "Orruk Warclans" stays apart – it could be either; Warhammer 40,000 codex chapters – Ultramarines, Imperial Fists,
+Salamanders, Raven Guard, Iron Hands, White Scars, "Space Marines" – = BCP's "Space Marines (Astartes)", chapters with their
+own codex stay apart, agreed with the user; BCP's 40K "Slaanesh" of January 2025 = Emperor's Children). BCP uses the parent faction (without one, the name before ": " – AoS 3rd
+edition events name the sub-faction, "Kharadron Overlords: Barak-Nar", and the similarity merge joined Barak-Nar into
+Barak-Zon), except Warhammer 40,000 (`common.is_40k`), where
+the parent is only a group (Imperium, Chaos, "Space Marines (Astartes)" for Dark Angels, "Forces of the Hive Mind") – the
+player's own faction counts and a bare group (`bcp.GROUPS_40K`) means no faction; New Recruit strips armies of renown
+(" - …") and "[LEGENDS]", for 40K it takes the last part ("Imperium - Adeptus Astartes - Ultramarines"); Shadeglass "Unknown" means
+no faction. Check new data for near-duplicate faction names before trusting faction statistics.
+What factions are called: BCP's `factionLabel` (Warband, Faction…), overridden per game by
+`generate.FACTION_LABEL` (Kill Team → "Team": Týmy / Teams); the dashboard translates it (`factionSingular`,
+`factionPlural`, `factionOf` for "Ze statistik týmů vynecháno" in `i18n.js`), the Czech Excel by
+`FACTION_LABEL_CS`. The faction tile's title is the plural (Týmy, Warbandy, Frakce).
+
+
+**Source coverage** (useful to judge whether numbers make sense): BCP is by far the largest
+(e.g. ~1,100 AoS events in Jul–Oct 2026). ChampionsHub is mostly Polish; for Underworlds it has only
+events since Dec 2024. Shadeglass is Underworlds only, mostly Poland, 2018–2026 (~900 events) – it is
+the only source of 1st-edition history. New Recruit has very few tournaments (AoS 4.0: 25 in total).
+
+

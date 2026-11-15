@@ -1,0 +1,32 @@
+# Nemesis decks (Warhammer Underworlds)
+
+**Nemesis decks** (`wu_nemesis.py`, Warhammer Underworlds only – `applies(game name)`): the card
+catalogue (`cards` table) comes from UnderworldsDB's `dbdata.php` (2nd edition on every crawl, 1st
+edition `/1.0/` once); sources put a `decklist` ({decks} from a form and/or free `text`) on each
+result; `Catalog.parse` recognises it (UDB link codes → card names → deck names/abbreviations) and the
+generator builds `data.nemesis` (decks, abbreviations, cards, lists → result index).
+
+
+**Nemesis** (Warhammer Underworlds, agreed with the user): 2nd edition (since 2024-11-16) = two
+Rivals decks from UnderworldsDB's Nemesis list; 1st edition = the warband's own cards + one universal
+Rivals deck (a 1st-ed Rivals deck all of whose cards are universal) – so deck pairs are 2nd edition only,
+1st-ed combos show "deck + own cards". Same card name = same card, once per deck; a card list is Nemesis
+when two decks cover it (ties: the pair whose decks contribute most exclusive cards), fully inside one
+deck = Rivals. Statistics use only Nemesis-format events and the same results as faction statistics;
+cards are counted only from complete card lists and kept per edition. Unknown format + ≥75 % of players
+with a recognised list + ≥90 % of them Nemesis (≥3) → the event is Nemesis. Sources: ChampionsHub
+`metadata.deck1/deck2`, Shadeglass `DeckA/DeckB` (GUIDs → `ApiDeck/List`) and `deckUrl`, New Recruit
+list `text`, BCP `armyListText`. underworlds-deckers.com (dead) and wunderworlds.club links (unmappable
+ids) are not recognised.
+
+
+- "Deck combination" (Kombinace decků), never "deck pair" (Dvojice decků), in all user-facing text.
+- Nemesis tab (after the warband tab) and two extra tiles (most played deck / deck combination, deck
+  abbreviations, full names on hover) exist only when `data.nemesis` exists; with 8 tiles the row is
+  4 + 4 (2 per row on phones). Clicking a warband or deck in a Nemesis table filters all Nemesis tables
+  (chips remove it); tables show the top 12, sorted by players or by win rate (min players slider);
+  warband + decks and deck combinations also show wins, draws, losses and podiums, one table per row.
+  Phones: warband + decks shows the decks as abbreviations ("BA+RF", `decksAbbrCell`, full names on hover);
+  links in tables stay `inline` with vertical padding as the tap area – an inline-block second deck vanished whole
+  into "…" instead of being cut ("Countdown to Catacl…").
+
