@@ -59,7 +59,7 @@ ES|Španělsko|EU|Spain;España;Espanya;Espagne;Spagna;Spanien;Hiszpania;Espaini
 FI|Finsko|EU|Finland;Suomi;Finlandia;Finnland
 FK|Falklandy|SA|Falkland Islands;Falkland Islands (Islas Malvinas);Islas Malvinas
 FO|Faerské ostrovy|EU|Faroe Islands;Føroyar
-FR|Francie|EU|France;Francia;Frankreich;Francja;Francie;Frankrijk
+FR|Francie|EU|France;Francia;Frankreich;Francja;Francie;Frankrijk;Франция
 GB|Spojené království|EU|United Kingdom;UK;Great Britain;England;Scotland;Wales;Northern Ireland;Reino Unido;Regno Unito;Royaume-Uni;Inglaterra;Inghilterra
 GE|Gruzie|AS|Georgia;Грузия
 GG|Guernsey|EU|Guernsey

@@ -435,6 +435,9 @@ def build(events, results, game_formats):
         if r["fkey"]:
             r["fkey"] = alias[r["fkey"]]
             names[r["fkey"]][r["fname"]] += 1
+    for f, fixed in common.FACTION_SPELLING.items():
+        if f in names:
+            names[f] = collections.Counter({fixed: 1})
     fids = sorted(names, key=lambda f: names[f].most_common(1)[0][0].casefold())
     fidx = {f: i for i, f in enumerate(fids)}
     factions = [names[f].most_common(1)[0][0] for f in fids]

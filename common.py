@@ -224,6 +224,7 @@ FACTION_ALIASES = {
     "ironhands": "spacemarinesastartes",
     "whitescars": "spacemarinesastartes",
     "agentsoftheimperium": "imperialagents",       # New Recruit "Imperium - Agents of the Imperium"
+    "executoiners": "executioners",                # Warhammer 40,000: BCP's typo, the more common spelling (confirmed by the user)
     "slaanesh": "emperorschildren",                # BCP's January 2025 entry for Emperor's Children (no parent faction)
 }
 
@@ -238,6 +239,10 @@ def name_key(s):
     "The Jaws of Itzl" = "Jaws of Itzl")."""
     key = re.sub(r"^the ", "", norm(re.sub(r"[’‘`´']", "", s or ""))).replace(" ", "")
     return FACTION_ALIASES.get(key, key)
+
+
+# Faction spelling shown instead of the most common one when that is a typo (key → name).
+FACTION_SPELLING = {"executioners": "Executioners"}
 
 
 def slugify(name):
