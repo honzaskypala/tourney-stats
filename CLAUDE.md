@@ -235,7 +235,8 @@ naming no limit counts as 2000 pts when it has ≥8 players or ≥3 rounds and t
 **Spearhead** is a separate game (own ready-made armies; BCP has it apart, ChampionsHub and some BCP organisers
 enter it as AoS): events with "Spearhead…" in the name are excluded from AoS as `otherGame`
 (`generate.OTHER_GAME_BY_GAME`, AoS only); likewise Warhammer 40,000 **Combat Patrol** and **Boarding Actions** (with
-Spanish/Italian/French/German names) and Age of Sigmar events entered as 40K ("AoS", "Age of Sigmar" in the name) are excluded from 40K (agreed with the user). Underworlds Championship and Relic exist only before the 2nd edition (2024-11-16).
+Spanish/Italian/French/German names), Age of Sigmar events entered as 40K ("AoS", "Age of Sigmar" in the name) and **Warcry**, **Trench Crusade** and
+**The Old World** events ("Old World" in the name, not the shop "Old World Games") are excluded from 40K (agreed with the user). Underworlds Championship and Relic exist only before the 2nd edition (2024-11-16).
 "Rivals" as a word is noise in "Rivals decks" and in Spanish "rival" (opponent), "Championship" in
 "World/Store/National Championship". ChampionsHub `pointsLimit` ("Nemezis", "2000") is a trusted
 hint; Shadeglass `PlayFormat` 6 = Nemesis and 2 = Rivals are trusted, 1 = Championship is probably

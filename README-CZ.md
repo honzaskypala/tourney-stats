@@ -332,7 +332,7 @@ takže je vidět i to, že se v některé zemi hraje jen jeden formát.
 
 | Hra | Poznámky |
 |---|---|
-| Warhammer 40,000 | jako Age of Sigmar: 2000 pts (i „Strike Force“), 1000 pts (i „Incursion“), 1500 pts, jinak neznámý; turnaj, který velikost neuvádí, se bere jako 2000, když má aspoň 8 hráčů nebo 3 kola. Turnaje **Combat Patrol** a **Boarding Actions** jsou samostatné hry a nepočítají se, stejně jako turnaje Age of Sigmar zapsané jako 40K. |
+| Warhammer 40,000 | jako Age of Sigmar: 2000 pts (i „Strike Force“), 1000 pts (i „Incursion“), 1500 pts, jinak neznámý; turnaj, který velikost neuvádí, se bere jako 2000, když má aspoň 8 hráčů nebo 3 kola. Turnaje **Combat Patrol** a **Boarding Actions** jsou samostatné hry a nepočítají se, stejně jako turnaje Age of Sigmar, Warcry, Trench Crusade a The Old World zapsané jako 40K. |
 | Age of Sigmar | velikost armády: 2000 pts (standard), 1000 pts, 1500 pts, jinak neznámý; turnaj, který velikost neuvádí, se bere jako 2000, když má aspoň 8 hráčů nebo 3 kola. Turnaje **Spearhead** jsou samostatná hra a do AoS se nepočítají. |
 | Kill Team | Classified / Declassified (viz [Kill Team Classified](#kill-team-classified)) |
 | Warhammer Underworlds | Nemesis, Rivals…; u turnajů s neznámým formátem rozhodují decklisty (viz [Nemesis decky](#nemesis-decky-warhammer-underworlds)) |

@@ -339,7 +339,7 @@ does not hide them, so you can see that a country plays only one format.
 
 | Game | Notes |
 |---|---|
-| Warhammer 40,000 | as Age of Sigmar: 2000 pts (also "Strike Force"), 1000 pts (also "Incursion"), 1500 pts, otherwise unknown; an event naming no limit counts as 2000 when it has at least 8 players or 3 rounds. **Combat Patrol** and **Boarding Actions** events are separate games and left out, as are Age of Sigmar events entered as 40K. |
+| Warhammer 40,000 | as Age of Sigmar: 2000 pts (also "Strike Force"), 1000 pts (also "Incursion"), 1500 pts, otherwise unknown; an event naming no limit counts as 2000 when it has at least 8 players or 3 rounds. **Combat Patrol** and **Boarding Actions** events are separate games and left out, as are Age of Sigmar, Warcry, Trench Crusade and The Old World events entered as 40K. |
 | Age of Sigmar | the points limit: 2000 pts (the standard), 1000 pts, 1500 pts, otherwise unknown; an event naming no limit counts as 2000 when it has at least 8 players or 3 rounds. **Spearhead** events are a separate game and left out of AoS. |
 | Kill Team | Classified / Declassified (see [Kill Team Classified](#kill-team-classified)) |
 | Warhammer Underworlds | Nemesis, Rivals…; decklists decide events with an unknown format (see [Nemesis decks](#nemesis-decks-warhammer-underworlds)) |

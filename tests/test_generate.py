@@ -44,10 +44,11 @@ def test_other_game_names():
     wh = generate.other_game("Warhammer 40,000")
     for name in ("Combat Patrol - New", "Amcorp 40K Combat Patrol Roulette", "Boarding Actions: Landing Party 1 @Chimère",
                  "TORNEO ABORDAJES MORADA", "Torneo Patrulla de Combate", "Kampfpatrouille Turnier",
-                 "2. AoS Skirmish im Outer Rim", "ELBCOAST CUP 16 AGE OF SIGMAR", "Warhammer aos mayo 26"):
+                 "2. AoS Skirmish im Outer Rim", "ELBCOAST CUP 16 AGE OF SIGMAR", "Warhammer aos mayo 26",
+                 "Easter Warcry Event", "Warcry", "Trench Crusade May 2024", "Old World Event "):
         assert wh.search(name), name
     for name in ("Onslaught 2K", "40K Mox Boarding House RTT", "BgM  11th Ed Strikeforce", "Spearhead Assault 40k",
-                 "Chaos Reigns RTT"):
+                 "Chaos Reigns RTT", "OWG September RTT", "40K RTT at Old World Games", "Hobby Trench WH40K RTT - JULY"):
         assert not wh.search(name), name
     assert not aos.search("Combat Patrol") and not kt.search("Combat Patrol")
     assert generate.is_points_game("Warhammer 40,000") and generate.is_points_game("Age of Sigmar")

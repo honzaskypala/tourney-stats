@@ -79,7 +79,10 @@ OTHER_GAME_BY_GAME = [(is_aos, re.compile(r"\bspearhead\w*", re.IGNORECASE)),   
                                                  r"|\bpatrouille\w*\s+de\s+combat|\bkampfpatrouille|\bboarding\s+actions?"
                                                  r"|\babordaje\w*|\babbordaggio"
                                                  # Age of Sigmar events entered as 40K on BCP ("ELBCOAST CUP 16 AGE OF SIGMAR")
-                                                 r"|\baos\b|\bage\s+of\s+sigmar", re.IGNORECASE))]
+                                                 r"|\baos\b|\bage\s+of\s+sigmar"
+                                                 # Warcry, Trench Crusade and The Old World events entered as 40K on BCP
+                                                 # ("Easter Warcry Event", "Old World Event"); not the shop "Old World Games"
+                                                 r"|\bwarcry\b|\btrench\s+crusade\b|\bold\s+world\b(?!\s+games)", re.IGNORECASE))]
 
 
 def other_game(game_name):

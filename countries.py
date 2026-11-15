@@ -55,7 +55,7 @@ DZ|Alžírsko|AF|Algeria
 EC|Ekvádor|SA|Ecuador
 EE|Estonsko|EU|Estonia;Eesti;Эстония
 EG|Egypt|AF|Egypt
-ES|Španělsko|EU|Spain;España;Espanya;Espagne;Spagna;Spanien;Hiszpania
+ES|Španělsko|EU|Spain;España;Espanya;Espagne;Spagna;Spanien;Hiszpania;Espainia
 FI|Finsko|EU|Finland;Suomi;Finlandia;Finnland
 FK|Falklandy|SA|Falkland Islands;Falkland Islands (Islas Malvinas);Islas Malvinas
 FO|Faerské ostrovy|EU|Faroe Islands;Føroyar
@@ -128,7 +128,7 @@ TR|Turecko|EU|Turkey;Türkiye
 TT|Trinidad a Tobago|NA|Trinidad and Tobago
 TW|Tchaj-wan|AS|Taiwan;臺灣;台灣;台湾
 UA|Ukrajina|EU|Ukraine;Україна;Украина
-US|Spojené státy|NA|United States;USA;United States of America;America;Estados Unidos;Stati Uniti;États-Unis;EEUU;Stany Zjednoczone;アメリカ合衆国;สหรัฐอเมริกา
+US|Spojené státy|NA|United States;USA;United States of America;America;Estados Unidos;Stati Uniti;États-Unis;EEUU;Stany Zjednoczone;アメリカ合衆国;สหรัฐอเมริกา;Соединенные Штаты Америки
 UY|Uruguay|SA|Uruguay
 UZ|Uzbekistán|AS|Uzbekistan;Oʻzbekiston;Узбекистан
 VA|Vatikán|EU|Vatican City;Holy See;Vatican City (Holy See);Città del Vaticano
@@ -356,6 +356,7 @@ CITY_COORDS = {
     ("PL", "zgierz"): (51.855, 19.406), ("PL", "gorzow wielkopolski"): (52.731, 15.240), ("PL", "tarnobrzeg"): (50.573, 21.679),
     ("PL", "pionki"): (51.477, 21.451), ("PL", "chrzanow"): (50.135, 19.402), ("PL", "piaseczno"): (52.081, 21.024),
     ("PL", "koscierzyna"): (54.122, 17.981), ("PL", "zielonki"): (50.120, 19.924),   # Zielonki by Kraków ("Arena Kraków")
+    ("PL", "plock"): (52.547, 19.706), ("PL", "bukowina tatrzanska"): (49.343, 20.110),
 }
 
 

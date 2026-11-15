@@ -9,7 +9,8 @@ def test_lookup_spellings():
                       # seen in BCP / New Recruit (Warhammer 40,000)
                       ("Латвия", "LV"), ("台湾", "TW"), ("สหรัฐอเมริกา", "US"), ("Groenlandia", "GL"),
                       ("Vatican City (Holy See)", "VA"), ("Эстония", "EE"),
-                      ("Falkland Islands (Islas Malvinas)", "FK")]:
+                      ("Falkland Islands (Islas Malvinas)", "FK"), ("Espainia", "ES"),
+                      ("Соединенные Штаты Америки", "US")]:
         assert c.lookup(raw) == want, (raw, c.lookup(raw), want)
 
 
