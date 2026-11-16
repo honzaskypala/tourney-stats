@@ -48,7 +48,7 @@ CR|Kostarika|NA|Costa Rica
 CU|Kuba|NA|Cuba
 CY|Kypr|EU|Cyprus;Κύπρος
 CZ|Česko|EU|Czechia;Czech Republic;Česká republika;Ceska republika;Tschechien;República Checa;Repubblica Ceca;Tchéquie
-DE|Německo|EU|Germany;Deutschland;Allemagne;Germania;Alemania;Niemcy
+DE|Německo|EU|Germany;Deutschland;Allemagne;Germania;Alemania;Niemcy;Duitsland
 DK|Dánsko|EU|Denmark;Danmark;Dinamarca;Danimarca;Dänemark
 DO|Dominikánská republika|NA|Dominican Republic;República Dominicana
 DZ|Alžírsko|AF|Algeria
