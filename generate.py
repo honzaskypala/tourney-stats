@@ -253,10 +253,11 @@ def deck_format(e):
 
 
 def load(db, found, start, end, game_formats, catalog=None, kill_team=False, classified=None, other=OTHER_GAME,
-         default_format=None):
+         default_format=None, faction_map=None):
     """Load the events of every source, drop the ones that do not count and convert them to a compact form.
     `catalog` (wu_nemesis.Catalog, Warhammer Underworlds only) recognises the players' decklists;
-    Kill Team (`kill_team`) detects Classified tournaments with `classified` (kt_classified.Classified or None)."""
+    Kill Team (`kill_team`) detects Classified tournaments with `classified` (kt_classified.Classified or None).
+    `faction_map` (common.faction_map_40k) renames sub-factions to their parent army or drops them."""
     today = dt.date.today().isoformat()
 
     def skip_reason(e):
@@ -283,6 +284,9 @@ def load(db, found, start, end, game_formats, catalog=None, kill_team=False, cla
         full events of a big game (Warhammer 40,000: 300,000 results with descriptions and decklists) did not fit
         a small server's memory."""
         for r in e["results"]:
+            if faction_map and r["fkey"] in faction_map:
+                parent = faction_map[r["fkey"]]
+                r["fkey"], r["fname"] = parent if parent else (None, "")
             r["nem"] = catalog.parse(r.get("decklist"), e["date"], r["fname"]) if catalog and r.get("decklist") else None
         if kill_team:
             fmt = kt_classified.detect_format(e["name"], e["description"], [r["fname"] for r in e["results"]], classified)
@@ -699,9 +703,10 @@ def main():
     if kill_team:
         info = kt_classified.load(common.Client(delay=2))
         classified = kt_classified.Classified(info) if info else None
+    faction_map = common.faction_map_40k() if common.is_40k(name) else None
     events, results, faction_label, skipped, dropped, faction_out, deck_stats = load(
         db, found, start, end, game_formats, catalog, kill_team, classified, other_game(name),
-        AOS_DEFAULT_FORMAT if is_points_game(name) else None)
+        AOS_DEFAULT_FORMAT if is_points_game(name) else None, faction_map)
     if not events:
         sys.exit(f"The database has no {name} events for {start} – {end}. Run crawl.py.")
     if classified:
@@ -716,7 +721,7 @@ def main():
                   ", ".join(new))
             events, results, faction_label, skipped, dropped, faction_out, deck_stats = load(
                 db, found, start, end, game_formats, catalog, kill_team, classified, other_game(name),
-        AOS_DEFAULT_FORMAT if is_points_game(name) else None)
+        AOS_DEFAULT_FORMAT if is_points_game(name) else None, faction_map)
 
     data, unknown, no_place = build(events, results, game_formats)
     if catalog:

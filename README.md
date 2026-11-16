@@ -182,7 +182,8 @@ The region, period and switches apply to everything on every tab.
 ### Tiles
 
 - **Faction tile**: click it to switch between the most successful faction (default, highest win rate among
-  factions with at least the minimum number of players) and the most played one.
+  factions with at least the minimum number of players and at least 0.25 % of all faction entries) and the most played
+  one. The Overview's top factions table uses the same two limits.
 - **Countries tile**: the country with the most events and, below it, the one with the most events per million
   inhabitants (only countries with at least 1 million inhabitants and at least 5 events in periods shorter than
   3 months, 10 from 3 months on – Warhammer Underworlds 2 and 5; `countries.POPULATION`).
@@ -299,7 +300,10 @@ pairings of every event (one extra API call per event). The dashboard footer sho
 **Factions** are matched across sources by name, ignoring case, accents, apostrophes and a leading "The"
 ("Borgit’s Beastgrabbaz" = "Borgit's Beastgrabbaz", "The Jaws of Itzl" = "Jaws of Itzl"); names that differ only
 by a typo (over 90 % similar, e.g. "Condemners" / "Condemnors") are merged too. Names that differ more are listed
-in `FACTION_ALIASES` in `common.py`.
+in `FACTION_ALIASES` in `common.py`. Warhammer 40,000: BCP's 9th-edition lists name sub-factions as factions (Hive Fleet
+Hydra, Goffs, Cadian Shock Troops, Kabal of the Black Heart…); they count as their parent army (`_MERGE_40K` in
+`common.py`), and names that may be several armies or are not factions (Astral Claws, Raptors, Fallen, Lamenters, bare
+Khorne / Nurgle / Tzeentch, Adeptus Titanicus…) count as no faction (`_UNSURE_40K`).
 
 ### Countries and towns
 

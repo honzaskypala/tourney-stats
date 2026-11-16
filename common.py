@@ -241,6 +241,51 @@ def name_key(s):
     return FACTION_ALIASES.get(key, key)
 
 
+# Warhammer 40,000: BCP's 9th-edition faction list names sub-factions, chapters, regiments and warbands as factions
+# (no parent faction in the data). Each is counted as its parent army (parent name → children, agreed with the user).
+_MERGE_40K = {
+    "Tyranids": ["Hive Fleet Leviathan", "Hive Fleet Behemoth", "Hive Fleet Kraken", "Hive Fleet Jormungandr",
+                 "Hive Fleet Kronos", "Hive Fleet Gorgon", "Hive Fleet Hyrda"],
+    "Leagues of Votann": ["Greater Thurian League", "Trans-Hyperian Alliance", "Urani-Surtr Regulates",
+                          "Ymyr Conglomerate", "Kronus Hegemony"],
+    "Drukhari": ["Kabal of the Black Heart", "Kabal of the Flayed Skull", "Kabal of the Poison Tongue",
+                 "Kabal of the Obsidian Rose", "Cult of Strife", "Cult of the Cursed Blade", "Cult of The Red Grief",
+                 "Coven of the Twelve", "The Dark Creed", "Prophets of Flesh"],
+    "Necrons": ["Sautekh", "Nihilakh", "Maynarkh"],
+    "Orks": ["Goffs", "Bad Moons", "Evil Sunz", "Blood Axe", "Deathskulls", "Snakebites", "Freebooterz"],
+    "T'au Empire": ["Farsight Enclaves", "T'au Sept", "Vior'La Sept"],
+    "Astra Militarum": ["Cadian Shock Troops", "Catachan Jungle Fighters", "Death Korps", "Elysian Drop Troops",
+                        "Steel Legion", "Tallarn", "Vostroyan", "Militarum Tempestus", "Militarum Auxilia",
+                        "Officio Prefctus"],
+    "Adeptus Mechanicus": ["Cult Mechanicus", "Skitarii"],
+    "Adepta Sororitas": ["Adeptus Ministorum"],
+    "Adeptus Custodes": ["Sisters of Silence"],
+    "Chaos Space Marines": ["Black Legion", "Iron Warriors", "Alpha Legion", "Night Lords", "Word Bearers", "Red Corsairs"],
+    "Chaos Daemons": ["Khorne Daemons", "Nurgle Daemons", "Tzeentch Daemons", "Slaanesh Daemons"],
+    "Chaos Knights": ["Knights Renegades"],
+    "Aeldari": ["Asuryani", "Ynnari", "Harlequins", "Ulthwe", "Iyanden", "Alaitoc", "Craftworlds", "Aeldari Library"],
+    "Dark Angels": ["Deathwing", "Ravenwing"],
+    "Blood Angels": ["Flesh Tearers"],
+    "Space Marines (Astartes)": ["Adeptus Astartes", "Legion of the Damned", "Exorcists", "Sons of Medusa", "Minotaurs",
+                                 "Howling Griffons", "Crimson Fists", "Carcharadons", "Charcharodons", "Fire Angels",
+                                 "Fire Hawks", "Marines Errant", "Novamarines", "Red Scorpions", "Star Phantoms",
+                                 "Executioners", "Mantis Warriors"],
+}
+# Warhammer 40,000 names that may be several different armies or are not factions at all: no faction
+# (the result still counts in the event, like a bare group)
+_UNSURE_40K = ["Astral Claws", "Raptors", "Fallen", "Lamenters", "Khorne", "Nurgle", "Tzeentch", "Daemons",
+               "Adeptus Titanticus", "Titan Legions", "Chaos Titan Legions", "Aeronautica Imperialis",
+               "Adeptus Astra Telepathica"]
+
+
+def faction_map_40k():
+    """{name key → (parent key, parent name)} for Warhammer 40,000 sub-factions, {name key → None} for names that
+    mean no faction (see _MERGE_40K, _UNSURE_40K)."""
+    out = {name_key(c): (name_key(p), p) for p, cs in _MERGE_40K.items() for c in cs}
+    out.update({name_key(n): None for n in _UNSURE_40K})
+    return out
+
+
 # Faction spelling shown instead of the most common one when that is a typo (key → name).
 FACTION_SPELLING = {"executioners": "Executioners"}
 

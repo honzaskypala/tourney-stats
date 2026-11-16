@@ -10,7 +10,7 @@
   down (also on resize) – a fixed `grid.top` let the second row cover the chart (continents, formats, GT, podium).
 
 - The faction tile toggles on click; the default is the most successful faction (highest win rate
-  among factions with at least the minimum number of players), the alternative the most played one.
+  among factions with at least the minimum number of players and 0.25 % of all entries – `minFor(…, true)`), the alternative the most played one.
 - The countries tile is not a switch (agreed with the user after trying one): two lines – the country with the most
   events, below it the most events per million inhabitants (`countries.POPULATION`, 2024 estimates, written as the
   4th item of `data.countries`; only countries with ≥1 million – `POP_MIN`, San Marino would win with one event –

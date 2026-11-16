@@ -179,7 +179,8 @@ Region, období a přepínače platí pro všechno na všech záložkách.
 ### Boxy
 
 - **Box frakce (Warband)**: kliknutím přepnete mezi nejúspěšnější frakcí (výchozí; nejvyšší win rate mezi frakcemi
-  s alespoň minimálním počtem hráčů) a nejhranější.
+  s alespoň minimálním počtem hráčů a aspoň 0,25 % všech výskytů frakcí) a nejhranější. Tabulka nejúspěšnějších frakcí
+  v Přehledu používá stejné dvě hranice.
 - **Box Zemí**: země s nejvíc turnaji a pod ní země s nejvíc turnaji na milion obyvatel (jen země s aspoň
   1 milionem obyvatel a aspoň 5 turnaji za období kratší než 3 měsíce, 10 od 3 měsíců – u Warhammer Underworlds
   2 a 5; `countries.POPULATION`).
@@ -294,7 +295,10 @@ turnaje (jedno volání API navíc na turnaj). Patička dashboardu uvádí, koli
 **Frakce** se mezi zdroji párují podle názvu bez ohledu na velikost písmen, diakritiku, apostrofy a úvodní „The“
 („Borgit’s Beastgrabbaz“ = „Borgit's Beastgrabbaz“, „The Jaws of Itzl“ = „Jaws of Itzl“); sloučí se i názvy
 lišící se jen překlepem (podobnost nad 90 %, např. „Condemners“ / „Condemnors“). Názvy, které se liší víc, jsou
-v seznamu `FACTION_ALIASES` v `common.py`.
+v seznamu `FACTION_ALIASES` v `common.py`. Warhammer 40,000: seznamy BCP z 9. edice vedou podfrakce jako frakce
+(Hive Fleet Hydra, Goffs, Cadian Shock Troops, Kabal of the Black Heart…); počítají se jako jejich mateřská armáda
+(`_MERGE_40K` v `common.py`) a jména, která mohou být víc armád nebo nejsou frakce (Astral Claws, Raptors, Fallen,
+Lamenters, holé Khorne / Nurgle / Tzeentch, Adeptus Titanicus…), se berou jako bez frakce (`_UNSURE_40K`).
 
 ### Země a města
 

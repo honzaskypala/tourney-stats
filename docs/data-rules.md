@@ -81,7 +81,11 @@ own codex stay apart, agreed with the user; BCP's 40K "Slaanesh" of January 2025
 edition events name the sub-faction, "Kharadron Overlords: Barak-Nar", and the similarity merge joined Barak-Nar into
 Barak-Zon), except Warhammer 40,000 (`common.is_40k`), where
 the parent is only a group (Imperium, Chaos, "Space Marines (Astartes)" for Dark Angels, "Forces of the Hive Mind") – the
-player's own faction counts and a bare group (`bcp.GROUPS_40K`) means no faction; New Recruit strips armies of renown
+player's own faction counts (BCP's 9th-edition sub-factions – Hive Fleet X, Goffs, Cadian Shock Troops, Kabals/Cults/Covens,
+Votann hearths, Ynnari/Asuryani… – count as their parent army, `common._MERGE_40K`; Adeptus Astartes = Space Marines (Astartes);
+names that may be several armies or are not factions – `common._UNSURE_40K`: Astral Claws, Raptors, Fallen, Lamenters,
+bare Khorne/Nurgle/Tzeentch/Daemons, Adeptus Titanicus & co. – count as no faction; agreed with the user, applied in
+`generate.load` through `faction_map`, Warhammer 40,000 only), and a bare group (`bcp.GROUPS_40K`) means no faction; New Recruit strips armies of renown
 (" - …") and "[LEGENDS]", for 40K it takes the last part ("Imperium - Adeptus Astartes - Ultramarines"); Shadeglass "Unknown" means
 no faction. Check new data for near-duplicate faction names before trusting faction statistics.
 What factions are called: BCP's `factionLabel` (Warband, Faction…), overridden per game by

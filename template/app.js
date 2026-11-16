@@ -214,12 +214,17 @@
   // the minimum entries actually used: lowered automatically when fewer than AUTO_MIN_FACTIONS factions
   // would reach the slider value (e.g. Legacy warbands in one year), so that at least that many are shown
   const AUTO_MIN_FACTIONS = 5;
-  function minFor(list) {
+  // "Most successful" rankings (relative = true) also need MIN_SHARE % of all entries, so that a rarely played faction
+  // with a lucky win rate does not lead; the slider value is the lower bound and the 5-factions rule still applies
+  const MIN_SHARE = 0.25;
+  function minFor(list, relative = false) {
     const ns = list.map((s) => s.n).sort((a, b) => b - a);
-    return ns.length ? Math.max(1, Math.min(state.minN, ns[Math.min(AUTO_MIN_FACTIONS, ns.length) - 1])) : state.minN;
+    if (!ns.length) return state.minN;
+    const share = relative ? Math.ceil((MIN_SHARE * ns.reduce((a, n) => a + n, 0)) / 100) : 0;
+    return Math.max(1, Math.min(Math.max(state.minN, share), ns[Math.min(AUTO_MIN_FACTIONS, ns.length) - 1]));
   }
-  function sortFactions(list, k = state.sort) {
-    const min = minFor(list);
+  function sortFactions(list, k = state.sort, relative = false) {
+    const min = minFor(list, relative);
     return list.filter((s) => s.n >= min).sort((a, b) => (b[k] ?? -1) - (a[k] ?? -1) || b.n - a.n);
   }
 
@@ -442,7 +447,7 @@
     // full text on wide screens, a shorter one on phones (CSS .long / .short)
     const both = (key, args) => `<span class="long">${t(key, args)}</span><span class="short">${t(key + "Short", args)}</span>`;
     if (state.tileFaction === "best") {
-      const best = fs.filter((s) => s.n >= minFor(fs) && s.wr != null).sort((a, b) => b.wr - a.wr || b.n - a.n)[0];
+      const best = fs.filter((s) => s.n >= minFor(fs, true) && s.wr != null).sort((a, b) => b.wr - a.wr || b.n - a.n)[0];
       return tile(C.cat[4], FLP, nf.format(fs.length),
         best ? both("mostSuccessful", { name: esc(best.name), p: nf1.format(best.wr) }) : t("noData"), best ? best.wr : null, "faction");
     }
@@ -523,8 +528,8 @@
     const s = summarize(idx);
     $("ov-pl-led").textContent = s.avg ? nf1.format(s.avg) : "–";
     lineChart("ov-pl-chart", [glowLine(t("seriesAvgPlayers"), m.avg, C.cat[2])], C.cat[2], { fmt: (v) => (v == null ? "–" : nf1.format(v)) });
-    const ovAll = factionStats(idx), ovMin = minFor(ovAll);
-    const fs = sortFactions(ovAll).slice(0, 10);
+    const ovAll = factionStats(idx), ovMin = minFor(ovAll, true);
+    const fs = sortFactions(ovAll, state.sort, true).slice(0, 10);
     window.I18N.setText($("ov-fa-title"), t("topFactions", { factions: FLP }), t("topFactionsShort", { factions: FLP }));
     window.I18N.setText($("ov-fa-led"), plural("minEntriesShort", ovMin), `min ${ovMin}`);
     factionTable($("ov-fa-table"), fs, true);

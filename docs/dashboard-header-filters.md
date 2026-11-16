@@ -61,7 +61,10 @@
   title "Velké turnaje" / "GT") after the format panel, and the event list a "Velký" / "GT" column.
 - Minimum entries (factions slider, overview top table, faction tile): when fewer than 5 factions
   (`AUTO_MIN_FACTIONS`) reach the slider value, the minimum used is lowered to the 5th-highest entry count
-  (`minFor`; ties included); the slider keeps the user's value and a note says "(automaticky sníženo na N …)".
+  (`minFor`; ties included). The "most successful" rankings (Overview top table, faction tile – `minFor(list, true)`) also
+  need `MIN_SHARE` = 0.25 % of all faction entries in the selection (agreed with the user, for every game: rarely played
+  factions with a lucky win rate led the ranking); the slider value is the lower bound, the 5-factions rule still caps
+  the minimum, the Factions tab keeps only the slider. The slider keeps the user's value and a note says "(automaticky sníženo na N …)".
 
 - Header shows source abbreviations (`short`, e.g. "BCP+CH+SG+NR"); full names on hover and in the
   footer, the event list and Excel.

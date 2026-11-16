@@ -40,6 +40,26 @@ def test_name_key():
     assert common.norm("40k") == "40000"
 
 
+def test_faction_map_40k():
+    m = common.faction_map_40k()
+    key = common.name_key
+    # sub-factions count as their parent army (agreed with the user)
+    assert m[key("Hive Fleet Hyrda")] == (key("Tyranids"), "Tyranids")
+    assert m[key("Trans-Hyperian Alliance")][1] == "Leagues of Votann"
+    assert m[key("Asuryani")][1] == m[key("Ynnari")][1] == "Aeldari"
+    assert m[key("Executoiners")][1] == "Space Marines (Astartes)"     # BCP's typo, through FACTION_ALIASES
+    assert m[key("Adeptus Astartes")][1] == "Space Marines (Astartes)"
+    assert m[key("Flesh Tearers")][1] == "Blood Angels"
+    # names that may be several armies, or not factions: no faction
+    for name in ["Astral Claws", "Raptors", "Fallen", "Lamenters", "Tzeentch", "Daemons", "Adeptus Titanticus"]:
+        assert m[key(name)] is None, name
+    # real factions, and chapters with their own codex, are untouched
+    for name in ["Tyranids", "Dark Angels", "Imperial Agents", "Deathwatch", "Tzeentch Daemons"]:
+        assert key(name) not in m or name == "Tzeentch Daemons", name
+    # every parent is itself a real faction (never mapped away)
+    assert all(v is None or v[0] not in m for v in m.values())
+
+
 def test_new_recruit_names():
     assert newrecruit.base_name("Age of Sigmar 4.0") == "Age of Sigmar"
     assert newrecruit.base_name("Warhammer 40,000 11th Edition") == "Warhammer 40,000"
