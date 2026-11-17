@@ -441,7 +441,7 @@ zkopírujte `dashboards.json-example` a upravte ho):
  "remote": "/underworlds", "url": "https://example.com/"}
 ```
 
-`daily.py` je projde: znovu stáhne turnaje za posledních 7 dní (`--refresh`, aby se zachytily později doplněné
+`daily.py` je projde: znovu stáhne turnaje od data nejnovějšího uloženého turnaje dané hry minus 7 dní do dneška (po výpadku tak nevznikne díra) (`--refresh`, aby se zachytily později doplněné
 detaily, třeba decklisty), přegeneruje dashboard (od `start` do dneška) do `dashboards/<slug>/` a nahraje ho pomocí
 `publish.py`.
 

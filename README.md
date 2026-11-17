@@ -450,7 +450,7 @@ copy `dashboards.json-example` and edit it):
  "remote": "/underworlds", "url": "https://example.com/"}
 ```
 
-`daily.py` goes through them: it downloads the events of the last 7 days again (`--refresh`, so details added later,
+`daily.py` goes through them: it downloads the events again from 7 days before the game's newest stored event (so a pause of the job leaves no gap) until today (`--refresh`, so details added later,
 such as decklists, are picked up), regenerates the dashboard (from `start` until today) into `dashboards/<slug>/` and
 uploads it with `publish.py`.
 

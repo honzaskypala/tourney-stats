@@ -1,7 +1,7 @@
 # Production: daily update, publishing
 
 **Production** (see README "Daily update and publishing"): `dashboards.json` (not in git – the user's setup; template
-`dashboards.json-example`) lists the public dashboards; `daily.py` crawls the last 7 days with `--refresh`, regenerates into `dashboards/<slug>/`
+`dashboards.json-example`) lists the public dashboards; `daily.py` crawls from (newest stored event of the game − 7 days) to today with `--refresh` (`crawl_start`; no gap after a pause), regenerates into `dashboards/<slug>/`
 (deleted first) – only when the fingerprint changed (agreed with the user: `daily.fingerprint` = the game's DB rows
 without `fetched_at`, read in batches; WU cards; the KT Classified list without `checked`; all `*.py`, `sources/`,
 `template/`; the dashboards.json arguments; state in `data/generated/<slug>.json`, `--force`; `generate.py` itself

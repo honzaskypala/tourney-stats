@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Daily update of the dashboards listed in dashboards.json (run daily by cron, see cron/run-daily.sh-example).
 
-For every dashboard: download the events of the last --days days again, including events already in
-the database (organisers add details such as decklists after an event), regenerate the dashboard into
-dashboards/<slug>/ and upload the changed files to the web hosting (publish.py).
+For every dashboard: download the events from --days days before the game's newest stored event (so a pause
+of the job leaves no gap) until today again, including events already in the database (organisers add details
+such as decklists after an event), regenerate the dashboard into dashboards/<slug>/ and upload the changed files to the web hosting (publish.py).
 
 A dashboard is regenerated only when something it is made of changed since its last generation: the game's
 data in the database, the Kill Team Classified list, the code (*.py, sources/, template/) or the generator's
@@ -137,9 +137,32 @@ def changed_parts(slug, parts, out):
     return [p for p in parts if old.get(p) != parts[p]]
 
 
+def crawl_start(db, found, floor, days, today=None):
+    """First day to download again: `days` before the newest stored event of this game (`found`: {source key: game}
+    from sources.resolve), so a pause of the daily job leaves no gap. Events after today (announced) are ignored;
+    without any stored event it is `floor` (the dashboard's start), never earlier than that."""
+    today = today or dt.date.today()
+    newest = None
+    for key in found:
+        row = db.execute("SELECT MAX(substr(start, 1, 10)) FROM events "
+                         "WHERE source = ? AND game_id = ? AND substr(start, 1, 10) <= ?",
+                         (key, str(found[key]["id"]), today.isoformat())).fetchone()
+        if row[0] and (newest is None or row[0] > newest):
+            newest = row[0]
+    if newest is None:
+        return floor
+    return max(common.parse_date(newest) - dt.timedelta(days=days), common.parse_date(floor)).isoformat()
+
+
 def update(d, days, upload, force=False):
     """Crawl, generate (only when something changed) and upload one dashboard; True when everything succeeded."""
-    since = (dt.date.today() - dt.timedelta(days=days)).isoformat()
+    db = common.open_db(os.path.join(HERE, common.DEFAULT_DB), create=False)
+    try:
+        found = sources.resolve(db, d["game"], sources.SOURCES)[1]   # no API: only games the crawler knows
+        since = crawl_start(db, found, d["start"], days)
+    finally:
+        db.close()   # an open connection must not block the crawler's writes
+    print(f"  crawling since {since}")
     # a failed crawl (e.g. a source is down) still leaves usable data: generate anyway
     ok = run("crawl.py", "--game", d["game"], "--start", since, "--refresh")
     out = os.path.join(HERE, "dashboards", d["slug"])
@@ -179,7 +202,7 @@ def remove_old_logs():
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--only", nargs="+", metavar="SLUG", help="update only these dashboards")
-    ap.add_argument("--days", type=int, default=7, help="re-download events of the last N days (default 7)")
+    ap.add_argument("--days", type=int, default=7, help="re-download events from N days before the game's newest stored event (default 7)")
     ap.add_argument("--no-upload", action="store_true", help="do not upload to the web hosting")
     ap.add_argument("--force", action="store_true", help="generate the dashboards even when nothing changed")
     args = ap.parse_args()

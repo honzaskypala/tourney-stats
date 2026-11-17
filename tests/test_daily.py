@@ -39,6 +39,27 @@ def test_data_hash():
     assert daily.data_hash(db, found) != before
 
 
+def test_crawl_start():
+    import datetime as dt
+    db = database()
+    found = {"bcp": {"id": "uw"}, "championshub": {"id": "wh_uw"}}
+    today = dt.date(2026, 11, 17)
+
+    def start(floor="2024-01-01"):
+        return daily.crawl_start(db, found, floor, 7, today)
+
+    assert start() == "2024-01-01"                      # nothing stored: the dashboard's start
+    store(db, "bcp", "B1", "uw", "2026-11-01", {"name": "A"})
+    store(db, "championshub", "C1", "wh_uw", "2026-10-20", {"name": "B"})
+    store(db, "bcp", "K1", "kt", "2026-11-10", {"name": "another game"})
+    assert start() == "2026-10-25"                      # newest of this game (all its sources) - 7 days
+    store(db, "bcp", "B2", "uw", "2026-12-05", {"name": "announced"})
+    assert start() == "2026-10-25"                      # future events are ignored
+    store(db, "bcp", "B3", "uw", "2026-11-17T00:00:00.000Z", {"name": "today"})
+    assert start() == "2026-11-10"                      # an event of today counts
+    assert start("2026-11-14") == "2026-11-14"          # never before the dashboard's start
+
+
 def test_changed_parts():
     import os
     import tempfile
