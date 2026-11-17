@@ -353,6 +353,20 @@ Other games can be added in `formats.py`.
 
 ## Game-specific features
 
+### Age of Sigmar: Spearhead
+
+Spearhead has its own dashboard (`--game spearhead`). Its data:
+
+- **BCP category "Age of Sigmar: Spearhead"** – downloaded by the crawler, the factions are the Spearhead armies
+  shown as "AoS faction – army" ("Skaven – Crixxit’s Kill-Pack", "Skaven – Gnawfeast Clawpack"…, whatever way BCP writes them).
+- **Spearhead events entered as Age of Sigmar** on BCP, ChampionsHub and New Recruit (recognised by the name, the
+  same rule that leaves them out of AoS) – not downloaded for Spearhead, only taken from Age of Sigmar data already in
+  the database (e.g. for the AoS dashboard). They count in event statistics (events, attendance, countries), but not in
+  faction statistics: these sources give only the Age of Sigmar faction ("Skaven"), not the Spearhead army.
+
+Test events, leagues and duplicates are left out as in every other game. In `dashboards.json` put Spearhead after
+Age of Sigmar, so that it uses the AoS events downloaded the same day.
+
 ### Kill Team Classified
 
 The **All / Classified / Declassified** switch on the Teams tab shows all teams, only Classified or only

@@ -100,6 +100,51 @@ def test_bcp_subfaction_in_name():
     assert wtl(r[1]) == (1, 0, 0, 1) and wtl(r[2]) == (0, 0, 0, 1)    # Barak-Nar vs Barak-Zon is a mirror match
 
 
+def test_bcp_spearhead_armies():
+    # BCP "Age of Sigmar: Spearhead": the faction is the Spearhead army, with no parent faction – kept whole
+    db = database()
+    players = [{"id": "a", "placing": 1, "faction": {"name": "Skaven: Crixxit's Kill-Pack"}},
+               {"id": "b", "placing": 2, "faction": {"name": "Skaven: Gnawfeast Clawpack"}}]
+    event = {"id": "S1", "name": "Spearhead RTT", "dates": {"start": "2025-05-06T09:00:00Z"}, "location": {"country": "US"},
+             "status": {"currentRound": 3, "ended": True}, "playerCounts": {"total": 2}}
+    store(db, "bcp", "S1", "SH", "2025-05-06T09:00:00Z", event, {"active": players})
+    [e] = bcp.SOURCE.load(db, {"id": "SH", "name": "Age of Sigmar: Spearhead"}, "2025-05-06", "2025-05-06")
+    assert [r["fname"] for r in e["results"]] == ["Skaven – Crixxit’s Kill-Pack", "Skaven – Gnawfeast Clawpack"]
+    assert len({r["fkey"] for r in e["results"]}) == 2
+
+
+def test_spearhead_army_names():
+    # always "<AoS faction> – <Spearhead army>" (agreed with the user), whatever BCP's separator
+    for raw, name in (("Skaven: Crixxit's Kill-Pack", "Skaven – Crixxit’s Kill-Pack"),
+                      ("Ossiarch Bonereapers; Mortisan Elite", "Ossiarch Bonereapers – Mortisan Elite"),
+                      ("Blades of Khorne – Fangs of the Blood God", "Blades of Khorne – Fangs of the Blood God"),
+                      ("Khazalite Hold - Drakkblud's Clanguard", "Khazalite Hold – Drakkblud’s Clanguard"),
+                      ("Orruk warclans: Swampskulka Gang", "Orruk Warclans – Swampskulka Gang"),
+                      ("Lumineth Realm-Lords: Hurakan Vanguard", "Lumineth Realm-Lords – Hurakan Vanguard"),
+                      ("Kavalos Vanguard", "Ossiarch Bonereapers – Kavalos Vanguard"),       # BCP without the faction
+                      ("Zenestra's Zealots", "Cities of Sigmar – Zenestra’s Zealots"),
+                      ("Helsmiths of Hashut", "Helsmiths of Hashut – Helforge Host"),        # its only army
+                      ("Skaven", ""), ("", "")):                                              # a bare AoS faction: no army
+        assert common.spearhead_army(raw) == name, raw
+
+
+def test_load_only():
+    # `only`: events whose names fail the test are left out (the Spearhead dashboard reads Age of Sigmar data)
+    db = database()
+    for i, name in enumerate(("AoS Spearhead RTT", "AoS 2000 GT")):
+        store(db, "bcp", "B%d" % i, "A", "2025-06-01T09:00:00Z", {"id": "B%d" % i, "name": name,
+              "dates": {"start": "2025-06-01T09:00:00Z"}, "location": {}, "playerCounts": {"total": 8}})
+        store(db, "championshub", "C%d" % i, "aos", "2025-06-01T09:00:00.000Z",
+              {"id": "C%d" % i, "name": name, "startsAt": "2025-06-01T09:00:00.000Z", "country": "PL", "type": "TOURNAMENT"})
+        store(db, "newrecruit", "N%d" % i, "age-of-sigmar", "2025-06-01T09:00:00Z",
+              {"_id": "N%d" % i, "name": name, "start": "2025-06-01T09:00:00Z"})
+    only = lambda name: "Spearhead" in name     # noqa: E731
+    for src, game in ((bcp, {"id": "A", "name": "Age of Sigmar"}), (championshub, {"id": "aos"}),
+                      (newrecruit, {"id": "age-of-sigmar"})):
+        assert len(list(src.SOURCE.load(db, game, "2025-06-01", "2025-06-01"))) == 2, src
+        assert [e["name"] for e in src.SOURCE.load(db, game, "2025-06-01", "2025-06-01", only=only)] == ["AoS Spearhead RTT"], src
+
+
 def test_bcp_without_pairings_and_town_from_region():
     db = database()
     games = [{"gameResult": 2}, {"gameResult": 1}, {"gameResult": 0}, {"gameResult": 2}]

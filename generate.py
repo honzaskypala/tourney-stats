@@ -76,8 +76,9 @@ def is_full_event(e):
 # Age of Sigmar Spearhead: also Polish "Spearheady", misspelt "Spear Head", "Spaerhead", "Spearhed", "Sperhead",
 # "Speahead"; GW's own names: Spanish "Punta de lanza", French "Fer de Lance", German "Speerspitze", Japanese
 # "スピアヘッド" (Italian keeps "Spearhead"; GW translates it into no other language)
-OTHER_GAME_BY_GAME = [(is_aos, re.compile(r"\bsp(?:ea|ae|e|a)r\s*-?\s*h(?:ea|ae|e)d\w*|\bspeahead\w*|\bpunta\s+de\s+lanza\b"
-                                          r"|\bfer\s+de\s+lance\b|\bspeerspitze\w*|スピアヘッド", re.IGNORECASE)),
+SPEARHEAD = re.compile(r"\bsp(?:ea|ae|e|a)r\s*-?\s*h(?:ea|ae|e)d\w*|\bspeahead\w*|\bpunta\s+de\s+lanza\b"
+                       r"|\bfer\s+de\s+lance\b|\bspeerspitze\w*|スピアヘッド", re.IGNORECASE)
+OTHER_GAME_BY_GAME = [(is_aos, SPEARHEAD),
                       # Warhammer 40,000 Combat Patrol and Boarding Actions: own small games (agreed with the user)
                       (common.is_40k, re.compile(r"\bcombat\s?patrol|\bpatrulla\w*\s+de\s+combate|\bpattuglia\w*\s+da\s+combattimento"
                                                  r"|\bpatrouille\w*\s+de\s+combat|\bkampfpatrouille|\bboarding\s+actions?"
@@ -87,6 +88,31 @@ OTHER_GAME_BY_GAME = [(is_aos, re.compile(r"\bsp(?:ea|ae|e|a)r\s*-?\s*h(?:ea|ae|
                                                  # Warcry, Trench Crusade and The Old World events entered as 40K on BCP
                                                  # ("Easter Warcry Event", "Old World Event"); not the shop "Old World Games"
                                                  r"|\bwarcry\b|\btrench\s+crusade\b|\bold\s+world\b(?!\s+games)", re.IGNORECASE))]
+
+
+# A game also entered under another one ("host"): its events are looked for in the host game's data already in the
+# database (not crawled for it) by their names. Their factions are the host game's (Age of Sigmar armies, not Spearhead
+# armies), so they count in event statistics but not in faction statistics (agreed with the user).
+HOST_GAMES = [(common.is_spearhead, "Age of Sigmar", SPEARHEAD)]
+
+
+def host_game(game_name):
+    """(host game name, name regex) of a game also entered under another game, else (None, None)."""
+    return next(((host, rx) for applies, host, rx in HOST_GAMES if applies(game_name)), (None, None))
+
+
+def resolve_host(db, game_name, selected):
+    """{source key: game} of the host game in the database (no API: only games the crawler knows), and its name
+    regex; ({}, None) for other games."""
+    host, rx = host_game(game_name)
+    if not host:
+        return {}, None
+    found = {}
+    for src in selected:
+        g, _ = common.find_game(host, sources.games(db, src), fuzzy=False)
+        if g:
+            found[src.key] = g
+    return found, rx
 
 
 def other_game(game_name):
@@ -257,8 +283,10 @@ def deck_format(e):
 
 
 def load(db, found, start, end, game_formats, catalog=None, kill_team=False, classified=None, other=OTHER_GAME,
-         default_format=None, faction_map=None):
+         default_format=None, faction_map=None, host=None, host_match=None):
     """Load the events of every source, drop the ones that do not count and convert them to a compact form.
+    `host` ({source key: game}, resolve_host) adds the events of the host game whose names match `host_match` –
+    in event statistics, not in faction statistics.
     `catalog` (wu_nemesis.Catalog, Warhammer Underworlds only) recognises the players' decklists;
     Kill Team (`kill_team`) detects Classified tournaments with `classified` (kt_classified.Classified or None).
     `faction_map` (common.faction_map_40k) renames sub-factions to their parent army or drops them."""
@@ -321,16 +349,19 @@ def load(db, found, start, end, game_formats, catalog=None, kill_team=False, cla
     skipped = collections.Counter()
     kept = []
     faction_label = None
-    for src in sources.SOURCES:
-        if src.key not in found:
-            continue
-        for e in src.load(db, found[src.key], start, end):
-            reason = skip_reason(e)
-            if reason:
-                skipped[reason] += 1
-            else:
-                kept.append(compact(e))
-                faction_label = faction_label or e["faction_label"]
+    for games, from_host in ((found, False), (host or {}, True)):
+        for src in sources.SOURCES:
+            if src.key not in games:
+                continue
+            for e in (src.load(db, games[src.key], start, end, only=host_match.search) if from_host
+                      else src.load(db, games[src.key], start, end)):
+                reason = skip_reason(e)
+                if reason:
+                    skipped[reason] += 1
+                else:
+                    kept.append(dict(compact(e), host=from_host))
+                    if not from_host:
+                        faction_label = faction_label or e["faction_label"]
     kept, dropped = dedupe(kept)
     if dropped:
         skipped["duplicate"] += len(dropped)
@@ -348,6 +379,9 @@ def load(db, found, start, end, game_formats, catalog=None, kill_team=False, cla
         # events whose details are not downloaded yet still count (events, attendance) – reported separately
         events.append(e)
         faction_out["mirrors"] += e.pop("mirrors")
+        if e["host"] and e_results:
+            faction_out["hostGame"] += len(e_results)
+            continue
         if len(e_results) and (e["players"] or len(e_results)) < MIN_FACTION_FIELD:
             faction_out["smallEvent"] += len(e_results)
             continue
@@ -708,9 +742,10 @@ def main():
         info = kt_classified.load(common.Client(delay=2))
         classified = kt_classified.Classified(info) if info else None
     faction_map = common.faction_map_40k() if common.is_40k(name) else None
+    host, host_match = resolve_host(db, name, selected)
     events, results, faction_label, skipped, dropped, faction_out, deck_stats = load(
         db, found, start, end, game_formats, catalog, kill_team, classified, other_game(name),
-        AOS_DEFAULT_FORMAT if is_points_game(name) else None, faction_map)
+        AOS_DEFAULT_FORMAT if is_points_game(name) else None, faction_map, host, host_match)
     if not events:
         sys.exit(f"The database has no {name} events for {start} – {end}. Run crawl.py.")
     if classified:
@@ -725,7 +760,7 @@ def main():
                   ", ".join(new))
             events, results, faction_label, skipped, dropped, faction_out, deck_stats = load(
                 db, found, start, end, game_formats, catalog, kill_team, classified, other_game(name),
-        AOS_DEFAULT_FORMAT if is_points_game(name) else None, faction_map)
+        AOS_DEFAULT_FORMAT if is_points_game(name) else None, faction_map, host, host_match)
 
     data, unknown, no_place = build(events, results, game_formats)
     if catalog:
@@ -788,6 +823,10 @@ def main():
 
     print(f"Game: {name}  |  events: {len(events)}  |  player records: {len(results)}")
     print("  sources: " + ", ".join(f"{k} {v}" for k, v in by_src.items()))
+    if host:
+        by_host = collections.Counter(e["source"] for e in events if e["host"])
+        print(f"  {name} events entered as {host_game(name)[0]} (not in faction statistics): "
+              + (", ".join(f"{k} {by_host[k]}" for k in host) if by_host else "none"))
     if data["formats"]:
         counts = collections.Counter(data["events"]["format"])
         print("  formats: " + ", ".join(f"{label} {counts[i]}" for i, label in enumerate(data["formats"]))

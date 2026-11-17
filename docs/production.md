@@ -10,3 +10,7 @@ order, `championshub._stable` sorts them – check a new source with two crawls 
 (explicit TLS when offered) with lftp, login in `secrets/hosting.json` (never print it). Cron runs `cron/run-daily.sh`
 (`git pull` + `daily.py`; not in git, template `cron/run-daily.sh-example`). The user's production machine, paths and
 deployment are in `CLAUDE.local.md` (not in git) – never put details of the user's setup into tracked files.
+
+**Spearhead** (`generate.HOST_GAMES`): its dashboard also uses the Age of Sigmar data in the database, so its fingerprint
+has a `host` part (the AoS games' data) and its entry in `dashboards.json` goes **after** Age of Sigmar – it then sees
+the AoS events crawled the same night. Its own crawl downloads only the BCP Spearhead category.

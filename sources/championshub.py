@@ -131,7 +131,8 @@ class ChampionsHub:
                        (self.key, e["id"], f"{e.get('status')}:{e.get('submissionsCount')}",
                         json.dumps({"event": _stable(detail), "submission": subs}), common.now_iso()))
 
-    def load(self, db, game, start, end):
+    def load(self, db, game, start, end, only=None):
+        """`only`: a test of the event name – other events are left out before their details are read."""
         rows = db.execute(
             "SELECT e.raw, d.raw FROM events e LEFT JOIN event_details d ON d.source = e.source AND d.event_id = e.id "
             "WHERE e.source = ? AND e.game_id = ? ORDER BY e.start",
@@ -139,7 +140,7 @@ class ChampionsHub:
         for ev_raw, det_raw in rows:
             e = json.loads(ev_raw)
             date = _local_date(e.get("startsAt"), e.get("country"))
-            if not date or not (start <= date <= end):
+            if not date or not (start <= date <= end) or only and not only(e.get("name") or ""):
                 continue
             det = json.loads(det_raw) if det_raw else {}
             detail = det.get("event") or {}

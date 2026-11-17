@@ -42,6 +42,18 @@ Shadeglass W/D/L are computed from its round pairings (the players' totals count
 New Recruit skips `walkover` matches. Mirror matches are removed for BCP, Shadeglass and New
 Recruit – ChampionsHub would need a pairings download per round.
 
+**Spearhead from Age of Sigmar data** (`generate.HOST_GAMES`, `resolve_host`; agreed with the user): the Spearhead
+dashboard crawls only the BCP category "Age of Sigmar: Spearhead" (factions = Spearhead armies, kept whole by
+`sources/bcp.py` – they have no parent faction, the AoS 3rd-edition `split(": ")` would make them "Skaven"), always shown as
+"<AoS faction> – <army>" (`common.spearhead_army`: BCP's ":", ";", " – ", " - " separators; armies listed without their
+faction via `SPEARHEAD_ARMY_FACTION` – a new such army must be added there; a bare AoS faction ("Skaven") is no
+faction, except a faction with a single Spearhead army, `SPEARHEAD_ONLY_ARMY`: "Helsmiths of Hashut" = Helforge Host;
+agreed with the user). It also
+reads the Age of Sigmar games already in the database (BCP, ChampionsHub, New Recruit; never crawled for Spearhead) and
+keeps their events whose names match `generate.SPEARHEAD` (sources' `load(only=…)` skips the rest before reading
+details); the usual exclusion rules and dedupe apply. Their results are left out of faction statistics (reason
+`hostGame`): BCP AoS and ChampionsHub give only AoS factions ("Skaven"), New Recruit no lists at all (checked 2026-11).
+
 **Duplicates** (`dedupe`, only between different sources): same or neighbouring day, same country,
 and either a similar name (word Jaccard ≥0.5 or string ratio ≥0.75, both ignoring generic words – "Warhammer
 Underworlds Grand Clash Kraków" vs "… Warszawa" are two events; names made only of generic words are compared

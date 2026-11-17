@@ -124,7 +124,8 @@ class NewRecruit:
                        (self.key, e["_id"], version(e),
                         json.dumps({"tourny": d, "lists": lists, "reports": reports}), common.now_iso()))
 
-    def load(self, db, game, start, end):
+    def load(self, db, game, start, end, only=None):
+        """`only`: a test of the event name – other events are left out before their details are read."""
         books = game.get("books") or {}
         last = common.is_40k(game.get("name"))
         rows = db.execute(
@@ -133,6 +134,8 @@ class NewRecruit:
             (self.key, game["id"], start, end))   # row by row: all raw JSON at once did not fit a small server's memory
         for ev_raw, det_raw in rows:
             e = json.loads(ev_raw)
+            if only and not only(e.get("name") or ""):
+                continue
             det = json.loads(det_raw) if det_raw else {}
             d = det.get("tourny") or {}
             army = {x["list_key"]: faction_name(books.get(str(x.get("id_book"))), last) for x in det.get("lists") or []}

@@ -200,10 +200,13 @@ class BCP:
             if not next_key or len(page) < 500:
                 return out
 
-    def load(self, db, game, start, end):
-        ids = [r[0] for r in db.execute(
-            "SELECT id FROM events WHERE source = ? AND game_id = ? AND substr(start,1,10) BETWEEN ? AND ? ORDER BY start",
-            (self.key, game["id"], start, end))]
+    def load(self, db, game, start, end, only=None):
+        """`only`: a test of the event name – other events are left out before their details are read."""
+        rows = db.execute("SELECT id, raw FROM events WHERE source = ? AND game_id = ? AND substr(start,1,10) BETWEEN ? AND ? "
+                          "ORDER BY start", (self.key, game["id"], start, end)) if only else \
+            db.execute("SELECT id, NULL FROM events WHERE source = ? AND game_id = ? AND substr(start,1,10) BETWEEN ? AND ? "
+                       "ORDER BY start", (self.key, game["id"], start, end))
+        ids = [i for i, raw in rows if not only or only(json.loads(raw).get("name") or "")]
 
         def batches(size=200):
             # all raw JSON at once did not fit a small server's memory, and one cursor open for the whole load kept the
@@ -222,7 +225,9 @@ class BCP:
         want_opp = kt_classified.applies(game.get("name") or "")
         # BCP's parent faction is the faction elsewhere, but in Warhammer 40,000 only a group (Imperium, Chaos,
         # "Space Marines (Astartes)" for Dark Angels…, "Forces of the Hive Mind" for Tyranids and Genestealer Cults)
+        # Spearhead: the faction is the Spearhead army ("Skaven: Crixxit's Kill-Pack"), with no parent faction
         own_faction = common.is_40k(game.get("name"))
+        spearhead = common.is_spearhead(game.get("name"))
         for ev_raw, det_raw, pairs_raw, lists_raw in rows:
             lists = json.loads(lists_raw) if lists_raw else {}
             e = json.loads(ev_raw)
@@ -234,6 +239,8 @@ class BCP:
 
             def faction(p):
                 fac = p.get("faction") or {}
+                if spearhead:
+                    return common.spearhead_army(fac.get("name"))
                 if own_faction:
                     name = (fac.get("name") or "").strip()
                     return "" if common.name_key(name) in GROUPS_40K else name

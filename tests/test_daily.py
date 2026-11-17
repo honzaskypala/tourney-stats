@@ -6,6 +6,18 @@ from sources import championshub
 from test_sources import database, store
 
 
+def test_fingerprint_host_game():
+    # the Spearhead dashboard also uses Spearhead events entered as Age of Sigmar: their data is part of its fingerprint
+    db = database()
+    for gid, name in (("SH", "Age of Sigmar: Spearhead"), ("A", "Age of Sigmar")):
+        db.execute("INSERT INTO games VALUES ('bcp',?,?,?,'')", (gid, name, json.dumps({"id": gid, "name": name})))
+    store(db, "bcp", "A1", "A", "2026-11-07", {"name": "AoS Spearhead RTT"})
+    spearhead = daily.fingerprint({"game": "spearhead", "start": "2024-07-13"}, db)
+    assert "host" in spearhead and "host" not in daily.fingerprint({"game": "Age of Sigmar", "start": "2024-07-13"}, db)
+    store(db, "bcp", "A2", "A", "2026-11-08", {"name": "Another"})
+    assert daily.fingerprint({"game": "spearhead", "start": "2024-07-13"}, db)["host"] != spearhead["host"]
+
+
 def test_data_hash():
     db = database()
     store(db, "bcp", "B1", "uw", "2026-11-07", {"name": "Danger World"}, {"players": [1, 2]},

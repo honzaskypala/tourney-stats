@@ -204,6 +204,50 @@ def test_same_faction():
     assert len(events) == 1 and not results and out["sameFaction"] == 10 and events[0]["same_faction"] == "Beasts of Chaos 10/10"
 
 
+def test_spearhead_from_age_of_sigmar():
+    # the Spearhead dashboard adds Spearhead events entered as Age of Sigmar (already in the database, not crawled for
+    # it): in event statistics, not in faction statistics (AoS factions, not Spearhead armies) – agreed with the user
+    import json
+    import sqlite3
+    db = sqlite3.connect(":memory:")
+    db.executescript(generate.common.SCHEMA)
+    for source, gid, name in (("bcp", "SH", "Age of Sigmar: Spearhead"), ("bcp", "A", "Age of Sigmar"),
+                              ("championshub", "aos", "Warhammer: Age of Sigmar"), ("championshub", "wh_uw", "Warhammer Underworlds")):
+        db.execute("INSERT INTO games VALUES (?,?,?,?,'')", (source, gid, name, json.dumps({"id": gid, "name": name})))
+    found = generate.sources.resolve(db, "spearhead", generate.sources.SOURCES)[1]
+    assert {k: g["id"] for k, g in found.items()} == {"bcp": "SH"}       # only BCP has the game: only it is crawled
+    host, match = generate.resolve_host(db, "Age of Sigmar: Spearhead", generate.sources.SOURCES)
+    assert {k: g["id"] for k, g in host.items()} == {"bcp": "A", "championshub": "aos"}
+    assert generate.resolve_host(db, "Age of Sigmar", generate.sources.SOURCES) == ({}, None)
+
+    armies = ("Skaven: Crixxit's Kill-Pack", "Skaven: Gnawfeast Clawpack")
+    field = [dict(result(generate.common.name_key(armies[i % 2]), fname=armies[i % 2]), placing=i) for i in range(1, 9)]
+    aos_field = [dict(result("skaven" if i % 2 else "seraphon"), placing=i) for i in range(1, 9)]
+    own = [event(name="Spearhead: Hour of Ruin", results=field)]
+    aos = {"bcp": [event(name="4 Spearhead w Poznańskim Wargamerze!", results=aos_field), event(name="AoS 2000 GT"),
+                   event(name="Liga Spearhead", end="2025-09-01"), event(name="Spearhead test")],
+           "championshub": [event("championshub", "Krolm Spearhead I", country="DE", results=aos_field)]}
+
+    class Src:
+        def __init__(self, key):
+            self.key = key
+
+        def load(self, db, game, start, end, only=None):
+            return [e for e in (own if game["id"] == "SH" else aos[self.key]) if not only or only(e["name"])]
+
+    orig = generate.sources.SOURCES
+    generate.sources.SOURCES = [Src("bcp"), Src("championshub")]
+    try:
+        events, results, _, skipped, _, out, _ = generate.load(db, found, "2025-01-01", "2025-12-31", None,
+                                                               host=host, host_match=match)
+    finally:
+        generate.sources.SOURCES = orig
+    assert sorted(e["name"] for e in events) == ["4 Spearhead w Poznańskim Wargamerze!", "Krolm Spearhead I",
+                                                 "Spearhead: Hour of Ruin"], events
+    assert dict(skipped) == {"league": 1, "testName": 1}, skipped        # the ordinary AoS event is not counted at all
+    assert {r["fname"] for r in results} == set(armies) and out["hostGame"] == 16, (results, out)
+
+
 def build_factions(counts):
     """Faction names after build() for results with the given {(key, name): count}."""
     ev = dict(event(), iso=None, has_results=True, gt=False, format=None)

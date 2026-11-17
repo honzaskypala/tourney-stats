@@ -9,7 +9,7 @@ naming no limit counts as 2000 pts when it has ≥8 players or ≥3 rounds and t
 enter it as AoS): events with "Spearhead…" in the name (also misspelt "Spear Head", "Spaerhead", "Spearhed", "Sperhead",
 "Speahead", and GW's own names: Spanish "Punta de lanza", French "Fer de Lance", German "Speerspitze", Japanese "スピアヘッド";
 Italian keeps "Spearhead") are excluded from AoS as `otherGame`
-(`generate.OTHER_GAME_BY_GAME`, AoS only); likewise Warhammer 40,000 **Combat Patrol** and **Boarding Actions** (with
+(`generate.OTHER_GAME_BY_GAME`, AoS only; the Spearhead dashboard takes them in, `docs/data-rules.md`); likewise Warhammer 40,000 **Combat Patrol** and **Boarding Actions** (with
 Spanish/Italian/French/German names), Age of Sigmar events entered as 40K ("AoS", "Age of Sigmar" in the name) and **Warcry**, **Trench Crusade** and
 **The Old World** events ("Old World" in the name, not the shop "Old World Games") are excluded from 40K (agreed with the user). Underworlds Championship and Relic exist only before the 2nd edition (2024-11-16).
 "Rivals" as a word is noise in "Rivals decks" and in Spanish "rival" (opponent), "Championship" in

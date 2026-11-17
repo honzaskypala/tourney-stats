@@ -346,6 +346,20 @@ Další hry lze doplnit v `formats.py`.
 
 ## Funkce pro jednotlivé hry
 
+### Age of Sigmar: Spearhead
+
+Spearhead má vlastní dashboard (`--game spearhead`). Jeho data:
+
+- **Kategorie BCP „Age of Sigmar: Spearhead“** – stahuje ji crawler, frakce jsou armády Spearheadu
+  zobrazené jako „frakce AoS – armáda“ („Skaven – Crixxit’s Kill-Pack“, „Skaven – Gnawfeast Clawpack“…, ať je BCP zapisuje jakkoli).
+- **Spearhead turnaje zapsané jako Age of Sigmar** na BCP, ChampionsHubu a New Recruitu (poznané podle názvu, stejným
+  pravidlem, které je vyřazuje z AoS) – pro Spearhead se nestahují, berou se jen z dat Age of Sigmar, která už v databázi
+  jsou (např. kvůli dashboardu AoS). Počítají se do statistik turnajů (turnaje, účast, země), ale ne do statistik frakcí:
+  tyto zdroje uvádějí jen frakci Age of Sigmar („Skaven“), ne armádu Spearheadu.
+
+Testovací turnaje, ligy a duplicity se vyřazují stejně jako u ostatních her. V `dashboards.json` patří Spearhead až za
+Age of Sigmar, aby využil turnaje AoS stažené týž den.
+
 ### Kill Team Classified
 
 Přepínač **Všechny / Classified / Declassified** na záložce Týmy zobrazí všechny týmy, jen Classified nebo jen

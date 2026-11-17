@@ -198,6 +198,37 @@ def is_40k(name):
     return norm(name) == "warhammer 40 000"
 
 
+def is_spearhead(name):
+    """Age of Sigmar: Spearhead (BCP's own game; elsewhere entered as Age of Sigmar)."""
+    return norm(name) == "age of sigmar spearhead"
+
+
+# Spearhead armies BCP lists without their Age of Sigmar faction (army key → faction)
+SPEARHEAD_ARMY_FACTION = {"kavalosvanguard": "Ossiarch Bonereapers", "zenestraszealots": "Cities of Sigmar"}
+# Age of Sigmar factions with a single Spearhead army: the bare faction is that army (agreed with the user)
+SPEARHEAD_ONLY_ARMY = {"helsmithsofhashut": "Helforge Host"}
+SPEARHEAD_SEPARATOR = re.compile(r"\s*[:;]\s*|\s+[–—-]\s+")
+
+
+def spearhead_army(name):
+    """A Spearhead army always as "<AoS faction> – <army>" (agreed with the user): BCP writes "Skaven: Crixxit's
+    Kill-Pack", "Ossiarch Bonereapers; Mortisan Elite", "Blades of Khorne – Fangs of the Blood God", "Khazalite Hold -
+    Drakkblud's Clanguard" or only "Kavalos Vanguard". A bare Age of Sigmar faction is no army ("" – "Skaven" may be
+    any of three), unless the faction has a single Spearhead army ("Helsmiths of Hashut" = Helforge Host)."""
+    name = re.sub(r"['`´‘]", "’", (name or "").strip())
+    parts = SPEARHEAD_SEPARATOR.split(name, 1)
+    if len(parts) == 2 and parts[0] and parts[1]:
+        # "Orruk warclans" → "Orruk Warclans"
+        faction = " ".join(w if w in ("of", "to", "the") else w[:1].upper() + w[1:] for w in parts[0].split())
+        return f"{faction} – {parts[1]}"
+    key = name_key(name)
+    if key in SPEARHEAD_ARMY_FACTION:
+        return f"{SPEARHEAD_ARMY_FACTION[key]} – {name}"
+    if key in SPEARHEAD_ONLY_ARMY:
+        return f"{name} – {SPEARHEAD_ONLY_ARMY[key]}"
+    return ""     # a bare Age of Sigmar faction (or a new army missing in SPEARHEAD_ARMY_FACTION)
+
+
 # Faction names that differ too much to be matched automatically (key → key of the official name).
 FACTION_ALIASES = {
     "garreksbloodreavers": "garreksreavers",

@@ -26,6 +26,7 @@ import sys
 import time
 
 import common
+import generate
 import kt_classified
 import publish
 import sources
@@ -110,6 +111,9 @@ def fingerprint(d, db=None):
             info = kt_classified.load(common.Client(delay=2)) or {}
             parts["classified"] = _hash({k: v for k, v in info.items() if k != "checked"}).hexdigest()
         parts["data"] = data_hash(db, found)
+        host, _ = generate.resolve_host(db, name, sources.SOURCES)
+        if host:      # Spearhead events entered as Age of Sigmar (generate.HOST_GAMES)
+            parts["host"] = data_hash(db, host)
         if wu_nemesis.applies(name):
             parts["cards"] = _hash(*[list(r) for r in db.execute(
                 "SELECT edition, code, name, type, deck, warband FROM cards ORDER BY edition, code")]).hexdigest()
