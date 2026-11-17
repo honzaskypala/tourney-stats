@@ -11,6 +11,17 @@ order, `championshub._stable` sorts them – check a new source with two crawls 
 (`git pull` + `daily.py`; not in git, template `cron/run-daily.sh-example`). The user's production machine, paths and
 deployment are in `CLAUDE.local.md` (not in git) – never put details of the user's setup into tracked files.
 
+**Other dashboards** (`links.py`, agreed with the user): the drop-down beside the game's name. Each folder in
+`dashboards/` has `about.json` (name, start, end) and `dashboards.js` (`window.TOURNEY_LINKS`: label + href of the
+OTHER dashboards); `generate.py` writes them and refreshes the lists of all other folders (`links.write_local`; folders
+without `about.json` are skipped until regenerated). Locally the links are relative (`../<folder>/index.html`) and a
+game with several dashboards (the current one counts) gets "start – end" in its label. On the web hosting the list comes
+from `dashboards.json` (`url`; label = its optional `"name"`, else `about.json` of the folder, else `game`):
+`daily.py` passes `links.web_overrides` to `publish.publish`, which uploads that `dashboards.js` (and `index.html` with
+its `?v=`) instead of the local files and hashes the override – so the Warhammer 40,000 folder, generated and uploaded
+by hand (`cron/update-40k.sh`), links to the web copies while the local folder links to the local ones. `"name"` must
+be in the NAS's `dashboards.json` too (40k is not generated there, so it has no `about.json`).
+
 **Spearhead** (`generate.HOST_GAMES`): its dashboard also uses the Age of Sigmar data in the database, so its fingerprint
 has a `host` part (the AoS games' data) and its entry in `dashboards.json` goes **after** Age of Sigmar – it then sees
 the AoS events crawled the same night. Its own crawl downloads only the BCP Spearhead category.

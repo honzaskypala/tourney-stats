@@ -19,9 +19,12 @@ import argparse
 import hashlib
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
+
+import links
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 HOSTING = os.path.join(HERE, "secrets", "hosting.json")
@@ -47,8 +50,10 @@ def _q(s):
     return '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
-def publish(slug, folder, remote, upload_all=False):
-    """Upload the changed files of `folder` to the directory `remote` on the hosting."""
+def publish(slug, folder, remote, upload_all=False, overrides=None):
+    """Upload the changed files of `folder` to the directory `remote` on the hosting. `overrides` {file: bytes}
+    are uploaded instead of the same files of the folder (the web version of dashboards.js, see links.py)."""
+    overrides = overrides or {}
     try:
         with open(HOSTING, encoding="utf-8") as fh:
             host = json.load(fh)
@@ -62,6 +67,8 @@ def publish(slug, folder, remote, upload_all=False):
         state = {}
     old = {} if upload_all or state.get("remote") != remote else state.get("files", {})
     new = _hashes(folder)
+    for f, data in overrides.items():
+        new[f] = hashlib.sha256(data).hexdigest()
     changed = sorted((f for f, h in new.items() if old.get(f) != h), key=lambda f: (f == "index.html", f))
     removed = sorted(set(old) - set(new))
     if not changed and not removed:
@@ -87,7 +94,15 @@ def publish(slug, folder, remote, upload_all=False):
               f"cd {_q(remote)}", f"lcd {_q(folder)}", "set cmd:fail-exit no"]
     lines += [f"mkdir -p -f {_q(d)}" for d in sorted({os.path.dirname(f) for f in changed} - {""})]
     lines.append("set cmd:fail-exit yes")
-    lines += [f"put {_q(f)} -o {_q(f)}" for f in changed]
+    # an overridden file is put from a temporary copy
+    tmp = tempfile.mkdtemp()
+    sources = {}
+    for f in changed:
+        if f in overrides:
+            sources[f] = os.path.join(tmp, str(len(sources)))
+            with open(sources[f], "wb") as fh:
+                fh.write(overrides[f])
+    lines += [f"put {_q(sources.get(f, f))} -o {_q(f)}" for f in changed]
     lines.append("set cmd:fail-exit no")
     lines += [f"rm -f {_q(f)}" for f in removed] + ["pwd"]   # exit code of the last command: success
     # the script holds the password: a private temporary file, not the command line (visible in `ps`)
@@ -99,6 +114,7 @@ def publish(slug, folder, remote, upload_all=False):
                            universal_newlines=True)
     finally:
         os.remove(script)
+        shutil.rmtree(tmp, ignore_errors=True)
     if r.returncode:
         # lftp does not echo the password, but be safe
         msg = r.stdout.replace(host.get("password") or "\0", "***").strip()
@@ -122,7 +138,9 @@ def main():
     if not os.path.isfile(os.path.join(folder, "index.html")):
         sys.exit(f"{folder} has no dashboard – run daily.py --only {args.slug} --no-upload first")
     try:
-        publish(args.slug, folder, d["remote"], args.all)
+        with open(os.path.join(HERE, "dashboards.json"), encoding="utf-8") as fh:
+            config = json.load(fh)
+        publish(args.slug, folder, d["remote"], args.all, links.web_overrides(args.slug, folder, config))
     except PublishError as e:
         sys.exit(f"ERROR: {e}")
 

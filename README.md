@@ -480,6 +480,14 @@ uploads it with `publish.py`.
   that no longer exist. The hosting login is in `secrets/hosting.json` (`{"host", "port", "user", "password"}`, FTP;
   `tls_fingerprint` = SHA-1 of the hosting's self-signed certificate, the only one accepted).
 
+- **Other dashboards**: beside the game's name every dashboard has a drop-down with the other dashboards. A folder in
+  `dashboards/` lists the others there (`about.json` + `dashboards.js` in every folder, rewritten by `generate.py`;
+  relative links, they work from `file://`); the copy uploaded to the web hosting lists the entries of
+  `dashboards.json` instead (their `url`, also dashboards that are only uploaded by hand, such as Warhammer 40,000) –
+  `publish.py` swaps `dashboards.js` while uploading, the local folder stays as it is. The optional `"name"` of an
+  entry is the game's name in that list (otherwise the one from the generated dashboard, else `game`). A game with
+  several dashboards shows the period after its name.
+
 ```bash
 python3 daily.py [--only SLUG] [--days 7] [--no-upload] [--force]
 python3 publish.py SLUG [--all]       # upload by hand; --all = every file

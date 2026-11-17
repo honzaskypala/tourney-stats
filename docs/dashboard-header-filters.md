@@ -66,6 +66,10 @@
   factions with a lucky win rate led the ranking); the slider value is the lower bound, the 5-factions rule still caps
   the minimum, the Factions tab keeps only the slider. The slider keeps the user's value and a note says "(automaticky sníženo na N …)".
 
+- Other dashboards: a round button with a chevron beside the game's name (`#switch-dash`, hidden without
+  `window.TOURNEY_LINKS`) opens a menu in the style of the phones' "Other" periods menu (closes on a click elsewhere or
+  Escape); on phones it stays beside the title, the dates and Excel go to the next row. Data and the local / web
+  difference: `docs/production.md`.
 - Header shows source abbreviations (`short`, e.g. "BCP+CH+SG+NR"); full names on hover and in the
   footer, the event list and Excel.
 

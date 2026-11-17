@@ -24,6 +24,7 @@ import common
 import countries
 import formats
 import kt_classified
+import links
 import sources
 import wu_nemesis
 
@@ -817,6 +818,8 @@ def main():
         fh.write("window.TOURNEY_DATA = ")
         json.dump(data, fh, ensure_ascii=False, separators=(",", ":"))
         fh.write(";\n")
+    links.write_about(out, name, start, end)
+    links.write_local(out)         # before write_index: its ?v= hash of dashboards.js
     write_index(out)
     for lang, xlsx in (meta["excel"] or {}).items():
         write_excel(os.path.join(out, xlsx), data, meta, lang)

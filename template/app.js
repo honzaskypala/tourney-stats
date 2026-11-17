@@ -1276,7 +1276,7 @@
     if (window.innerWidth <= 640) return;
     // title, dates and Excel do not fit in one row (iPad portrait): the sources below the dates, Excel still beside
     // them; when even that does not fit, the title on its own row
-    const row = [$("title"), $("subtitle"), $("excel")].filter((e) => e.getClientRects().length);
+    const row = [$("title"), $("subtitle"), $("switch-dash"), $("excel")].filter((e) => e.getClientRects().length);
     const titleWraps = () => row[row.length - 1].getBoundingClientRect().top >= row[0].getBoundingClientRect().bottom - 4;
     if (titleWraps()) top.classList.add("title-stacked");
     if (titleWraps()) top.classList.add("title-wrap");
@@ -1328,12 +1328,32 @@
   const GAME_TINT = { "warhammer underworlds": "underworlds", "age of sigmar": "aos", "warhammer age of sigmar": "aos",
     "kill team": "killteam", "warhammer 40000 kill team": "killteam", "warhammer 40000": "40k", "magic the gathering": "mtg" };
 
+  // the other dashboards (window.TOURNEY_LINKS from dashboards.js, made by links.py): a drop-down beside the title
+  function renderDashLinks() {
+    const links = window.TOURNEY_LINKS || [];
+    $("switch-dash").hidden = !links.length;
+    $("dash-btn").setAttribute("aria-label", t("otherDashboards"));
+    $("dash-btn").title = t("otherDashboards");
+    $("dash-menu").innerHTML = links.map((l) => `<a href="${esc(l.href)}">${esc(l.label)}</a>`).join("");
+  }
+  function toggleDashMenu(open) {
+    $("dash-menu").hidden = !open;
+    $("dash-btn").setAttribute("aria-expanded", open ? "true" : "false");
+    if (open) {   // under the button, but not out of the window
+      const m = $("dash-menu");
+      m.style.left = "0";
+      const over = m.getBoundingClientRect().right - (document.documentElement.clientWidth - 16);
+      if (over > 0) m.style.left = -Math.min(over, m.getBoundingClientRect().left - 16) + "px";
+    }
+  }
+
   function init() {
     window.I18N.apply();
     const tint = GAME_TINT[M.game.toLowerCase().replace(/[^a-z0-9 ]/g, "").replace(/\s+/g, " ").trim()];
     if (tint) document.documentElement.dataset.game = tint;
     document.title = t("pageTitle", { game: M.game });
     $("title").textContent = M.game;
+    renderDashLinks();
     $("subtitle").innerHTML = `${esc(M.start)} – ${esc(M.end)}<span class="sep"> · </span>`
       + `<span class="srcs">${esc((D.sourcesShort || D.sources).join("+"))}</span>`;
     $("subtitle").title = D.sources.join(" + ");
@@ -1382,6 +1402,10 @@
     // the phones' "Other" menu closes on a tap elsewhere or Escape
     document.addEventListener("click", (e) => { if (!e.target.closest("#years .other")) toggleOtherMenu(false); });
     document.addEventListener("keydown", (e) => { if (e.key === "Escape") toggleOtherMenu(false); });
+    // the other dashboards' menu: the same
+    $("dash-btn").addEventListener("click", () => toggleDashMenu($("dash-btn").getAttribute("aria-expanded") !== "true"));
+    document.addEventListener("click", (e) => { if (!e.target.closest("#switch-dash")) toggleDashMenu(false); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") toggleDashMenu(false); });
     $("years").addEventListener("change", (e) => {
       if (e.target.tagName === "SELECT") { state.period = e.target.value || null; render(); }
     });

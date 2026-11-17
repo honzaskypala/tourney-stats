@@ -471,6 +471,13 @@ detaily, třeba decklisty), přegeneruje dashboard (od `start` do dneška) do `d
   které už neexistují. Přihlášení k hostingu je v `secrets/hosting.json` (`{"host", "port", "user", "password"}`, FTP;
   `tls_fingerprint` = SHA-1 self-signed certifikátu hostingu, jen ten se přijme).
 
+- **Další dashboardy**: vedle názvu hry má každý dashboard rozbalovací nabídku s ostatními dashboardy. Složka
+  v `dashboards/` v ní nabízí ostatní složky (`about.json` + `dashboards.js` v každé složce, přepisuje je
+  `generate.py`; relativní odkazy, fungují i z `file://`); kopie nahraná na webhosting nabízí místo toho položky
+  z `dashboards.json` (jejich `url`, tedy i dashboardy nahrávané jen ručně, např. Warhammer 40,000) – `publish.py`
+  při uploadu `dashboards.js` vymění, lokální složka zůstane beze změny. Nepovinné `"name"` v položce je název hry
+  v nabídce (jinak ten z vygenerovaného dashboardu, jinak `game`). Hra s více dashboardy má za názvem období.
+
 ```bash
 python3 daily.py [--only SLUG] [--days 7] [--no-upload] [--force]
 python3 publish.py SLUG [--all]       # ruční upload; --all = všechny soubory

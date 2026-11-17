@@ -16,6 +16,9 @@ it; that name becomes canonical and the other sources must match it **without** 
 table. Source specifics: ChampionsHub's game list is scraped from its web-app JS bundle; New Recruit
 groups all editions of a game into one (`base_name`); Shadeglass only has Warhammer Underworlds.
 
+**Other dashboards** (`links.py`): every dashboard folder gets `about.json` and `dashboards.js` (list for the drop-down beside the
+title, see `docs/production.md`); `publish.py` replaces `dashboards.js` with the web version when uploading.
+
 **Database** (`data/tourney.sqlite`, `common.SCHEMA`): `games`, `events`, `event_details` and
 `event_extra` (further per-event data, e.g. BCP pairings), all keyed by `(source, id)` and storing the source's original JSON in `raw`, so the generator can change
 without re-crawling. A legacy BCP-only `data/bcp.sqlite` is migrated automatically on first open.

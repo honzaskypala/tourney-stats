@@ -28,6 +28,7 @@ import time
 import common
 import generate
 import kt_classified
+import links
 import publish
 import sources
 import wu_nemesis
@@ -188,7 +189,8 @@ def update(d, days, upload, force=False):
     if upload:
         # also when not generated: nothing to do when the last upload succeeded, otherwise it is repeated
         try:
-            publish.publish(d["slug"], out, d["remote"])
+            publish.publish(d["slug"], out, d["remote"],
+                            overrides=links.web_overrides(d["slug"], out, load_config()))
         except publish.PublishError as e:
             print(f"ERROR: upload of {d['slug']} failed – {e}", file=sys.stderr)
             return False
