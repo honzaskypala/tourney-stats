@@ -6,7 +6,9 @@ user: 2000 pts (the standard; 40K also "Strike Force"), 1000 pts (40K also "Incu
 naming no limit counts as 2000 pts when it has ≥8 players or ≥3 rounds and the source names no other format
 (`generate.AOS_DEFAULT_FORMAT`, `is_full_event`; agreed with the user – 56 % were unknown, mostly ordinary 2000 events). Age of Sigmar
 **Spearhead** is a separate game (own ready-made armies; BCP has it apart, ChampionsHub and some BCP organisers
-enter it as AoS): events with "Spearhead…" in the name are excluded from AoS as `otherGame`
+enter it as AoS): events with "Spearhead…" in the name (also misspelt "Spear Head", "Spaerhead", "Spearhed", "Sperhead",
+"Speahead", and GW's own names: Spanish "Punta de lanza", French "Fer de Lance", German "Speerspitze", Japanese "スピアヘッド";
+Italian keeps "Spearhead") are excluded from AoS as `otherGame`
 (`generate.OTHER_GAME_BY_GAME`, AoS only); likewise Warhammer 40,000 **Combat Patrol** and **Boarding Actions** (with
 Spanish/Italian/French/German names), Age of Sigmar events entered as 40K ("AoS", "Age of Sigmar" in the name) and **Warcry**, **Trench Crusade** and
 **The Old World** events ("Old World" in the name, not the shop "Old World Games") are excluded from 40K (agreed with the user). Underworlds Championship and Relic exist only before the 2nd edition (2024-11-16).

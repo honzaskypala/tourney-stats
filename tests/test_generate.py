@@ -39,6 +39,13 @@ def test_other_game_names():
     aos, kt = generate.other_game("Warhammer: Age of Sigmar"), generate.other_game("Kill Team")
     assert aos.search("4 Spearhead w Poznańskim Wargamerze!") and aos.search("SPEARHEADY w Dżingwinie")
     assert aos.search("Turnaj Unmatched") and not aos.search("Turniej AoS 2000 pkt")
+    for name in ("Aos Speahead League Starkville", "Age of Sigmar Spear Head Tournament", "Spear-Head RTT",
+                 "I Liga Age of Sigmar w Paladynat Praga (Spaerhead)", "Wrzeszczhammer III: Age of Sigmar - Spearhed (Randomized)",
+                 "AoS Sperhead- Turniej", "Torneo WhAoS Punta de Lanza", "Tournoi Fer de Lance", "Speerspitze Turnier",
+                 "Speerspitzen-Turnier", "スピアヘッド大会"):
+        assert aos.search(name), name
+    for name in ("Grot Gang Age Of Sigmar RTT", "Lanzarote Vulcan II", "Soggy Hobgrot GT", "Spa Headquarters GT"):
+        assert not aos.search(name), name
     assert not kt.search("Spearhead Strike")                                   # only for Age of Sigmar
     # Warhammer 40,000: Combat Patrol and Boarding Actions are their own small games (agreed with the user)
     wh = generate.other_game("Warhammer 40,000")
