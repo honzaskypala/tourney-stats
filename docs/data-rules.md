@@ -97,6 +97,8 @@ What factions are called: BCP's `factionLabel` (Warband, Faction…), overridden
 **Source coverage** (useful to judge whether numbers make sense): BCP is by far the largest
 (e.g. ~1,100 AoS events in Jul–Oct 2026). ChampionsHub is mostly Polish; for Underworlds it has only
 events since Dec 2024. Shadeglass is Underworlds only, mostly Poland, 2018–2026 (~900 events) – it is
-the only source of 1st-edition history. New Recruit has very few tournaments (AoS 4.0: 25 in total).
+the only source of 1st-edition history. New Recruit has very few tournaments (AoS: 45 in total, 22 of
+them 3.0 in 2022–2024 and 23 of them 4.0 since 2024); each edition is its own system there, and all editions of a
+game are taken together.
 
 
