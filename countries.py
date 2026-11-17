@@ -303,6 +303,11 @@ CITY_REGIONS = {
 }
 
 
+# English names in Google's formatted addresses (BCP) of towns that have their own local name – only in that
+# country ("Pilsen" is also a part of Chicago)
+LOCAL_TOWNS = {("CZ", "pilsen"): "Plzeň", ("CZ", "prague"): "Praha"}
+
+
 # parts of an address that are a street or a county, not a town
 _STREET = re.compile(r"(?:county|avenida|avda|calle|carrer|rua|via|viale|rue|avenue|strasse|ulica|ulice|street|road)\b")
 
@@ -310,7 +315,7 @@ _STREET = re.compile(r"(?:county|avenida|avda|calle|carrer|rua|via|viale|rue|ave
 def address_town(address, iso, state=None):
     """Town from a formatted address "…, <town> <postcode>, <country>" when the source has no town field:
     the last part before the country without numbers ("Dvorská 258, Hradec Králové 503 11, Česko" →
-    Hradec Králové; "Praha 13 155 00" → Praha). A part that is only the region ("NY 11201", "County Laois")
+    Hradec Králové; "Praha 13 155 00" → Praha), an English name in its local form (LOCAL_TOWNS: "Pilsen" → Plzeň). A part that is only the region ("NY 11201", "County Laois")
     or a street is skipped. Addresses of one part ("Texas, USA") or not ending with the event's country give None."""
     parts = [p.strip() for p in (address or "").split(",") if p.strip()]
     if len(parts) < 3 or not iso or lookup(parts[-1]) != iso:
@@ -320,7 +325,7 @@ def address_town(address, iso, state=None):
         town = " ".join(w for w in part.split() if not any(c.isdigit() for c in w)).strip(" -/")
         if not town or _norm(town) == region or _STREET.match(_norm(town)):
             continue
-        return town
+        return LOCAL_TOWNS.get((iso, _norm(town)), town)
     return None
 
 

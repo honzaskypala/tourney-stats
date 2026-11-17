@@ -12,6 +12,7 @@ on the 40K map); a Czech town's district ("Liberec-Nové Město", "Pardubice II-
 Addlestone although area KT = Kingston); elsewhere `region_town` first (`CITY_REGIONS`: a region that
 is one city, "Hlavní město Praha" → "Praha" – the user wants just "Praha"; it beats Prague districts in
 the address), then `address_town` (last address part before the country, numbers removed, region /
-county / street parts skipped).
+county / street parts skipped; Google's English name of a town with a local name becomes that name, per
+country, `LOCAL_TOWNS`: "Pilsen" → "Plzeň" – the user wants the Czech name; a "Pilsen" in the USA stays).
 
 

@@ -27,6 +27,10 @@ def test_address_town():
     assert c.address_town("Hall, Street 5, Praha 13 155 00, Czechia", "CZ") == "Praha"
     assert c.address_town("Store, 1 Main St, Brooklyn, NY 11201, USA", "US", "NY") == "Brooklyn"   # region skipped
     assert c.address_town("Pub, Main Street, Portlaoise, County Laois, Ireland", "IE") == "Portlaoise"
+    # Google's English name of a Czech town is the Czech one (the user wants "Plzeň"), only in Czechia
+    assert c.address_town("Karlovarská 1210/99, Pilsen 1-Bolevec 323 00, Czechia", "CZ") == "Plzeň"
+    assert c.address_town("Hall, Street 5, Prague 155 00, Czechia", "CZ") == "Praha"
+    assert c.address_town("Store, 1 Main St, Pilsen, IL 60608, USA", "US", "IL") == "Pilsen"
     assert c.address_town("Texas, USA", "US") is None                      # too short
     assert c.address_town("A, B, Berlin, Germany", "PL") is None           # not ending with the event's country
 
