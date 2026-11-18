@@ -15,6 +15,7 @@
     "start": "2016-01-01",
     "excel": false,
     "remote": "/40k",
-    "url": "https://example.com/40k/"
+    "url": "https://example.com/40k/",
+    "manual": false
   }
 ]

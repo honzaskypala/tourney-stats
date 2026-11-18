@@ -464,6 +464,9 @@ detaily, třeba decklisty), přegeneruje dashboard (od `start` do dneška) do `d
   (`*.py`, `sources/`, `template/`) nebo jeho položka v `dashboards.json`; otisk těchto částí je
   v `data/generated/<slug>.json`. Jinak dashboard zůstane přesně takový, jaký je (i s datem v patičce), a nic se
   nenahrává; `--force` ho přegeneruje vždy.
+- `"manual": true` označí dashboard, který se aktualizuje ručně jinde (např. velká hra na jiném stroji): `daily.py` ho
+  přeskočí (pokud není v `--only`), jen se nabízí v nabídkách ostatních dashboardů. `dashboards.json` každého stroje
+  by měl vypisovat všechny veřejné dashboardy, jinak v nabídce chybí.
 - `"excel": false` vynechá excelové sešity – hodí se u her, kde by jejich generování trvalo velmi dlouho,
   například Warhammer 40,000.
 - Webhosting nespouští žádné skripty: `publish.py` nahraje přes FTP (lftp, explicit TLS) jen soubory, jejichž obsah se

@@ -473,6 +473,9 @@ uploads it with `publish.py`.
   Team Classified list, the code (`*.py`, `sources/`, `template/`) or its entry in `dashboards.json`; a fingerprint
   of these is kept in `data/generated/<slug>.json`. Otherwise the dashboard stays exactly as it is (the date in its
   footer too) and nothing is uploaded; `--force` regenerates anyway.
+- `"manual": true` marks a dashboard that is updated by hand somewhere else (e.g. a big game on another machine):
+  `daily.py` skips it (unless named in `--only`), it is only offered in the other dashboards' menus. Every machine's
+  `dashboards.json` should list all public dashboards, otherwise the menu lacks the missing ones.
 - `"excel": false` leaves out the Excel workbooks – useful for games where generating them would take very long,
   e.g. Warhammer 40,000.
 - The web hosting runs no scripts: `publish.py` uploads over FTP (lftp, explicit TLS) only the files whose content

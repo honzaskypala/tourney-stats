@@ -207,7 +207,7 @@ def remove_old_logs():
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--only", nargs="+", metavar="SLUG", help="update only these dashboards")
+    ap.add_argument("--only", nargs="+", metavar="SLUG", help="update only these dashboards (also \"manual\" ones)")
     ap.add_argument("--days", type=int, default=7, help="re-download events from N days before the game's newest stored event (default 7)")
     ap.add_argument("--no-upload", action="store_true", help="do not upload to the web hosting")
     ap.add_argument("--force", action="store_true", help="generate the dashboards even when nothing changed")
@@ -220,6 +220,9 @@ def main():
     failed = []
     for d in config:
         if args.only and d["slug"] not in args.only:
+            continue
+        if d.get("manual") and not args.only:     # updated by hand elsewhere: only listed in the dashboards' menus
+            print(f"=== {d['slug']}: manual – skipped (listed only, run with --only {d['slug']} to update)")
             continue
         print(f"=== {d['slug']} ({d['game']}, since {d['start']})")
         if not update(d, args.days, not args.no_upload, args.force):
