@@ -54,6 +54,18 @@ def test_write_local_refreshes_the_other_folders_and_their_index_version():
                 assert _items(fh.read()) == []
 
 
+def test_write_local_into_emptied_folder_without_index():
+    # daily.py empties the folder before generating: it has about.json but no index.html yet (the 2026-11-18 failure)
+    with tempfile.TemporaryDirectory() as root:
+        _make(root, "a", "Game A", "2020-01-01", "2026-01-01", index=False)
+        _make(root, "b", "Game B", "2020-01-01", "2026-01-01")
+        links.write_local(os.path.join(root, "a"), root)
+        with open(os.path.join(root, "a", "dashboards.js"), encoding="utf-8") as fh:
+            assert _items(fh.read()) == [{"label": "Game B", "href": "../b/index.html"}]
+        with open(os.path.join(root, "b", "dashboards.js"), encoding="utf-8") as fh:
+            assert _items(fh.read()) == [{"label": "Game A", "href": "../a/index.html"}]
+
+
 def test_web_list_from_dashboards_json():
     config = [{"slug": "wu", "game": "underworlds", "start": "2018-01-01", "url": "http://wu.example/", "name": "Warhammer Underworlds"},
               {"slug": "kt", "game": "kill team", "start": "2018-01-01", "url": "http://kt.example/"},

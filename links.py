@@ -36,8 +36,10 @@ def content(entries, own=None):
     return "window.TOURNEY_LINKS = " + json.dumps(items, ensure_ascii=False) + ";\n"
 
 
-def scan(root=DASHBOARDS):
-    """Entries of the dashboards in `root` (those with about.json and index.html; older ones are skipped)."""
+def scan(root=DASHBOARDS, current=None):
+    """Entries of the dashboards in `root` (those with about.json and index.html; older ones are skipped). The folder
+    `current` (the one being generated) counts without index.html too: daily.py empties it before generate.py writes
+    its index.html."""
     entries = []
     for key in sorted(os.listdir(root)) if os.path.isdir(root) else []:
         try:
@@ -45,7 +47,7 @@ def scan(root=DASHBOARDS):
                 about = json.load(fh)
         except (OSError, ValueError):
             continue
-        if os.path.isfile(os.path.join(root, key, "index.html")):
+        if key == current or os.path.isfile(os.path.join(root, key, "index.html")):
             entries.append({"key": key, "name": about["name"], "start": about["start"], "end": about["end"],
                             "href": "../%s/index.html" % key})
     return entries
@@ -92,10 +94,10 @@ def write_about(folder, name, start, end):
 
 def write_local(out, root=DASHBOARDS):
     """dashboards.js into `out` and – when `out` is in `root` – refresh the lists of the other dashboards there."""
-    entries = scan(root)
     if os.path.dirname(os.path.abspath(out)) != os.path.abspath(root):
         write(out, "window.TOURNEY_LINKS = [];\n")
         return
+    entries = scan(root, os.path.basename(os.path.abspath(out)))
     for e in entries:
         write(os.path.join(root, e["key"]), content(entries, e["key"]))
 
