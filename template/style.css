@@ -79,7 +79,7 @@ h1 { margin: 0; font-weight: 300; font-size: 40px; letter-spacing: .5px; }
 .switch-dash { flex: none; align-self: center; position: relative; }   /* the menu is anchored to it */
 /* dates and sources beside the title in one line: the button lines up with them, not with the big title */
 @media (min-width: 641px) { .top:not(.title-stacked) .switch-dash { margin-top: 22px; } }   /* centre 11 px lower */
-.dash-btn { width: 34px; height: 30px; padding: 0; position: relative; cursor: pointer; background: var(--panel);
+.dash-btn { width: 34px; height: 30px; padding: 0; position: relative; cursor: pointer; background: none;
   border: 1px solid var(--panel-edge); border-radius: 999px; color: var(--ink-2); }
 .dash-btn:hover { color: var(--ink); border-color: var(--ink-2); }
 .dash-btn[aria-expanded="true"] { color: var(--ink); border-color: var(--accent);
