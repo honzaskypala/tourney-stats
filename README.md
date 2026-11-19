@@ -460,8 +460,12 @@ Public dashboards can be updated once a day. They are listed in `dashboards.json
 copy `dashboards.json-example` and edit it):
 
 ```json
-{"slug": "warhammer-underworlds", "game": "underworlds", "start": "2018-01-01", "excel": true,
- "remote": "/underworlds", "url": "https://example.com/"}
+{"footer": {"en": "This website is not affiliated with or endorsed by Games Workshop, [sources].",
+            "cs": "Tento web není nijak spojen se společnostmi Games Workshop, [sources] ani jimi není podporován."},
+ "dashboards": [
+   {"slug": "warhammer-underworlds", "game": "underworlds", "start": "2018-01-01", "excel": true,
+    "remote": "/underworlds", "url": "https://example.com/"}
+ ]}
 ```
 
 `daily.py` goes through them: it downloads the events again from 7 days before the game's newest stored event (so a pause of the job leaves no gap) until today (`--refresh`, so details added later,
@@ -490,6 +494,12 @@ uploads it with `publish.py`.
   `publish.py` swaps `dashboards.js` while uploading, the local folder stays as it is. The optional `"name"` of an
   entry is the game's name in that list (otherwise the one from the generated dashboard, else `game`). A game with
   several dashboards shows the period after its name.
+- **Extra footer line**: the optional `"footer"` (`{"en": …, "cs": …}`) adds a line to the dashboards' footer – at the
+  top level for all dashboards, in an entry for that dashboard only (it then replaces the top-level one; `null` there
+  means no line). The Czech dashboard uses `cs`, else `en`. `[sources]` in the text becomes the dashboard's sources
+  ("Best Coast Pairings, ChampionsHub, or New Recruit"). The line travels in `dashboards.js` (also locally, by the
+  folder's name = `slug`), so changing it needs no regeneration – the next upload sends it. The older form of
+  `dashboards.json` (a bare list of the entries) still works, without the line.
 
 ```bash
 python3 daily.py [--only SLUG] [--days 7] [--no-upload] [--force]

@@ -1,21 +1,30 @@
-[
-  {
-    "slug": "warhammer-underworlds",
-    "name": "Warhammer Underworlds",
-    "game": "underworlds",
-    "start": "2018-01-01",
-    "excel": true,
-    "remote": "/underworlds",
-    "url": "https://example.com/underworlds/"
+{
+  "footer": {
+    "en": "This website is not affiliated with or endorsed by Games Workshop, [sources].",
+    "cs": "Tento web není nijak spojen se společnostmi Games Workshop, [sources] ani jimi není podporován."
   },
-  {
-    "slug": "warhammer-40000",
-    "name": "Warhammer 40,000",
-    "game": "warhammer 40,000",
-    "start": "2016-01-01",
-    "excel": false,
-    "remote": "/40k",
-    "url": "https://example.com/40k/",
-    "manual": false
-  }
-]
+  "dashboards": [
+    {
+      "slug": "warhammer-underworlds",
+      "name": "Warhammer Underworlds",
+      "game": "underworlds",
+      "start": "2018-01-01",
+      "excel": true,
+      "remote": "/underworlds",
+      "url": "https://example.com/underworlds/"
+    },
+    {
+      "slug": "warhammer-40000",
+      "name": "Warhammer 40,000",
+      "game": "warhammer 40,000",
+      "start": "2016-01-01",
+      "excel": false,
+      "remote": "/40k",
+      "url": "https://example.com/40k/",
+      "manual": false,
+      "footer": {
+        "en": "An own line of this dashboard only (replaces the global one)"
+      }
+    }
+  ]
+}

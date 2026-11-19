@@ -25,6 +25,14 @@ does not update it with `"manual": true` (`daily.py` skips it unless named in `-
 every machine's `dashboards.json` must list ALL public dashboards with their `url`). `"name"` must
 be in the NAS's `dashboards.json` too (40k is not generated there, so it has no `about.json`).
 
+**Extra footer line** (agreed with the user): `dashboards.json` is `{"footer": {lang: text}, "dashboards": [...]}`
+(`links.load_config`; the older bare list is still read, without a global footer). An entry's own `"footer"` replaces
+the global one (`links.footer_for`); neither → no line. It goes into `dashboards.js` as `window.TOURNEY_FOOTER`
+(web: `web_overrides`; locally `write_local` reads `dashboards.json` beside `dashboards/`, folder name = slug), so it is
+not part of the fingerprint – a change is uploaded by the next run without regenerating. `app.js` shows
+`TOURNEY_FOOTER[lang] || .en` as the last footer line, `[sources]` replaced by the dashboard's sources
+(`Intl.ListFormat`, disjunction: "A, B, or C" / "A, B nebo C").
+
 **Spearhead** (`generate.HOST_GAMES`): its dashboard also uses the Age of Sigmar data in the database, so its fingerprint
 has a `host` part (the AoS games' data) and its entry in `dashboards.json` goes **after** Age of Sigmar – it then sees
 the AoS events crawled the same night. Its own crawl downloads only the BCP Spearhead category.

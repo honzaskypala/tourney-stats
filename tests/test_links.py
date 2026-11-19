@@ -15,8 +15,17 @@ def _make(root, key, name, start, end, index=True):
 
 
 def _items(text):
-    assert text.startswith("window.TOURNEY_LINKS = ") and text.endswith(";\n")
-    return json.loads(text[len("window.TOURNEY_LINKS = "):-2])
+    line = text.split("\n")[0]
+    assert line.startswith("window.TOURNEY_LINKS = ") and line.endswith(";") and text.endswith(";\n")
+    return json.loads(line[len("window.TOURNEY_LINKS = "):-1])
+
+
+def _footer(text):
+    """window.TOURNEY_FOOTER of dashboards.js, None when it has none."""
+    for line in text.split("\n"):
+        if line.startswith("window.TOURNEY_FOOTER = "):
+            return json.loads(line[len("window.TOURNEY_FOOTER = "):-1])
+    return None
 
 
 def test_local_list_skips_itself_and_shows_period_only_for_repeated_game():
@@ -85,7 +94,87 @@ def test_web_overrides_point_index_to_the_web_list():
               {"slug": "b", "game": "b", "start": "2020-01-01", "url": "http://b.example/", "name": "B"}]
     with tempfile.TemporaryDirectory() as root:
         _make(root, "a", "A", "2020-01-01", "2026-01-01")
-        over = links.web_overrides("a", os.path.join(root, "a"), config, root)
+        over = links.web_overrides("a", os.path.join(root, "a"), {"dashboards": config}, root)
         assert _items(over["dashboards.js"].decode("utf-8")) == [{"label": "B", "href": "http://b.example/"}]
         assert b"?v=0123456789" not in over["index.html"]
-        assert links.web_overrides("a", os.path.join(root, "missing"), config, root) == {}
+        assert _footer(over["dashboards.js"].decode("utf-8")) is None
+        assert links.web_overrides("a", os.path.join(root, "missing"), {"dashboards": config}, root) == {}
+
+
+GLOBAL = {"en": "Not affiliated with Games Workshop", "cs": "Nesouvisí s Games Workshop"}
+OWN = {"en": "Own line"}
+
+
+def test_load_config_reads_both_forms():
+    entry = {"slug": "a", "game": "a", "start": "2020-01-01", "url": "http://a.example/"}
+    with tempfile.TemporaryDirectory() as tmp:
+        path = os.path.join(tmp, "dashboards.json")
+        with open(path, "w", encoding="utf-8") as fh:
+            json.dump([entry], fh)                                   # the older form: a bare list
+        assert links.load_config(path) == {"footer": None, "dashboards": [entry]}
+        with open(path, "w", encoding="utf-8") as fh:
+            json.dump({"footer": GLOBAL, "dashboards": [entry]}, fh)
+        assert links.load_config(path) == {"footer": GLOBAL, "dashboards": [entry]}
+        missing = os.path.join(tmp, "none.json")
+        assert links.load_config(missing, required=False) == {"footer": None, "dashboards": []}
+        try:
+            links.load_config(missing)
+            assert False, "a missing required config must fail"
+        except OSError:
+            pass
+
+
+def test_footer_own_beats_global_and_none_without_both():
+    config = {"footer": GLOBAL, "dashboards": [{"slug": "a", "footer": OWN}, {"slug": "b"}]}
+    assert links.footer_for(config, "a") == OWN                     # its own one, not the global one
+    assert links.footer_for(config, "b") == GLOBAL                  # no own one: the global one
+    assert links.footer_for(config, "unknown") == GLOBAL
+    assert links.footer_for({"footer": None, "dashboards": [{"slug": "b"}]}, "b") is None
+    assert links.footer_for({"footer": GLOBAL, "dashboards": [{"slug": "c", "footer": None}]}, "c") is None   # own null: no line
+    assert links.footer_for({"footer": None, "dashboards": [{"slug": "a", "footer": OWN}]}, "a") == OWN
+
+
+def test_footer_in_web_and_local_dashboards_js():
+    config = {"footer": GLOBAL, "dashboards": [
+        {"slug": "a", "game": "a", "start": "2020-01-01", "url": "http://a.example/", "name": "A", "footer": OWN},
+        {"slug": "b", "game": "b", "start": "2020-01-01", "url": "http://b.example/", "name": "B"}]}
+    with tempfile.TemporaryDirectory() as tmp:
+        root = os.path.join(tmp, "dashboards")
+        _make(root, "a", "A", "2020-01-01", "2026-01-01")
+        _make(root, "b", "B", "2020-01-01", "2026-01-01")
+        over = links.web_overrides("b", os.path.join(root, "b"), config, root)
+        js = over["dashboards.js"].decode("utf-8")
+        assert _footer(js) == GLOBAL and _items(js) == [{"label": "A", "href": "http://a.example/"}]
+        assert links.set_version(over["index.html"].decode("utf-8"), over["dashboards.js"]) == over["index.html"].decode("utf-8")
+        # locally: dashboards.json beside the dashboards folder, a folder's name is the slug
+        with open(os.path.join(tmp, "dashboards.json"), "w", encoding="utf-8") as fh:
+            json.dump(config, fh)
+        links.write_local(os.path.join(root, "a"), root)
+        for key, footer in (("a", OWN), ("b", GLOBAL)):
+            with open(os.path.join(root, key, "dashboards.js"), encoding="utf-8") as fh:
+                assert _footer(fh.read()) == footer
+
+
+def test_config_without_any_footer():
+    # no "footer" anywhere in dashboards.json: no footer line, neither on the web nor locally
+    entries = [{"slug": "a", "game": "a", "start": "2020-01-01", "url": "http://a.example/", "name": "A"},
+               {"slug": "b", "game": "b", "start": "2020-01-01", "url": "http://b.example/", "name": "B"}]
+    with tempfile.TemporaryDirectory() as tmp:
+        with open(os.path.join(tmp, "dashboards.json"), "w", encoding="utf-8") as fh:
+            json.dump({"dashboards": entries}, fh)
+        config = links.load_config(os.path.join(tmp, "dashboards.json"))
+        assert config == {"footer": None, "dashboards": entries}
+        assert links.footer_for(config, "a") is None and links.footer_for(config, "unknown") is None
+        root = os.path.join(tmp, "dashboards")
+        _make(root, "a", "A", "2020-01-01", "2026-01-01")
+        _make(root, "b", "B", "2020-01-01", "2026-01-01")
+        js = links.web_overrides("a", os.path.join(root, "a"), config, root)["dashboards.js"].decode("utf-8")
+        assert "TOURNEY_FOOTER" not in js and _items(js) == [{"label": "B", "href": "http://b.example/"}]
+        links.write_local(os.path.join(root, "a"), root)
+        for key in ("a", "b"):
+            with open(os.path.join(root, key, "dashboards.js"), encoding="utf-8") as fh:
+                assert "TOURNEY_FOOTER" not in fh.read()
+        with tempfile.TemporaryDirectory() as other:                     # a folder outside dashboards/
+            links.write_local(other, root)
+            with open(os.path.join(other, "dashboards.js"), encoding="utf-8") as fh:
+                assert fh.read() == "window.TOURNEY_LINKS = [];\n"

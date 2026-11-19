@@ -451,8 +451,12 @@ Veřejné dashboardy lze aktualizovat jednou denně. Jejich seznam je v `dashboa
 zkopírujte `dashboards.json-example` a upravte ho):
 
 ```json
-{"slug": "warhammer-underworlds", "game": "underworlds", "start": "2018-01-01", "excel": true,
- "remote": "/underworlds", "url": "https://example.com/"}
+{"footer": {"en": "This website is not affiliated with or endorsed by Games Workshop, [sources].",
+            "cs": "Tento web není nijak spojen se společnostmi Games Workshop, [sources] ani jimi není podporován."},
+ "dashboards": [
+   {"slug": "warhammer-underworlds", "game": "underworlds", "start": "2018-01-01", "excel": true,
+    "remote": "/underworlds", "url": "https://example.com/"}
+ ]}
 ```
 
 `daily.py` je projde: znovu stáhne turnaje od data nejnovějšího uloženého turnaje dané hry minus 7 dní do dneška (po výpadku tak nevznikne díra) (`--refresh`, aby se zachytily později doplněné
@@ -480,6 +484,12 @@ detaily, třeba decklisty), přegeneruje dashboard (od `start` do dneška) do `d
   z `dashboards.json` (jejich `url`, tedy i dashboardy nahrávané jen ručně, např. Warhammer 40,000) – `publish.py`
   při uploadu `dashboards.js` vymění, lokální složka zůstane beze změny. Nepovinné `"name"` v položce je název hry
   v nabídce (jinak ten z vygenerovaného dashboardu, jinak `game`). Hra s více dashboardy má za názvem období.
+- **Extra řádek v patičce**: nepovinné `"footer"` (`{"en": …, "cs": …}`) přidá do patičky dashboardů řádek –
+  na nejvyšší úrovni pro všechny dashboardy, v položce jen pro ten dashboard (pak nahradí ten globální; `null` tam
+  znamená žádný řádek). Česká verze použije `cs`, jinak `en`. `[sources]` v textu se nahradí zdroji dashboardu
+  („Best Coast Pairings, ChampionsHub nebo New Recruit“). Řádek se přenáší v `dashboards.js` (i lokálně, podle
+  názvu složky = `slug`), takže jeho změna nepotřebuje přegenerování – nahraje ho další upload. Starší tvar
+  `dashboards.json` (holé pole položek) dál funguje, jen bez řádku.
 
 ```bash
 python3 daily.py [--only SLUG] [--days 7] [--no-upload] [--force]

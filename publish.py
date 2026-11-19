@@ -130,16 +130,14 @@ def main():
     ap.add_argument("slug", help="dashboard from dashboards.json")
     ap.add_argument("--all", action="store_true", help="upload every file, not only the changed ones")
     args = ap.parse_args()
-    with open(os.path.join(HERE, "dashboards.json"), encoding="utf-8") as fh:
-        d = next((d for d in json.load(fh) if d["slug"] == args.slug), None)
+    config = links.load_config()
+    d = next((d for d in config["dashboards"] if d["slug"] == args.slug), None)
     if not d:
         sys.exit(f"Unknown dashboard {args.slug} (see dashboards.json)")
     folder = os.path.join(HERE, "dashboards", args.slug)
     if not os.path.isfile(os.path.join(folder, "index.html")):
         sys.exit(f"{folder} has no dashboard – run daily.py --only {args.slug} --no-upload first")
     try:
-        with open(os.path.join(HERE, "dashboards.json"), encoding="utf-8") as fh:
-            config = json.load(fh)
         publish(args.slug, folder, d["remote"], args.all, links.web_overrides(args.slug, folder, config))
     except PublishError as e:
         sys.exit(f"ERROR: {e}")

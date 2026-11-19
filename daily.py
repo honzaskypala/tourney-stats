@@ -41,8 +41,7 @@ BATCH = 200
 
 
 def load_config():
-    with open(CONFIG, encoding="utf-8") as fh:
-        return json.load(fh)
+    return links.load_config(CONFIG)
 
 
 def run(*args):
@@ -214,11 +213,11 @@ def main():
     args = ap.parse_args()
     common.start_log("daily", "all")
     config = load_config()
-    unknown = set(args.only or []) - {d["slug"] for d in config}
+    unknown = set(args.only or []) - {d["slug"] for d in config["dashboards"]}
     if unknown:
         sys.exit(f"Unknown dashboards: {', '.join(sorted(unknown))} (see dashboards.json)")
     failed = []
-    for d in config:
+    for d in config["dashboards"]:
         if args.only and d["slug"] not in args.only:
             continue
         if d.get("manual") and not args.only:     # updated by hand elsewhere: only listed in the dashboards' menus
