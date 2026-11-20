@@ -242,6 +242,8 @@ FACTION_ALIASES = {
     "starstriders": "elucidianstarstriders",
     "bloodedtraitors": "blooded",
     "troupe": "voiddancertroupe",
+    "veteranguardsmen": "deathkorps",             # KT 2021 name; BCP kept it for the KT 2024 team "Death Korps" (agreed with the user)
+    "hernkynyaegir": "hernkynyaegirs",            # BCP's singular; one key for the official spelling below
     # Age of Sigmar: the 4th edition split Orruk Warclans – "Orruk Warclans - Ironjawz" is Ironjawz (confirmed by the user)
     "orrukwarclansironjawz": "ironjawz",
     "orrukwarclanskruleboyz": "kruleboyz",
@@ -318,7 +320,10 @@ def faction_map_40k():
 
 
 # Faction spelling shown instead of the most common one when that is a typo (key → name).
-FACTION_SPELLING = {"executioners": "Executioners"}
+FACTION_SPELLING = {"executioners": "Executioners",
+                    # Kill Team: the official KT 2024 names, not BCP's more common spellings (agreed with the user)
+                    "deathkorps": "Death Korps", "legionary": "Legionaries", "hernkynyaegirs": "Hernkyn Yaegirs",
+                    "warpcoven": "Warpcoven"}
 
 
 def slugify(name):

@@ -34,9 +34,16 @@ def test_name_key():
     for old, new in [("Ork Kommandos", "Kommandos"), ("Intercession", "Intercession Squad"), ("The Gellerpox", "Gellerpox Infected"),
                      ("Chaos Cultists", "Chaos Cult"), ("Kill Team Justinian", "Strike Force Justian"),
                      ("Starstriders", "Elucidian Starstriders"), ("Blooded Traitors", "Blooded"), ("Troupe", "Void-Dancer Troupe"),
+                     ("Veteran Guardsmen", "Death Korps"),
                      ("Orruk Warclans - Ironjawz", "Ironjawz"), ("Orruk Warclans - Kruleboyz", "Kruleboyz"),
                      ("Slaanesh", "Emperor's Children"), ("Executoiners", "Executioners")]:
         assert common.name_key(old) == common.name_key(new), old
+    assert common.name_key("Hernkyn Yaegir") == common.name_key("Hernkyn Yaegirs")
+    assert common.name_key("Warp Coven") == common.name_key("Warpcoven")
+    # Kill Team: shown under the official KT 2024 names
+    for bcp, official in [("Veteran Guardsmen", "Death Korps"), ("Legionary", "Legionaries"),
+                          ("Hernkyn Yaegir", "Hernkyn Yaegirs"), ("Warp Coven", "Warpcoven")]:
+        assert common.FACTION_SPELLING[common.name_key(bcp)] == official, bcp
     assert common.norm("40k") == "40000"
 
 
