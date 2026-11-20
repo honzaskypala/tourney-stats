@@ -130,8 +130,17 @@ používá váš token:
    `copy(JSON.parse(localStorage.getItem('ngStorage-currentUser')).token)` – token se zkopíruje do schránky,
 3. uložte ho: `pbpaste > secrets/shadeglass.token` (funguje i proměnná prostředí `SHADEGLASS_TOKEN`).
 
-Když token chybí, vypršel nebo ho server odmítne, crawler vypíše varování, Shadeglass přeskočí a ostatní
-zdroje proběhnou normálně.
+Token platí 7 dní. Aby se obnovoval sám, uložte své přihlašovací údaje ke Shadeglass do
+`secrets/shadeglass.login`:
+
+```json
+{"email": "vy@example.com", "password": "vaše heslo"}
+```
+
+Když token chybí, vypršel nebo ho server odmítne, crawler se pak přihlásí, nový token uloží do
+`secrets/shadeglass.token` a pokračuje. Heslo zůstává jen v tom souboru; použijte heslo, které nemáte nikde
+jinde. Bez souboru s přihlášením, nebo když se přihlásit nepodaří, crawler vypíše varování, Shadeglass přeskočí
+a ostatní zdroje proběhnou normálně.
 
 **BCP** ukazuje army listy jen přihlášeným uživatelům s prémiovým předplatným. Výsledky se stáhnou i bez něj;
 pro decklisty Warhammer Underworlds použije crawler váš token:
@@ -572,7 +581,7 @@ zastaví. V každém klonu ho jednou zapněte: `git config core.hooksPath hooks`
 | Problém | Co dělat |
 |---|---|
 | Skript vypíše několik kandidátů hry | Název hry je nejednoznačný. Použijte přesnější název ze seznamu. |
-| `Shadeglass` se přeskočí s varováním | Token pro Shadeglass chybí, vypršel nebo ho server odmítl. Získejte nový, viz [Přístupové tokeny](#přístupové-tokeny). |
+| `Shadeglass` se přeskočí s varováním | Token pro Shadeglass chybí, vypršel nebo ho server odmítl a chybí funkční `secrets/shadeglass.login`. Získejte nový token nebo doplňte přihlášení, viz [Přístupové tokeny](#přístupové-tokeny). |
 | „decklists cannot be downloaded from BCP“ | Token pro BCP chybí nebo účet nemá prémiové předplatné. Výsledky se stáhnou i tak. |
 | Stahování trvá hodiny | U velkých her normální (jedno volání API za 2 s). Můžete ho kdykoli přerušit a spustit znovu, nebo stahovat kratší období. |
 | Generátor vypíše neznámou zemi | Doplňte hodnotu do tabulky aliasů v `countries.py`. |

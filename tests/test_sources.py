@@ -1,6 +1,11 @@
 """Sources: raw data → normalised events (W/D/L without byes and mirrors, placings, towns), on an in-memory database."""
+import base64
 import json
+import os
 import sqlite3
+import tempfile
+import time
+import urllib.error
 
 import common
 from sources import bcp, championshub, newrecruit, shadeglass
@@ -201,6 +206,92 @@ def test_shadeglass():
     assert [r["fname"][:1] for r in s2["results"]] == ["S", "S", "", "M"]   # glory: A (10) before B (2)
     assert s2["results"][0]["w"] == 1 and s2["online"] and s2["raw_country"] is None
     assert (s2["format_hint"], s2["format_fallback"]) == (None, "Championship")
+
+
+def sg_jwt(exp):
+    part = base64.urlsafe_b64encode(json.dumps({"exp": exp}).encode()).decode().rstrip("=")
+    return "h." + part + ".s"
+
+
+class SgClient:
+    """Fake Shadeglass API: accepts only `valid` tokens, logs in to `new_token` with the right password."""
+
+    delay = 0
+
+    def __init__(self, valid, new_token="NEW", password="pw", empty_list=False):
+        self.valid, self.new_token, self.password, self.calls = set(valid), new_token, password, []
+        self.empty_list = empty_list     # an accepted old token gets an empty event list (as logged out)
+
+    def request(self, url, *, body=None, headers=None, **kw):
+        self.calls.append(url.rsplit("/api/", 1)[1])
+        if url.endswith("/api/ApiToken/"):
+            if body == {"Email": "me@x", "Password": self.password, "FbId": None}:
+                self.valid.add(self.new_token)
+                return {"Token": self.new_token, "User": {"DisplayName": "Me"}}
+            return {"Token": None, "User": None}
+        token = headers["Authorization"][len("Bearer "):]
+        if token not in self.valid:
+            raise urllib.error.HTTPError(url, 401, "Unauthorized", {}, None)
+        if self.empty_list and token != self.new_token and url.endswith("ApiTournament/List"):
+            return []
+        return [{"EntityGuid": "X", "StartDate": "2000-01-01"}] if url.endswith("ApiTournament/List") else None
+
+
+def sg_crawl(token, login, client):
+    """Crawl with the given token / login files (None = no file); returns (raised exception, saved token)."""
+    tmp = tempfile.mkdtemp()
+    old = shadeglass.TOKEN_FILE, shadeglass.LOGIN_FILE, os.environ.pop("SHADEGLASS_TOKEN", None)
+    shadeglass.TOKEN_FILE, shadeglass.LOGIN_FILE = os.path.join(tmp, "t"), os.path.join(tmp, "l")
+    try:
+        if token is not None:
+            open(shadeglass.TOKEN_FILE, "w").write(token)
+        if login is not None:
+            open(shadeglass.LOGIN_FILE, "w").write(login)
+        err = None
+        try:
+            shadeglass.Shadeglass().crawl(database(), client, shadeglass.GAME, common.parse_date("2025-01-01"),
+                                          common.parse_date("2025-12-31"), False)
+        except common.SourceUnavailable as e:
+            err = e
+        saved = open(shadeglass.TOKEN_FILE).read().strip() if os.path.exists(shadeglass.TOKEN_FILE) else None
+        return err, saved
+    finally:
+        shadeglass.TOKEN_FILE, shadeglass.LOGIN_FILE = old[0], old[1]
+        if old[2] is not None:
+            os.environ["SHADEGLASS_TOKEN"] = old[2]
+
+
+def test_shadeglass_token_renewal():
+    login = json.dumps({"email": "me@x", "password": "pw"})
+    expired, valid = sg_jwt(time.time() - 3600), sg_jwt(time.time() + 3600)
+    # an expired (or missing) token is renewed before the first call and saved
+    c = SgClient([])
+    err, saved = sg_crawl(expired, login, c)
+    assert saved == "NEW" and c.calls[:2] == ["ApiToken/", "ApiTournament/List"]
+    _, saved = sg_crawl(None, login, SgClient([]))
+    assert saved == "NEW"
+    # a token refused before its expiry: log in once and repeat the call
+    c = SgClient([])
+    _, saved = sg_crawl(valid, login, c)
+    assert saved == "NEW" and c.calls[:3] == ["ApiTournament/List", "ApiToken/", "ApiTournament/List"]
+    # a valid token: no login
+    c = SgClient([valid])
+    _, saved = sg_crawl(valid, login, c)
+    assert saved == valid and "ApiToken/" not in c.calls
+    # without a login file: skipped as before
+    err, _ = sg_crawl(expired, None, SgClient([]))
+    assert "refused" in str(err)
+    err, _ = sg_crawl(None, None, SgClient([]))
+    assert "no access token" in str(err)
+    # a wrong password or a broken login file: skipped, the old token is kept
+    err, saved = sg_crawl(expired, login, SgClient([], password="other"))
+    assert "logging in failed" in str(err) and saved == expired
+    err, _ = sg_crawl(expired, "{}", SgClient([]))
+    assert "must be" in str(err)
+    # an empty event list (what a logged-out user gets) also means the token is not accepted
+    c = SgClient([valid], empty_list=True)
+    _, saved = sg_crawl(valid, login, c)
+    assert saved == "NEW" and c.calls[:3] == ["ApiTournament/List", "ApiToken/", "ApiTournament/List"]
 
 
 # ---------------------------------------------------------------- New Recruit

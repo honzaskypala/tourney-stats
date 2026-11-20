@@ -38,9 +38,10 @@ Rules that matter when running the crawler:
   of big games take tens of minutes – run them in the background. They are incremental (an event's
   details are re-downloaded only when its `version` changes) and safe to interrupt.
 - Two crawlers may run in parallel; the DB connection waits up to 120 s for locks.
-- Shadeglass needs the user's token in `secrets/shadeglass.token` (or `SHADEGLASS_TOKEN`); without
-  a working token it raises `common.SourceUnavailable` and is skipped with a warning – never fail
-  the whole crawl. Never print or log the token.
+- Shadeglass needs the user's token in `secrets/shadeglass.token` (or `SHADEGLASS_TOKEN`, valid 7 days);
+  with `secrets/shadeglass.login` (`{"email", "password"}`) it logs in once per run when the token is missing,
+  expired or refused and saves the new one. Without a working token it raises `common.SourceUnavailable` and
+  is skipped with a warning – never fail the whole crawl. Never print or log the token or the password.
 - BCP army lists (Warhammer Underworlds only) need the user's premium refresh token in
   `secrets/bcp.token` (or `BCP_TOKEN`), exchanged via `POST {API}/oauth/token` (no `/v1`) for an
   access token. Without it, or without premium, the lists are skipped with the warning "decklists

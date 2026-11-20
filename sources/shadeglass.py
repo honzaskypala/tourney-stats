@@ -8,7 +8,10 @@ logged-in users, so the crawler needs the user's access token:
            copy(JSON.parse(localStorage.getItem('ngStorage-currentUser')).token)
     3. save it:  pbpaste > secrets/shadeglass.token     (or set the SHADEGLASS_TOKEN variable)
 
-Without a working token the source is skipped with a warning; other sources still run.
+The token is valid for 7 days. To renew it automatically, save the user's login to
+secrets/shadeglass.login as {"email": "…", "password": "…"}: when the token is missing, expired
+or refused, the crawler logs in (POST /api/ApiToken/), saves the new token to secrets/shadeglass.token
+and goes on. Without a working token the source is skipped with a warning; other sources still run.
 
     ApiTournament/List        {CityGuid: null, PlayFormat: null} → all events (summary)
     ApiTournament/GetDetails  {EntityGuid}  → event with players (W/D/L, points, glory, warband code) and rounds
@@ -17,15 +20,19 @@ Without a working token the source is skipped with a warning; other sources stil
                                               are the two Nemesis decks they chose, `deckUrl` a link to the
                                               deck (mostly UnderworldsDB)
 """
+import base64
 import json
 import os
+import time
 import urllib.error
 
 import common
 
 SITE = "https://shadeglass.eu"
 API = SITE + "/en/api"
-TOKEN_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "secrets", "shadeglass.token")
+SECRETS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "secrets")
+TOKEN_FILE = os.path.join(SECRETS, "shadeglass.token")
+LOGIN_FILE = os.path.join(SECRETS, "shadeglass.login")
 GAME = {"id": "wh_uw", "name": "Warhammer Underworlds"}
 
 FINISHED = 3
@@ -37,43 +44,88 @@ FORMAT_FALLBACK = {1: "Championship"}
 ONLINE_CITY = ("vassal", "online", "tabletop simulator", "tts")
 
 
+def _expired(token):
+    """True when the token (a JWT) expires within a minute; False when its expiry cannot be read."""
+    try:
+        part = token.split(".")[1]
+        claims = json.loads(base64.urlsafe_b64decode(part + "=" * (-len(part) % 4)).decode("utf-8"))
+        return float(claims["exp"]) < time.time() + 60
+    except (IndexError, ValueError, KeyError, TypeError):
+        return False
+
+
 class Shadeglass:
     key = "shadeglass"
     label = "Shadeglass"
     short = "SG"
 
-    def _token(self):
+    _tok = None
+    _renewed = False     # logged in during this run already – do not try again
+
+    def _token(self, client):
         tok = os.environ.get("SHADEGLASS_TOKEN")
         if not tok and os.path.exists(TOKEN_FILE):
             tok = open(TOKEN_FILE, encoding="utf-8").read()
-        tok = (tok or "").strip().strip('"')
-        if not tok:
-            raise common.SourceUnavailable(
-                f"no access token – save it to {os.path.relpath(TOKEN_FILE)} (see sources/shadeglass.py)")
-        return tok
-
-    def _api(self, client, path, body, token):
-        try:
-            return client.request(f"{API}/{path}", body=body, headers={"Authorization": f"Bearer {token}"})
-        except urllib.error.HTTPError as e:
-            if e.code in (401, 403):
+        self._tok = (tok or "").strip().strip('"')
+        if not self._tok or _expired(self._tok):
+            if not self._renew(client, "missing" if not self._tok else "expired") and not self._tok:
                 raise common.SourceUnavailable(
-                    "the access token was refused (expired or invalid) – get a new one, see sources/shadeglass.py") from e
-            raise
+                    f"no access token – save it to {os.path.relpath(TOKEN_FILE)} (see sources/shadeglass.py)")
+
+    def _renew(self, client, why):
+        """Log in with secrets/shadeglass.login and save the new token; False when there is no login to use."""
+        if self._renewed or not os.path.exists(LOGIN_FILE):
+            return False
+        self._renewed = True
+        print(f"[{self.label}] the access token is {why} – logging in")
+        try:
+            login = json.load(open(LOGIN_FILE, encoding="utf-8"))
+            body = {"Email": login["email"], "Password": login["password"], "FbId": None}
+        except (ValueError, KeyError, TypeError) as e:
+            raise common.SourceUnavailable(
+                f"{os.path.relpath(LOGIN_FILE)} must be {{\"email\": …, \"password\": …}}") from e
+        try:
+            r = client.request(f"{SITE}/api/ApiToken/", body=body)
+        except urllib.error.HTTPError as e:
+            raise common.SourceUnavailable(f"logging in failed (HTTP {e.code})") from e
+        if not (isinstance(r, dict) and r.get("User") and r.get("Token")):
+            raise common.SourceUnavailable("logging in failed – check the e-mail and password in "
+                                           + os.path.relpath(LOGIN_FILE))
+        self._tok = r["Token"]
+        os.makedirs(os.path.dirname(TOKEN_FILE), exist_ok=True)
+        fd = os.open(TOKEN_FILE, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        os.fchmod(fd, 0o600)      # an existing file keeps its mode otherwise
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(self._tok + "\n")
+        print(f"[{self.label}] logged in, the new access token is saved to {os.path.relpath(TOKEN_FILE)}")
+        return True
+
+    def _api(self, client, path, body):
+        try:
+            return client.request(f"{API}/{path}", body=body, headers={"Authorization": f"Bearer {self._tok}"})
+        except urllib.error.HTTPError as e:
+            if e.code not in (401, 403):
+                raise
+            if self._renew(client, "refused"):
+                return self._api(client, path, body)
+            raise common.SourceUnavailable(
+                "the access token was refused (expired or invalid) – get a new one, see sources/shadeglass.py") from e
 
     def list_games(self, client):
         return [GAME]   # Warhammer Underworlds only; any other game skips this source
 
     def crawl(self, db, client, game, start, end, refresh):
         tag = f"[{self.label}]"
-        token = self._token()
+        self._token(client)
         print(f"{tag} downloading the list of events…")
-        events = self._api(client, "ApiTournament/List", {"CityGuid": None, "PlayFormat": None}, token)
+        events = self._api(client, "ApiTournament/List", {"CityGuid": None, "PlayFormat": None})
+        if not events and self._renew(client, "not accepted"):
+            events = self._api(client, "ApiTournament/List", {"CityGuid": None, "PlayFormat": None})
         if not events:
             # logged-out users get an empty list, so an empty answer means the token is not accepted
             raise common.SourceUnavailable("the event list is empty – the access token is probably expired")
-        factions = self._api(client, "ApiFaction/List", {}, token) or []
-        decks = self._api(client, "ApiDeck/List", {"Deck": True}, token) or []
+        factions = self._api(client, "ApiFaction/List", {}) or []
+        decks = self._api(client, "ApiDeck/List", {"Deck": True}) or []
         db.execute("INSERT OR REPLACE INTO games VALUES (?,?,?,?,?)",
                    (self.key, game["id"], game["name"], json.dumps(dict(game, factions=factions, decks=decks)),
                     common.now_iso()))
@@ -95,7 +147,7 @@ class Shadeglass:
         for e in common.progress(db, client, tag, "results", todo,
                                  f"already up to date or not finished: {len(selected) - len(todo)}",
                                  lambda e: f"{e['StartDate'][:10]}  {(e.get('Name') or '')[:60]}"):
-            d = self._api(client, "ApiTournament/GetDetails", {"EntityGuid": e["EntityGuid"]}, token)
+            d = self._api(client, "ApiTournament/GetDetails", {"EntityGuid": e["EntityGuid"]})
             db.execute("INSERT OR REPLACE INTO event_details VALUES (?,?,?,?,?)",
                        (self.key, e["EntityGuid"], e.get("ModifiedDate"), json.dumps(d or {}), common.now_iso()))
 

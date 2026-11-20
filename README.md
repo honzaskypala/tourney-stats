@@ -132,8 +132,17 @@ crawler uses your token:
    `copy(JSON.parse(localStorage.getItem('ngStorage-currentUser')).token)` – the token is copied to the clipboard,
 3. save it: `pbpaste > secrets/shadeglass.token` (the `SHADEGLASS_TOKEN` environment variable works too).
 
-If the token is missing, expired or refused, the crawler prints a warning, skips Shadeglass and runs the
-other sources normally.
+The token is valid for 7 days. To have it renewed automatically, save your Shadeglass login to
+`secrets/shadeglass.login`:
+
+```json
+{"email": "you@example.com", "password": "your password"}
+```
+
+When the token is missing, expired or refused, the crawler then logs in, saves the new token to
+`secrets/shadeglass.token` and goes on. The password stays in that file only; use a password you use nowhere
+else. Without the login file, or when logging in fails, the crawler prints a warning, skips Shadeglass and
+runs the other sources normally.
 
 **BCP** shows army lists only to logged-in users with a premium subscription. Results download without it;
 for Warhammer Underworlds decklists the crawler uses your token:
@@ -584,7 +593,7 @@ on a failure. Turn it on once per clone: `git config core.hooksPath hooks`.
 | Problem | What to do |
 |---|---|
 | The script lists several candidate games | The game name is ambiguous. Use a more exact name from the list. |
-| `Shadeglass` is skipped with a warning | The Shadeglass token is missing, expired or refused. Get a new one, see [Access tokens](#access-tokens). |
+| `Shadeglass` is skipped with a warning | The Shadeglass token is missing, expired or refused and there is no working `secrets/shadeglass.login`. Get a new token or add the login, see [Access tokens](#access-tokens). |
 | "decklists cannot be downloaded from BCP" | The BCP token is missing or the account has no premium subscription. Results still download. |
 | The crawl takes hours | Expected for big games (one API call every 2 s). Interrupt it any time and run it again, or download shorter periods. |
 | The generator prints an unknown country | Add the value to the alias table in `countries.py`. |
