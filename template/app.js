@@ -1371,15 +1371,6 @@
       .map(([k, n]) => (S.factionOut[k] || k).replace("{n}", nf.format(n)).replace("{min}", M.minFactionField)).join(", ");
     if (facOut) $("footer").insertAdjacentHTML("beforeend",
       `<br>${esc(t("factionExcluded", { list: facOut, of: (S.factionOf || {})[FL_KEY] || S.factionOf.Faction }))}`);
-    // optional extra line from dashboards.json (window.TOURNEY_FOOTER in dashboards.js, see links.py);
-    // "[sources]" = this dashboard's sources ("A, B, or C" / "A, B nebo C")
-    const extra = window.TOURNEY_FOOTER;
-    const extraLine = extra && (extra[window.I18N.lang] || extra.en);
-    if (extraLine) {
-      const srcList = window.Intl && Intl.ListFormat
-        ? new Intl.ListFormat(window.I18N.lang, { type: "disjunction" }).format(D.sources) : D.sources.join(", ");
-      $("footer").insertAdjacentHTML("beforeend", `<br>${esc(extraLine.split("[sources]").join(srcList))}`);
-    }
 
     document.querySelectorAll("#tabs button").forEach((b) => b.addEventListener("click", () => { state.view = b.dataset.view; render(); }));
     document.querySelectorAll(".panel[data-goto] .led").forEach((l) => l.addEventListener("click", () => {
@@ -1451,6 +1442,16 @@
         render();
       });
       if (M.decklists) $("footer").insertAdjacentHTML("beforeend", `<br>${esc(t("decklistsFooter", { n: nf.format(M.decklists.recognised), nem: nf.format(M.decklists.nemesis) }))}`);
+    }
+    // optional extra line from dashboards.json (window.TOURNEY_FOOTER in dashboards.js, see links.py),
+    // the last line of the footer (after the decklists line too);
+    // "[sources]" = this dashboard's sources ("A, B, or C" / "A, B nebo C")
+    const extra = window.TOURNEY_FOOTER;
+    const extraLine = extra && (extra[window.I18N.lang] || extra.en);
+    if (extraLine) {
+      const srcList = window.Intl && Intl.ListFormat
+        ? new Intl.ListFormat(window.I18N.lang, { type: "disjunction" }).format(D.sources) : D.sources.join(", ");
+      $("footer").insertAdjacentHTML("beforeend", `<br>${esc(extraLine.split("[sources]").join(srcList))}`);
     }
     $("ev-map-mode").addEventListener("click", (e) => {
       const b = e.target.closest("button");
