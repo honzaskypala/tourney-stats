@@ -463,6 +463,10 @@ zkopírujte `dashboards.json-example` a upravte ho):
 detaily, třeba decklisty), přegeneruje dashboard (od `start` do dneška) do `dashboards/<slug>/` a nahraje ho pomocí
 `publish.py`.
 
+- **Další dashboardy se stahují, zatímco se generuje předchozí** (crawler většinou čeká mezi voláními API), nikdy ale
+  dva crawly (limit API) ani dvě generování (malý server) najednou; crawl hry, kterou ještě musí vygenerovat dřívější
+  dashboard, na něj počká; `--serial` to vypne. Výstup crawleru se drží, dokud se generuje předchozí dashboard, pak
+  se vypíše a dál jde rovnou; log uvádí špičkovou paměť každého crawlu a generování.
 - Dashboard se **přegeneruje, jen když se od minulého generování změnilo něco, z čeho vzniká**: data hry v databázi
   (turnaje, detaily, párování – znovu stažený stejný obsah není změna), seznam Classified týmů Kill Teamu, kód
   (`*.py`, `sources/`, `template/`) nebo jeho položka v `dashboards.json`; otisk těchto částí je
@@ -492,7 +496,7 @@ detaily, třeba decklisty), přegeneruje dashboard (od `start` do dneška) do `d
   `dashboards.json` (holé pole položek) dál funguje, jen bez řádku.
 
 ```bash
-python3 daily.py [--only SLUG] [--days 7] [--no-upload] [--force]
+python3 daily.py [--only SLUG] [--days 7] [--no-upload] [--force] [--serial]
 python3 publish.py SLUG [--all]       # ruční upload; --all = všechny soubory
 ```
 

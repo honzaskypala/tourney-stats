@@ -99,3 +99,111 @@ def test_championshub_stable_admins():
     b = dict(a, admins=list(reversed(a["admins"])))
     assert json.dumps(championshub._stable(a)) == json.dumps(championshub._stable(b))
     assert championshub._stable({"name": "no admins"}) == {"name": "no admins"}
+
+
+def _run_pipeline(games, crawl_fails=()):
+    # fake crawl/build with short sleeps; records (what, item, start, end)
+    import threading
+    import time
+    log, lock = [], threading.Lock()
+
+    def step(what, item, seconds):
+        start = time.time()
+        time.sleep(seconds)
+        with lock:
+            log.append((what, item, start, time.time()))
+
+    def crawl(item, relay):
+        relay.say("crawling " + str(item))
+        step("crawl", item, 0.05)
+        if item in crawl_fails:
+            raise RuntimeError("source down")
+        return "data " + str(item)
+
+    got = {}
+
+    def build(item, crawled):
+        got[item] = crawled
+        step("build", item, 0.2)
+        return item
+
+    items = list(range(len(games)))
+    assert daily.pipeline(items, crawl, build, daily.crawl_waits(games)) == items
+    return log, got
+
+
+def _overlap(a, b):
+    return a[2] < b[3] and b[2] < a[3]
+
+
+def test_pipeline_order():
+    # the next dashboards are crawled while the previous one is generated; never two crawls or two builds at once
+    games = [({"underworlds"}, "underworlds"), ({"kill team"}, "kill team"), ({"age of sigmar"}, "age of sigmar"),
+             ({"spearhead", "age of sigmar"}, "spearhead")]
+    log, got = _run_pipeline(games)
+    crawls = [e for e in log if e[0] == "crawl"]
+    builds = [e for e in log if e[0] == "build"]
+    assert [e[1] for e in crawls] == [0, 1, 2, 3] and [e[1] for e in builds] == [0, 1, 2, 3]
+    for steps in (crawls, builds):
+        assert not any(_overlap(a, b) for a in steps for b in steps if a is not b)
+    assert all(builds[i][2] >= crawls[i][3] for i in range(4))       # a build only after its own crawl
+    assert _overlap(crawls[1], builds[0])                             # crawl #2 runs beside build #1
+    assert got == {i: "data " + str(i) for i in range(4)}
+
+
+def test_pipeline_same_game_waits():
+    # a crawl of a game an earlier dashboard reads waits until that dashboard is generated
+    assert daily.crawl_waits([({"underworlds"}, "underworlds"), ({"kill team"}, "kill team"),
+                              ({"underworlds"}, "underworlds")]) == [[], [], [0]]
+    assert daily.crawl_waits([({"age of sigmar"}, "age of sigmar"), ({"spearhead", "age of sigmar"}, "spearhead")]) \
+        == [[], []]
+    assert daily.crawl_waits([({"spearhead", "age of sigmar"}, "spearhead"), ({"age of sigmar"}, "age of sigmar")]) \
+        == [[], [0]]
+    log, _ = _run_pipeline([({"a"}, "a"), ({"a"}, "a")])
+    crawl2 = next(e for e in log if e[:2] == ("crawl", 1))
+    build1 = next(e for e in log if e[:2] == ("build", 0))
+    assert crawl2[2] >= build1[3]
+
+
+def test_pipeline_crawl_fails():
+    # a crawl that raised: its dashboard is still built (on the data already stored), nothing hangs
+    import contextlib
+    import io
+    with contextlib.redirect_stderr(io.StringIO()) as err:      # the traceback goes to the daily log
+        _, got = _run_pipeline([({"a"}, "a"), ({"b"}, "b")], crawl_fails=(0,))
+    assert "source down" in err.getvalue()
+    assert got == {0: None, 1: "data 1"}
+
+
+def test_relay():
+    # a crawl's output is kept until its dashboard's turn comes, then shown in order and passed straight through
+    import contextlib
+    import io
+    out, console = io.BytesIO(), io.StringIO()
+    relay = daily.Relay(out)
+    with contextlib.redirect_stdout(console):
+        relay.say("since")
+        relay.write(b"crawler 1\n")
+        relay.write(b"crawler 2\n")
+        assert console.getvalue() == "" and out.getvalue() == b""
+        relay.go_live()
+        assert console.getvalue() == "since\n" and out.getvalue() == b"crawler 1\ncrawler 2\n"
+        relay.write(b"crawler 3\n")
+        relay.say("peak")
+    assert out.getvalue() == b"crawler 1\ncrawler 2\ncrawler 3\n" and console.getvalue() == "since\npeak\n"
+
+
+def test_pipeline_live_when_previous_built():
+    # the first crawl prints at once; a later one as soon as the previous dashboard is built, not after its end
+    import time
+    live = {}
+
+    def crawl(item, relay):
+        live[item, "start"] = relay._live
+        time.sleep(0.4 if item else 0.05)
+        live[item, "end"] = relay._live
+        return True
+
+    daily.pipeline([0, 1], crawl, lambda item, crawled: time.sleep(0.1), [[], []])
+    # (0, "start") may come before this thread's go_live – what was held is shown at once then
+    assert (live[0, "end"], live[1, "start"], live[1, "end"]) == (True, False, True)

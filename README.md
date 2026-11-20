@@ -472,6 +472,11 @@ copy `dashboards.json-example` and edit it):
 such as decklists, are picked up), regenerates the dashboard (from `start` until today) into `dashboards/<slug>/` and
 uploads it with `publish.py`.
 
+- **The next dashboards are downloaded while the previous one is generated** (the crawler mostly waits between
+  API calls), but never two crawls (the API limit) or two generations (a small server) at once; a crawl of a game an
+  earlier dashboard still has to generate waits for it; `--serial` turns this off. The crawler's console output is
+  kept while the previous dashboard is generated, then shown and passed straight through; the log gives the peak
+  memory of every crawl and generation.
 - A dashboard is **regenerated only when something it is made of changed** since its last generation: the game's
   data in the database (events, details, pairings – a re-download with the same content is no change), the Kill
   Team Classified list, the code (`*.py`, `sources/`, `template/`) or its entry in `dashboards.json`; a fingerprint
@@ -502,7 +507,7 @@ uploads it with `publish.py`.
   `dashboards.json` (a bare list of the entries) still works, without the line.
 
 ```bash
-python3 daily.py [--only SLUG] [--days 7] [--no-upload] [--force]
+python3 daily.py [--only SLUG] [--days 7] [--no-upload] [--force] [--serial]
 python3 publish.py SLUG [--all]       # upload by hand; --all = every file
 ```
 

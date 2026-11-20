@@ -4,6 +4,9 @@
 For every dashboard: download the events from --days days before the game's newest stored event (so a pause
 of the job leaves no gap) until today again, including events already in the database (organisers add details
 such as decklists after an event), regenerate the dashboard into dashboards/<slug>/ and upload the changed files to the web hosting (publish.py).
+The next dashboards are downloaded while the previous one is generated – never two crawls (the API limit) or two
+generations (a small server) at once (--serial: one after another); the crawler's console output is kept until its
+dashboard's turn comes, then shown and passed straight through.
 
 A dashboard is regenerated only when something it is made of changed since its last generation: the game's
 data in the database, the Kill Team Classified list, the code (*.py, sources/, template/) or the generator's
@@ -23,7 +26,10 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
+import threading
 import time
+import traceback
 
 import common
 import generate
@@ -44,10 +50,24 @@ def load_config():
     return links.load_config(CONFIG)
 
 
-def run(*args):
-    """Run one of the project's scripts with the same Python; True when it succeeded."""
-    print("  $ " + " ".join(args))
-    return subprocess.call([sys.executable] + list(args), cwd=HERE) == 0
+def run(*args, relay=None):
+    """Run one of the project's scripts with the same Python; True when it succeeded. Prints the command and the
+    script's peak memory – through `relay` (a Relay) with the script's console output too, when given."""
+    say = relay.say if relay else print
+    say("  $ " + " ".join(args))
+    if relay:
+        # -u: the output passes through the pipe at once, not when Python's buffer is full
+        p = subprocess.Popen([sys.executable, "-u"] + list(args), cwd=HERE,
+                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        for data in iter(lambda: os.read(p.stdout.fileno(), 65536), b""):
+            relay.write(data)
+        p.stdout.close()
+    else:
+        p = subprocess.Popen([sys.executable] + list(args), cwd=HERE)
+    _, status, usage = os.wait4(p.pid, 0)         # the rusage of this child alone (a crawl may run beside a generate)
+    p.returncode = os.WEXITSTATUS(status) if os.WIFEXITED(status) else -1
+    say(f"  peak memory {usage.ru_maxrss / (1024 * 1024 if sys.platform == 'darwin' else 1024):.0f} MB")
+    return p.returncode == 0
 
 
 def _hash(*values):
@@ -158,17 +178,83 @@ def crawl_start(db, found, floor, days, today=None):
     return max(common.parse_date(newest) - dt.timedelta(days=days), common.parse_date(floor)).isoformat()
 
 
-def update(d, days, upload, force=False):
-    """Crawl, generate (only when something changed) and upload one dashboard; True when everything succeeded."""
+class Relay:
+    """Console output of a crawl (its lines and the crawler's output): kept while the previous dashboard is still
+    being generated – the output in a temporary file on disk (not in /tmp, RAM on a small server), removed when
+    closed – then shown at once when its dashboard's turn comes (go_live) and from then on passed straight through."""
+
+    def __init__(self, out=None):
+        self._out = out           # binary stream for the crawler's output (default: the console, sys.__stdout__)
+        self._lock = threading.Lock()
+        self._live = False
+        self._held = []           # in order: lines to print, byte counts of the output kept in the file
+        self._file = None
+
+    def _raw(self, data):
+        sys.stdout.flush()
+        if self._out is None:
+            sys.__stdout__.flush()
+            sys.__stdout__.buffer.write(data)
+            sys.__stdout__.buffer.flush()
+        else:
+            self._out.write(data)
+
+    def say(self, line):
+        with self._lock:
+            if self._live:
+                print(line)
+                sys.stdout.flush()
+            else:
+                self._held.append(line)
+
+    def write(self, data):
+        with self._lock:
+            if self._live:
+                self._raw(data)
+                return
+            if self._file is None:
+                self._file = tempfile.TemporaryFile(dir=common.LOG_DIR)
+            self._file.write(data)
+            self._held.append(len(data))
+
+    def go_live(self):
+        with self._lock:
+            if self._file:
+                self._file.seek(0)
+            for item in self._held:
+                if isinstance(item, str):
+                    print(item)
+                else:
+                    self._raw(self._file.read(item))
+            sys.stdout.flush()
+            self._held = []
+            if self._file:
+                self._file.close()
+                self._file = None
+            self._live = True
+
+
+def crawl(d, days, relay):
+    """Download the dashboard's game again (may run on a thread beside the previous dashboard's generate, so it
+    prints through `relay`); True when it succeeded."""
     db = common.open_db(os.path.join(HERE, common.DEFAULT_DB), create=False)
     try:
         found = sources.resolve(db, d["game"], sources.SOURCES)[1]   # no API: only games the crawler knows
         since = crawl_start(db, found, d["start"], days)
     finally:
         db.close()   # an open connection must not block the crawler's writes
-    print(f"  crawling since {since}")
+    relay.say(f"  crawling since {since}")
+    started = time.time()
+    ok = run("crawl.py", "--game", d["game"], "--start", since, "--refresh", relay=relay)
+    relay.say(f"  crawl in {(time.time() - started) / 60:.0f} min")
+    return ok
+
+
+def build(d, crawled, upload, force=False):
+    """Generate (only when something changed) and upload one dashboard after its crawl (`crawled`: True when the
+    crawl succeeded); True when everything succeeded."""
+    ok = bool(crawled)
     # a failed crawl (e.g. a source is down) still leaves usable data: generate anyway
-    ok = run("crawl.py", "--game", d["game"], "--start", since, "--refresh")
     out = os.path.join(HERE, "dashboards", d["slug"])
     started = time.time()
     parts = fingerprint(d)
@@ -196,6 +282,59 @@ def update(d, days, upload, force=False):
     return ok
 
 
+def crawl_waits(games):
+    """games: (names of the games a dashboard reads, the game its crawl downloads) per dashboard → per dashboard, the
+    earlier dashboards whose generation must end before its crawl starts (they read the game it writes)."""
+    return [[i for i in range(j) if games[j][1] in games[i][0]] for j in range(len(games))]
+
+
+def pipeline(items, crawl, build, waits, announce=None):
+    """crawl(item, relay) one after another on a background thread, build(item, crawled) on this one as soon as the
+    item's crawl ended: the next dashboard is downloaded while the previous one is generated, but never two crawls
+    (the API limit) or two builds (one CPU core, little RAM) at once. waits: crawl_waits(). The crawl's output (its
+    Relay) is shown when this thread starts waiting for it, after announce(item). A crawl that raised gives None to
+    build. Returns the builds' results."""
+    relays = [Relay() for _ in items]
+    crawled = [None] * len(items)
+    crawl_done = [threading.Event() for _ in items]
+    build_done = [threading.Event() for _ in items]
+
+    def crawler():
+        for j, item in enumerate(items):
+            for i in waits[j]:
+                build_done[i].wait()
+            try:
+                crawled[j] = crawl(item, relays[j])
+            except Exception:  # noqa: BLE001 – the build still runs on the data already stored
+                traceback.print_exc()
+            finally:
+                crawl_done[j].set()
+
+    threading.Thread(target=crawler, daemon=True).start()
+    results = []
+    for j, item in enumerate(items):
+        if announce:
+            announce(item)
+        relays[j].go_live()
+        crawl_done[j].wait()
+        try:
+            results.append(build(item, crawled[j]))
+        finally:
+            build_done[j].set()
+    return results
+
+
+def games_of(d):
+    """(names of the games the dashboard reads, the game its crawl downloads) for crawl_waits()."""
+    db = common.open_db(os.path.join(HERE, common.DEFAULT_DB), create=False)
+    try:
+        name = sources.resolve(db, d["game"], sources.SOURCES)[0]   # no API: only games the crawler knows
+    finally:
+        db.close()
+    host = generate.host_game(name)[0]
+    return {common.norm(g) for g in (name, host) if g}, common.norm(name)
+
+
 def remove_old_logs():
     limit = time.time() - KEEP_LOGS_DAYS * 86400
     for name in os.listdir(common.LOG_DIR):
@@ -210,22 +349,31 @@ def main():
     ap.add_argument("--days", type=int, default=7, help="re-download events from N days before the game's newest stored event (default 7)")
     ap.add_argument("--no-upload", action="store_true", help="do not upload to the web hosting")
     ap.add_argument("--force", action="store_true", help="generate the dashboards even when nothing changed")
+    ap.add_argument("--serial", action="store_true",
+                    help="do not download the next dashboard while the previous one is generated (e.g. when it swaps)")
     args = ap.parse_args()
     common.start_log("daily", "all")
     config = load_config()
     unknown = set(args.only or []) - {d["slug"] for d in config["dashboards"]}
     if unknown:
         sys.exit(f"Unknown dashboards: {', '.join(sorted(unknown))} (see dashboards.json)")
-    failed = []
+    todo = []
     for d in config["dashboards"]:
         if args.only and d["slug"] not in args.only:
             continue
         if d.get("manual") and not args.only:     # updated by hand elsewhere: only listed in the dashboards' menus
             print(f"=== {d['slug']}: manual – skipped (listed only, run with --only {d['slug']} to update)")
             continue
-        print(f"=== {d['slug']} ({d['game']}, since {d['start']})")
-        if not update(d, args.days, not args.no_upload, args.force):
-            failed.append(d["slug"])
+        todo.append(d)
+
+    if args.serial:     # each crawl waits for the previous dashboard's generation
+        waits = [[j - 1] if j else [] for j in range(len(todo))]
+    else:
+        waits = crawl_waits([games_of(d) for d in todo])
+    results = pipeline(todo, lambda d, relay: crawl(d, args.days, relay),
+                       lambda d, crawled: build(d, crawled, not args.no_upload, args.force), waits,
+                       announce=lambda d: print(f"=== {d['slug']} ({d['game']}, since {d['start']})"))
+    failed = [d["slug"] for d, ok in zip(todo, results) if not ok]
     remove_old_logs()
     if failed:
         sys.exit(f"Failed: {', '.join(failed)} – see the logs above")
