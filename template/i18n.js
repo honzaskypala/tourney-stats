@@ -1,7 +1,9 @@
 /* Dashboard translations. The language comes from the browser / OS settings
    (navigator.languages); Slovak readers get Czech (the two languages are mutually intelligible); if none of
    them is supported, English is used.
-   New language = add a block with the same keys to STR. */
+   New language = add a block with the same keys to STR.
+   generate.english_texts reads STR.en to put the English texts into index.html: keep it JSON-like (double-quoted
+   strings, no functions or variables; unquoted keys, trailing commas and // comments are fine). */
 window.I18N = (function () {
   "use strict";
   const STR = {
@@ -207,7 +209,8 @@ window.I18N = (function () {
     const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
     el.innerHTML = `<span class="long">${esc(long)}</span><span class="short">${esc(short)}</span>`;
   }
-  // static texts in HTML: data-i18n (text; a key + "Short" text is shown on phones), data-i18n-ph (placeholder)
+  // static texts in HTML: data-i18n (text; a key + "Short" text is shown on phones), data-i18n-ph (placeholder),
+  // data-i18n-faction (the factions tab)
   function apply(root = document) {
     document.documentElement.lang = lang;
     // the meta description from dashboards.json (see links.py): every language is in data-<lang>
@@ -219,6 +222,11 @@ window.I18N = (function () {
       setText(el, t(el.dataset.i18n), typeof short === "string" ? short : null);
     });
     root.querySelectorAll("[data-i18n-ph]").forEach((el) => { el.placeholder = t(el.dataset.i18nPh); });
+    // the factions tab: the game's faction label (meta.factionLabel, e.g. "Warband") in the plural
+    root.querySelectorAll("[data-i18n-faction]").forEach((el) => {
+      const key = el.dataset.i18nFaction;
+      el.textContent = S.factionPlural[key] || key;
+    });
   }
   // count with the right plural form: plural("eventsN", 2, "2") → "2 turnaje"
   const rules = new Intl.PluralRules(S.locale);

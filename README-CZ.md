@@ -513,7 +513,8 @@ detaily, třeba decklisty), přegeneruje dashboard (od `start` do dneška) do `d
   zapíše název hry do `<title>` („Kill Team – tournament stats“; dashboard pak titulek přepne do svého jazyka),
   značky Open Graph pro náhledy odkazů (`og:title`, `og:description` anglicky) a u položky s `url`
   `<link rel="canonical">` a `og:url` s touto adresou. Název hry a podtitulek (období a zdroje) jsou v obou jazycích
-  stejné, proto je `generate.py` zapíše rovnou do stránky.
+  stejné, proto je `generate.py` zapíše rovnou do stránky; ostatní statické texty (záložky, nadpisy panelů,
+  poznámky) se tam zapíšou anglicky a česká verze je při otevření přepne.
 
 ```bash
 python3 daily.py [--only SLUG] [--days 7] [--no-upload] [--force] [--serial]

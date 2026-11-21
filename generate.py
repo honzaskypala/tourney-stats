@@ -685,14 +685,44 @@ def fill_header(page, meta, data):
     return page.replace('<div class="subtitle" id="subtitle"></div>', subtitle, 1)
 
 
+# STR.en of i18n.js is JSON apart from unquoted keys, trailing commas and // comments
+JS_TOKEN = re.compile(r'("(?:[^"\\]|\\.)*")|//[^\n]*|\b([A-Za-z_]\w*)\s*:|,(?=\s*[}\]])')
+
+
+def english_texts():
+    """The English texts of the dashboard (STR.en of template/i18n.js) as a dict."""
+    with open(os.path.join(TEMPLATE, "i18n.js"), encoding="utf-8") as fh:
+        src = fh.read()
+    block = src[src.index("    en: {") + len("    en: "):src.index("\n    cs: {")].rstrip().rstrip(",")
+    return json.loads(JS_TOKEN.sub(lambda m: m.group(1) or ('"%s":' % m.group(2) if m.group(2) else ""), block))
+
+
+def fill_texts(page, en, faction_label):
+    """index.html `page` with the English texts in place (data-i18n elements – with the phone variant of a key +
+    "Short" as i18n.apply makes it –, data-i18n-ph placeholders, the factions tab with its data-i18n-faction), so crawlers see them; i18n.js
+    switches them to the reader's language."""
+    def text(m):
+        key = m.group(3)
+        short = en.get(key + "Short")
+        inner = (html.escape(en[key], quote=False) if not isinstance(short, str) else
+                 '<span class="long">%s</span><span class="short">%s</span>' % (html.escape(en[key]), html.escape(short)))
+        return m.group(1) + inner + m.group(4)
+    page = re.sub(r'(<(\w+)\b[^>]*\bdata-i18n="(\w+)"[^>]*>)(</\2>)', text, page)
+    page = re.sub(r'data-i18n-ph="(\w+)"', lambda m: '%s placeholder="%s"' % (m.group(0), html.escape(en[m.group(1)])), page)
+    tab = en["factionPlural"].get(faction_label, faction_label)
+    return page.replace('id="tab-factions"></button>', 'id="tab-factions" data-i18n-faction="%s">%s</button>'
+                        % (html.escape(faction_label), html.escape(tab, quote=False)), 1)
+
+
 def write_index(out, meta, data):
-    """index.html with the header (fill_header) and ?v=<content hash> on every script, stylesheet and the icon:
+    """index.html with the header (fill_header), the English texts (fill_texts) and ?v=<content hash> on every script, stylesheet and the icon:
     browsers cache them hard, so a changed file needs a new URL (on the web hosting, not only via file://)."""
     def versioned(m):
         with open(os.path.join(out, m.group(2)), "rb") as fh:
             return f'{m.group(1)}="{m.group(2)}?v={hashlib.sha1(fh.read()).hexdigest()[:10]}"'
     with open(os.path.join(TEMPLATE, "index.html"), encoding="utf-8") as fh:
         page = fill_header(re.sub(r'\b(src|href)="([\w.-]+\.(?:js|css|ico))"', versioned, fh.read()), meta, data)
+    page = fill_texts(page, english_texts(), meta["factionLabel"])
     with open(os.path.join(out, "index.html"), "w", encoding="utf-8") as fh:
         fh.write(page)
 

@@ -524,7 +524,9 @@ uploads it with `publish.py`.
   it is uploaded. Together with it go the game's name in `<title>` ("Kill Team – tournament stats"; the dashboard
   then sets the title in its language), Open Graph tags for link previews (`og:title`, `og:description` in English)
   and, for an entry with a `url`, `<link rel="canonical">` and `og:url` with that URL. The game's name and the
-  subtitle (period and sources) are the same in both languages, so `generate.py` writes them straight into the page.
+  subtitle (period and sources) are the same in both languages, so `generate.py` writes them straight into the page;
+  the other static texts (tabs, panel titles, notes) are written there in English and the Czech dashboard switches
+  them when it opens.
 
 ```bash
 python3 daily.py [--only SLUG] [--days 7] [--no-upload] [--force] [--serial]

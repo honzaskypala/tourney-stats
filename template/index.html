@@ -6,6 +6,7 @@
 <title>Tournament stats</title>
 <link rel="stylesheet" href="style.css">
 <link rel="icon" href="favicon.ico">
+<script src="i18n.js"></script>
 </head>
 <body>
 <header class="top">
@@ -245,9 +246,9 @@
   <footer id="footer"></footer>
 </main>
 
+<script>if (window.I18N.lang !== "en") window.I18N.apply();   // before the big scripts: no English flash</script>
 <script src="echarts.min.js"></script>
 <script src="world.js"></script>
-<script src="i18n.js"></script>
 <script src="data.js"></script>
 <script src="dashboards.js"></script>
 <script src="app.js"></script>

@@ -1,4 +1,7 @@
 """Generator rules (generate.py): excluded events, leagues, rounds, Grand Tournaments, duplicates, factions."""
+import os
+import re
+
 import generate
 
 
@@ -320,3 +323,28 @@ def test_fill_header_puts_name_and_subtitle_into_the_html():
         '<h1 id="title">Kill Team &amp; co</h1>\n    <div class="subtitle" id="subtitle" title="Best Coast Pairings + Shadeglass">'
         '2018-01-01 – 2026-11-21<span class="sep"> · </span><span class="srcs">BCP+SG</span></div>\n')
     assert '<span class="srcs">Best Coast Pairings</span>' in generate.fill_header(page, meta, {"sources": ["Best Coast Pairings"]})
+
+
+def test_english_texts_from_i18n_js():
+    en = generate.english_texts()
+    assert en["overview"] == "Overview" and en["gtOnlyShort"] == "GT" and en["factionPlural"]["Warband"] == "Warbands"
+    assert isinstance(en["minEntriesShort"], dict)                       # plural forms, not a phone variant
+
+
+def test_fill_texts_puts_english_into_the_html():
+    page = ('<button data-view="overview" class="on" data-i18n="overview"></button>\n'
+            '<span data-i18n="gtOnly"></span><span data-i18n="minEntries"></span>\n'
+            '<input class="search" data-i18n-ph="ph">\n<button data-view="factions" id="tab-factions"></button>\n')
+    en = {"overview": "Overview & co", "gtOnly": "Grand Tournaments only", "gtOnlyShort": "GT",
+          "minEntries": "Minimum entries:", "minEntriesShort": {"one": "{n}"}, "ph": "Search \"x\"",
+          "factionPlural": {"Warband": "Warbands"}}
+    assert generate.fill_texts(page, en, "Warband") == (
+        '<button data-view="overview" class="on" data-i18n="overview">Overview &amp; co</button>\n'
+        '<span data-i18n="gtOnly"><span class="long">Grand Tournaments only</span><span class="short">GT</span></span>'
+        '<span data-i18n="minEntries">Minimum entries:</span>\n'
+        '<input class="search" data-i18n-ph="ph" placeholder="Search &quot;x&quot;">\n'
+        '<button data-view="factions" id="tab-factions" data-i18n-faction="Warband">Warbands</button>\n')
+    assert 'data-i18n-faction="Kill teams">Kill teams</button>' in generate.fill_texts(page, en, "Kill teams")   # no plural: as it is
+    with open(os.path.join(generate.TEMPLATE, "index.html"), encoding="utf-8") as fh:
+        filled = generate.fill_texts(fh.read(), generate.english_texts(), "Faction")
+    assert not re.search(r'data-i18n="\w+"[^>]*></', filled)                 # every text of the template filled

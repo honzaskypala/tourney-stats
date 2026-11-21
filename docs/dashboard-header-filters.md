@@ -3,6 +3,12 @@
 - Language follows the browser (cs – Slovak gets Czech too, agreed with the user –, otherwise English) and light/dark follows the OS – no switchers.
 - The game's name (`#title`) and the subtitle (`#subtitle`: "start – end · BCP+CH", all sources in its tooltip) are
   the same in every language: `generate.fill_header` writes them into `index.html` (for crawlers), `app.js` does not.
+- The static texts of `index.html` (`data-i18n`, `data-i18n-ph`, the factions tab with `data-i18n-faction` = the
+  game's `meta.factionLabel`, translated through `factionPlural`) are written in English by
+  `generate.fill_texts` (from `STR.en` of `i18n.js`, `generate.english_texts`); `I18N.apply` switches them to Czech when
+  it opens. `i18n.js` is loaded in `<head>` and an inline `I18N.apply()` follows the page body, before the big scripts:
+  loaded after them (ECharts, data), the tabs row flashed in English while the browser waited for them; as the first
+  script at the end of `<body>` it still flashed briefly while `i18n.js` itself was loading.
 - The sticky header (`.top`: game name, tabs, global filters; `--page`) has a faint tint of the game's colour so games
   are told apart at a glance (agreed with the user: only a slight tint, only the header – the statistics below stay neutral): `app.js` `GAME_TINT` (exact names only,
   not spin-offs) → `html[data-game]` in `style.css` – Underworlds crimson, AoS scarlet, Kill Team orange, 40k slate
