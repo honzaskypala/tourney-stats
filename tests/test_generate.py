@@ -310,3 +310,13 @@ def test_edition_start():
     assert generate.edition_start("Warhammer 40,000", ["2026-01-01", "2026-11-01"]) == ("2026-06-20", 11)
     assert generate.edition_start("Warhammer 40,000: Kill Team", ["2024-01-01", "2026-11-01"]) == none
     assert generate.edition_start("Magic: The Gathering", ["2020-01-01", "2026-06-01"]) == none     # other games
+
+
+def test_fill_header_puts_name_and_subtitle_into_the_html():
+    page = '<h1 id="title"></h1>\n    <div class="subtitle" id="subtitle"></div>\n'
+    meta = {"game": "Kill Team & co", "start": "2018-01-01", "end": "2026-11-21"}
+    data = {"sources": ["Best Coast Pairings", "Shadeglass"], "sourcesShort": ["BCP", "SG"]}
+    assert generate.fill_header(page, meta, data) == (
+        '<h1 id="title">Kill Team &amp; co</h1>\n    <div class="subtitle" id="subtitle" title="Best Coast Pairings + Shadeglass">'
+        '2018-01-01 – 2026-11-21<span class="sep"> · </span><span class="srcs">BCP+SG</span></div>\n')
+    assert '<span class="srcs">Best Coast Pairings</span>' in generate.fill_header(page, meta, {"sources": ["Best Coast Pairings"]})

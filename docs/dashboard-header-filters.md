@@ -1,6 +1,8 @@
 # Dashboard: header, filters, periods (agreed with the user)
 
 - Language follows the browser (cs – Slovak gets Czech too, agreed with the user –, otherwise English) and light/dark follows the OS – no switchers.
+- The game's name (`#title`) and the subtitle (`#subtitle`: "start – end · BCP+CH", all sources in its tooltip) are
+  the same in every language: `generate.fill_header` writes them into `index.html` (for crawlers), `app.js` does not.
 - The sticky header (`.top`: game name, tabs, global filters; `--page`) has a faint tint of the game's colour so games
   are told apart at a glance (agreed with the user: only a slight tint, only the header – the statistics below stay neutral): `app.js` `GAME_TINT` (exact names only,
   not spin-offs) → `html[data-game]` in `style.css` – Underworlds crimson, AoS scarlet, Kill Team orange, 40k slate

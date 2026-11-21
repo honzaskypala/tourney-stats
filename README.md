@@ -523,7 +523,8 @@ uploads it with `publish.py`.
   `cs` when it opens. It is written into `index.html` locally whenever a dashboard is generated and on the web whenever
   it is uploaded. Together with it go the game's name in `<title>` ("Kill Team – tournament stats"; the dashboard
   then sets the title in its language), Open Graph tags for link previews (`og:title`, `og:description` in English)
-  and, for an entry with a `url`, `<link rel="canonical">` and `og:url` with that URL.
+  and, for an entry with a `url`, `<link rel="canonical">` and `og:url` with that URL. The game's name and the
+  subtitle (period and sources) are the same in both languages, so `generate.py` writes them straight into the page.
 
 ```bash
 python3 daily.py [--only SLUG] [--days 7] [--no-upload] [--force] [--serial]

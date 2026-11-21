@@ -14,6 +14,7 @@ import contextlib
 import datetime as dt
 import difflib
 import hashlib
+import html
 import json
 import os
 import re
@@ -673,14 +674,25 @@ def write_excel(path, data, meta, lang):
     wb.save(path)
 
 
-def write_index(out):
-    """index.html with ?v=<content hash> on every script, stylesheet and the icon: browsers cache them hard,
-    so a changed file needs a new URL (on the web hosting, not only via file://)."""
+def fill_header(page, meta, data):
+    """index.html `page` with the game's name in <h1 id="title"> and the subtitle "start – end · BCP+CH" (all the
+    sources in its tooltip) – the same in every language, so they are in the HTML for crawlers, not made by app.js."""
+    short = data.get("sourcesShort") or data["sources"]
+    subtitle = ('<div class="subtitle" id="subtitle" title="%s">%s – %s<span class="sep"> · </span>'
+                '<span class="srcs">%s</span></div>' % (html.escape(" + ".join(data["sources"])), html.escape(meta["start"]),
+                                                       html.escape(meta["end"]), html.escape("+".join(short))))
+    page = page.replace('<h1 id="title"></h1>', '<h1 id="title">%s</h1>' % html.escape(meta["game"]), 1)
+    return page.replace('<div class="subtitle" id="subtitle"></div>', subtitle, 1)
+
+
+def write_index(out, meta, data):
+    """index.html with the header (fill_header) and ?v=<content hash> on every script, stylesheet and the icon:
+    browsers cache them hard, so a changed file needs a new URL (on the web hosting, not only via file://)."""
     def versioned(m):
         with open(os.path.join(out, m.group(2)), "rb") as fh:
             return f'{m.group(1)}="{m.group(2)}?v={hashlib.sha1(fh.read()).hexdigest()[:10]}"'
     with open(os.path.join(TEMPLATE, "index.html"), encoding="utf-8") as fh:
-        page = re.sub(r'\b(src|href)="([\w.-]+\.(?:js|css|ico))"', versioned, fh.read())
+        page = fill_header(re.sub(r'\b(src|href)="([\w.-]+\.(?:js|css|ico))"', versioned, fh.read()), meta, data)
     with open(os.path.join(out, "index.html"), "w", encoding="utf-8") as fh:
         fh.write(page)
 
@@ -820,7 +832,7 @@ def main():
         fh.write(";\n")
     links.write_about(out, name, start, end, data["sources"])
     links.write_local(out)         # before write_index: its ?v= hash of dashboards.js
-    write_index(out)
+    write_index(out, meta, data)
     links.write_description(out)   # after write_index: it writes index.html anew from the template
     for lang, xlsx in (meta["excel"] or {}).items():
         write_excel(os.path.join(out, xlsx), data, meta, lang)

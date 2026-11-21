@@ -512,7 +512,8 @@ detaily, třeba decklisty), přegeneruje dashboard (od `start` do dneška) do `d
   Do `index.html` se zapíše lokálně při každém generování dashboardu a na webu při každém uploadu. Spolu s ním se
   zapíše název hry do `<title>` („Kill Team – tournament stats“; dashboard pak titulek přepne do svého jazyka),
   značky Open Graph pro náhledy odkazů (`og:title`, `og:description` anglicky) a u položky s `url`
-  `<link rel="canonical">` a `og:url` s touto adresou.
+  `<link rel="canonical">` a `og:url` s touto adresou. Název hry a podtitulek (období a zdroje) jsou v obou jazycích
+  stejné, proto je `generate.py` zapíše rovnou do stránky.
 
 ```bash
 python3 daily.py [--only SLUG] [--days 7] [--no-upload] [--force] [--serial]

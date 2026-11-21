@@ -1352,11 +1352,7 @@
     const tint = GAME_TINT[M.game.toLowerCase().replace(/[^a-z0-9 ]/g, "").replace(/\s+/g, " ").trim()];
     if (tint) document.documentElement.dataset.game = tint;
     document.title = t("pageTitle", { game: M.game });
-    $("title").textContent = M.game;
-    renderDashLinks();
-    $("subtitle").innerHTML = `${esc(M.start)} – ${esc(M.end)}<span class="sep"> · </span>`
-      + `<span class="srcs">${esc((D.sourcesShort || D.sources).join("+"))}</span>`;
-    $("subtitle").title = D.sources.join(" + ");
+    renderDashLinks();   // the game's name and the subtitle are in index.html (generate.fill_header)
     $("tab-factions").textContent = FLP;
     const xlsx = M.excel && (M.excel[window.I18N.lang] || M.excel.en);
     if (xlsx) { const a = $("excel"); a.href = xlsx; a.hidden = false; }
