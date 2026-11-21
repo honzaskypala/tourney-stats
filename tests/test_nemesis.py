@@ -128,3 +128,29 @@ def test_first_edition():
     assert got["edition"] == 1 and got["decks"] == ["Power Unbound"] and got["nemesis"], got
     only_own = parse(date=FIRST, text="\n".join(f"Steelheart card {i}" for i in range(1, 31)))
     assert only_own["decks"] == [] and not only_own["nemesis"], only_own
+
+
+def test_first_edition_catalogue_downloaded_only_when_missing():
+    # the finished 1st edition (~23 MB page, ~90 MB of RAM) is downloaded only when the table has none of its cards –
+    # the daily crawl runs with --refresh every day; the 2nd edition is downloaded on every crawl
+    row = '<tr><th scope="row">{c}</th>' + "".join(f'<td data-sort="{v}">x</td>' for v in
+                                                   ("Card {c}", "Universal", "Ploy", "", "1", "", "Deck {e}")) + "</tr>"
+
+    class Client:
+        def __init__(self):
+            self.urls = []
+
+        def request(self, url, raw=False):
+            self.urls.append(url)
+            e = 1 if url == wu_nemesis.CATALOG_URL[1] else 2
+            return "<table><tr>head" + "".join(row.format(c=f"C{i}", e=e) for i in range(150))
+
+    db = sqlite3.connect(":memory:")
+    db.executescript(common.SCHEMA)
+    client = Client()
+    wu_nemesis.update_catalog(db, client)                       # empty database: both editions
+    assert client.urls == [wu_nemesis.CATALOG_URL[2], wu_nemesis.CATALOG_URL[1]], client.urls
+    assert db.execute("SELECT count(*) FROM cards WHERE edition = 1").fetchone()[0] == 150
+    client.urls = []
+    wu_nemesis.update_catalog(db, client)                       # 1st edition stored: only the 2nd
+    assert client.urls == [wu_nemesis.CATALOG_URL[2]], client.urls

@@ -409,7 +409,8 @@ in several Rivals decks can come from any of them.
 
 **Card catalogue**: the crawler downloads the cards of all Rivals decks of the Nemesis format from
 [UnderworldsDB](https://www.underworldsdb.com) into the `cards` table – the 2nd edition on every run (a new deck
-appears as soon as UnderworldsDB lists it), the finished 1st edition once (again with `--refresh`).
+appears as soon as UnderworldsDB lists it), the finished 1st edition only when the database has none of its cards (not with `--refresh` – the page has
+~23 MB).
 
 **Where decklists come from**: ChampionsHub and Shadeglass registrations store the two chosen decks; Shadeglass and
 New Recruit lists and BCP army lists are free text (BCP needs a premium account, see

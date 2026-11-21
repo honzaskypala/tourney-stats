@@ -2,7 +2,7 @@
 
 **Nemesis decks** (`wu_nemesis.py`, Warhammer Underworlds only – `applies(game name)`): the card
 catalogue (`cards` table) comes from UnderworldsDB's `dbdata.php` (2nd edition on every crawl, 1st
-edition `/1.0/` once); sources put a `decklist` ({decks} from a form and/or free `text`) on each
+edition `/1.0/` only when the table has none of its cards, not with `--refresh`: ~23 MB page, ~90 MB of RAM); sources put a `decklist` ({decks} from a form and/or free `text`) on each
 result; `Catalog.parse` recognises it (UDB link codes → card names → deck names/abbreviations) and the
 generator builds `data.nemesis` (decks, abbreviations, cards, lists → result index).
 

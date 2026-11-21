@@ -402,7 +402,8 @@ balíčcích, může pocházet z kteréhokoli z nich.
 
 **Katalog karet**: crawler stahuje karty všech Rivals balíčků pro formát Nemesis z
 [UnderworldsDB](https://www.underworldsdb.com) do tabulky `cards` – 2. edici při každém spuštění (nový balíček se
-objeví, jakmile ho UnderworldsDB zařadí), uzavřenou 1. edici jednou (znovu s `--refresh`).
+objeví, jakmile ho UnderworldsDB zařadí), uzavřenou 1. edici jen tehdy, když v databázi žádné její karty nejsou (ani s `--refresh` ne – stránka má
+~23 MB).
 
 **Odkud jsou decklisty**: registrace na ChampionsHub a Shadeglass ukládají oba zvolené balíčky; seznamy ze Shadeglass
 a New Recruit a army listy z BCP jsou volný text (BCP vyžaduje prémiový účet, viz

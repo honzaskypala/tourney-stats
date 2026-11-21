@@ -48,7 +48,7 @@ def main():
         g = found.get(src.key)
         print(f"  {src.label}: " + (f"{g['name']} (id {g['id']})" if g else "not available – skipped"))
     if wu_nemesis.applies(name):
-        wu_nemesis.update_catalog(db, client, args.refresh)
+        wu_nemesis.update_catalog(db, client)
 
     failed = []
     for src in selected:

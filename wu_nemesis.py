@@ -12,8 +12,8 @@ Card catalogue (table `cards`, one row per card and edition) comes from Underwor
                  → the cards of all Nemesis-legal Rivals decks; downloaded on every crawl, so a new
                    deck appears as soon as UnderworldsDB lists it
     1st edition  https://www.underworldsdb.com/1.0/dbdata.php?query=y&decktype=relic&warband=
-                 → every 1st-edition card; the edition is finished, so it is downloaded only once
-                   (or with --refresh)
+                 → every 1st-edition card; the edition is finished, so it is downloaded only when the
+                   table has none (not with --refresh: the page is ~23 MB, ~90 MB of RAM to parse)
 A 1st-edition Rivals deck counts as a Nemesis deck when all its cards are universal.
 
 Decklists come from the sources as {"decks": [deck names]} (the player chose decks in a form) or
@@ -125,11 +125,11 @@ def _parse_table(text):
     return out
 
 
-def update_catalog(db, client, refresh=False):
+def update_catalog(db, client):
     """Download the card catalogue into the `cards` table (see the module docstring)."""
     for edition in (2, 1):
         have = db.execute("SELECT count(*) FROM cards WHERE edition = ?", (edition,)).fetchone()[0]
-        if edition == 1 and have and not refresh:
+        if edition == 1 and have:
             continue
         print(f"[UnderworldsDB] downloading the {'2nd' if edition == 2 else '1st'}-edition card catalogue…")
         try:
