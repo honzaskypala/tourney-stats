@@ -22,7 +22,8 @@ ids) are not recognised.
 
 - "Deck combination" (Kombinace decků), never "deck pair" (Dvojice decků), in all user-facing text.
 - Nemesis tab (after the warband tab) and two extra tiles (most played deck / deck combination, deck
-  abbreviations, full names on hover) exist only when `data.nemesis` exists; with 8 tiles the row is
+  abbreviations, full names on hover) exist only when `data.nemesis` exists (the tab button and the Nemesis section
+  are left out of `index.html` otherwise, `generate.fill_header`; the tab is not hidden when present); with 8 tiles the row is
   4 + 4 (2 per row on phones). Clicking a warband or deck in a Nemesis table filters all Nemesis tables
   (chips remove it); tables show the top 12, sorted by players or by win rate (min players slider);
   warband + decks and deck combinations also show wins, draws, losses and podiums, one table per row.

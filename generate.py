@@ -676,12 +676,19 @@ def write_excel(path, data, meta, lang):
 
 def fill_header(page, meta, data):
     """index.html `page` with the game's name in <h1 id="title"> and the subtitle "start – end · BCP+CH" (all the
-    sources in its tooltip) – the same in every language, so they are in the HTML for crawlers, not made by app.js."""
+    sources in its tooltip) – the same in every language, so they are in the HTML for crawlers, not made by app.js –,
+    and the Nemesis tab and section only when the data has Nemesis statistics (Warhammer Underworlds)."""
     short = data.get("sourcesShort") or data["sources"]
     subtitle = ('<div class="subtitle" id="subtitle" title="%s">%s – %s<span class="sep"> · </span>'
                 '<span class="srcs">%s</span></div>' % (html.escape(" + ".join(data["sources"])), html.escape(meta["start"]),
                                                        html.escape(meta["end"]), html.escape("+".join(short))))
     page = page.replace('<h1 id="title"></h1>', '<h1 id="title">%s</h1>' % html.escape(meta["game"]), 1)
+    if data.get("nemesis"):
+        page = page.replace(' id="tab-nemesis" hidden>', ' id="tab-nemesis">', 1)
+    else:
+        page = re.sub(r'\n *<button data-view="nemesis" id="tab-nemesis"[^\n]*</button>', "", page, count=1)
+        page = re.sub(r'\n *<!-- NEMESIS[^\n]*-->\n *<section class="view" data-view="nemesis".*?\n  </section>', "", page,
+                      count=1, flags=re.S)
     return page.replace('<div class="subtitle" id="subtitle"></div>', subtitle, 1)
 
 

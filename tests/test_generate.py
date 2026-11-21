@@ -323,6 +323,19 @@ def test_fill_header_puts_name_and_subtitle_into_the_html():
         '<h1 id="title">Kill Team &amp; co</h1>\n    <div class="subtitle" id="subtitle" title="Best Coast Pairings + Shadeglass">'
         '2018-01-01 – 2026-11-21<span class="sep"> · </span><span class="srcs">BCP+SG</span></div>\n')
     assert '<span class="srcs">Best Coast Pairings</span>' in generate.fill_header(page, meta, {"sources": ["Best Coast Pairings"]})
+    tabs = ('<nav class="tabs" id="tabs">\n    <button data-view="factions" id="tab-factions"></button>\n'
+            '    <button data-view="nemesis" id="tab-nemesis" hidden>Nemesis</button>\n  </nav>')
+    assert generate.fill_header(tabs, meta, data) == (                     # no Nemesis statistics: no Nemesis tab
+        '<nav class="tabs" id="tabs">\n    <button data-view="factions" id="tab-factions"></button>\n  </nav>')
+    assert '<button data-view="nemesis" id="tab-nemesis">Nemesis</button>' in generate.fill_header(
+        tabs, meta, dict(data, nemesis={"lists": {}}))                       # Underworlds: shown from the start
+    with open(os.path.join(generate.TEMPLATE, "index.html"), encoding="utf-8") as fh:
+        template = fh.read()
+    other = generate.fill_header(template, meta, data)                     # nor the Nemesis section
+    assert 'data-view="nemesis"' not in other and "nem-combo" not in other and 'id="nem-only"' in other
+    assert other.count("<section") == other.count("</section>") and '<footer id="footer">' in other
+    wu = generate.fill_header(template, meta, dict(data, nemesis={"lists": {}}))
+    assert '<section class="view" data-view="nemesis" hidden>' in wu and 'id="nem-c2-table"' in wu
 
 
 def test_english_texts_from_i18n_js():

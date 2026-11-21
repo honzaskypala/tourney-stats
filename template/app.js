@@ -1423,8 +1423,7 @@
       sw.title = t("gtOnlyHint");
       sw.addEventListener("click", () => { state.gtOnly = !state.gtOnly; render(); });
     }
-    if (NEM) {
-      $("tab-nemesis").hidden = false;
+    if (NEM) {   // the Nemesis tab is in index.html only then (generate.fill_header)
       $("nem-min").addEventListener("input", (e) => { state.nemMin = +e.target.value; $("nem-min-out").textContent = state.nemMin; render(); });
       $("nem-sort").addEventListener("change", (e) => { state.nemSort = e.target.value; render(); });
       // drill-down: click a warband or a deck in any Nemesis table; × on a chip clears it
