@@ -111,12 +111,12 @@ def test_load_config_reads_both_forms():
         path = os.path.join(tmp, "dashboards.json")
         with open(path, "w", encoding="utf-8") as fh:
             json.dump([entry], fh)                                   # the older form: a bare list
-        assert links.load_config(path) == {"footer": None, "dashboards": [entry]}
+        assert links.load_config(path) == {"footer": None, "description": None, "dashboards": [entry]}
         with open(path, "w", encoding="utf-8") as fh:
-            json.dump({"footer": GLOBAL, "dashboards": [entry]}, fh)
-        assert links.load_config(path) == {"footer": GLOBAL, "dashboards": [entry]}
+            json.dump({"footer": GLOBAL, "description": None, "dashboards": [entry]}, fh)
+        assert links.load_config(path) == {"footer": GLOBAL, "description": None, "dashboards": [entry]}
         missing = os.path.join(tmp, "none.json")
-        assert links.load_config(missing, required=False) == {"footer": None, "dashboards": []}
+        assert links.load_config(missing, required=False) == {"footer": None, "description": None, "dashboards": []}
         try:
             links.load_config(missing)
             assert False, "a missing required config must fail"
@@ -163,7 +163,7 @@ def test_config_without_any_footer():
         with open(os.path.join(tmp, "dashboards.json"), "w", encoding="utf-8") as fh:
             json.dump({"dashboards": entries}, fh)
         config = links.load_config(os.path.join(tmp, "dashboards.json"))
-        assert config == {"footer": None, "dashboards": entries}
+        assert config == {"footer": None, "description": None, "dashboards": entries}
         assert links.footer_for(config, "a") is None and links.footer_for(config, "unknown") is None
         root = os.path.join(tmp, "dashboards")
         _make(root, "a", "A", "2020-01-01", "2026-01-01")
@@ -178,3 +178,63 @@ def test_config_without_any_footer():
             links.write_local(other, root)
             with open(os.path.join(other, "dashboards.js"), encoding="utf-8") as fh:
                 assert fh.read() == "window.TOURNEY_LINKS = [];\n"
+
+
+DESC = {"en": "[game] statistics from [sources]", "cs": "Statistiky hry [game] z [sources]"}
+PAGE = ('<html lang="en">\n<head>\n<meta charset="utf-8">\n'
+        '<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>T</title>\n')
+
+
+def test_or_list_like_intl_list_format():
+    assert links.or_list([], "en") == "" and links.or_list(["A"], "cs") == "A"
+    assert links.or_list(["A", "B"], "en") == "A or B" and links.or_list(["A", "B", "C"], "en") == "A, B, or C"
+    assert links.or_list(["A", "B"], "cs") == "A nebo B" and links.or_list(["A", "B", "C"], "cs") == "A, B nebo C"
+
+
+def test_description_own_beats_global():
+    config = {"description": DESC, "dashboards": [{"slug": "a", "description": OWN}, {"slug": "b"},
+                                                  {"slug": "c", "description": None}]}
+    assert links.description_for(config, "a") == OWN
+    assert links.description_for(config, "b") == DESC and links.description_for(config, "unknown") == DESC
+    assert links.description_for(config, "c") is None
+    assert links.description_for({"description": None, "dashboards": []}, "a") is None
+
+
+def test_description_meta_with_game_and_sources():
+    about = {"name": "Kill Team", "sources": ["BCP", "Shadeglass & co"]}
+    page = links.set_description(PAGE, DESC, about)
+    assert ('<meta name="viewport" content="width=device-width, initial-scale=1">\n'
+            '<meta name="description" content="Kill Team statistics from BCP or Shadeglass &amp; co"'
+            ' data-cs="Statistiky hry Kill Team z BCP nebo Shadeglass &amp; co"'
+            ' data-en="Kill Team statistics from BCP or Shadeglass &amp; co">\n<title>') in page
+    assert links.set_description(page, DESC, about) == page                    # replaced, not added twice
+    assert links.set_description(page, None, about) == PAGE                    # no description: none in the page
+    only_cs = links.set_description(PAGE, {"cs": "Jen [game]"}, about)         # no English: the first language
+    assert '<meta name="description" content="Jen Kill Team" data-cs="Jen Kill Team">' in only_cs
+
+
+def test_description_in_local_and_web_index():
+    config = {"description": DESC, "dashboards": [
+        {"slug": "a", "game": "a", "start": "2020-01-01", "url": "http://a.example/", "name": "A", "description": OWN},
+        {"slug": "b", "game": "b", "start": "2020-01-01", "url": "http://b.example/", "name": "B"}]}
+    with tempfile.TemporaryDirectory() as tmp:
+        root = os.path.join(tmp, "dashboards")
+        for key, name in (("a", "Game A"), ("b", "Game B")):
+            os.makedirs(os.path.join(root, key))
+            links.write_about(os.path.join(root, key), name, "2020-01-01", "2026-01-01", ["X", "Y"])
+            with open(os.path.join(root, key, "index.html"), "w", encoding="utf-8") as fh:
+                fh.write(PAGE)
+        with open(os.path.join(tmp, "dashboards.json"), "w", encoding="utf-8") as fh:
+            json.dump(config, fh)
+        page = links.web_overrides("b", os.path.join(root, "b"), config, root)["index.html"].decode("utf-8")
+        assert 'content="Game B statistics from X or Y" data-cs="Statistiky hry Game B z X nebo Y"' in page
+        links.write_local(os.path.join(root, "a"), root)
+        with open(os.path.join(root, "a", "index.html"), encoding="utf-8") as fh:
+            assert '<meta name="description" content="Own line" data-en="Own line">' in fh.read()
+        with open(os.path.join(root, "b", "index.html"), encoding="utf-8") as fh:
+            assert 'content="Game B statistics from X or Y"' in fh.read()
+        with open(os.path.join(root, "a", "index.html"), "w", encoding="utf-8") as fh:
+            fh.write(PAGE)                                                     # as generate.write_index leaves it
+        links.write_description(os.path.join(root, "a"), root)
+        with open(os.path.join(root, "a", "index.html"), encoding="utf-8") as fh:
+            assert 'content="Own line"' in fh.read()

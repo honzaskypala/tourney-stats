@@ -31,7 +31,15 @@ the global one (`links.footer_for`); neither → no line. It goes into `dashboar
 (web: `web_overrides`; locally `write_local` reads `dashboards.json` beside `dashboards/`, folder name = slug), so it is
 not part of the fingerprint – a change is uploaded by the next run without regenerating. `app.js` shows
 `TOURNEY_FOOTER[lang] || .en` as the last footer line, `[sources]` replaced by the dashboard's sources
-(`Intl.ListFormat`, disjunction: "A, B, or C" / "A, B nebo C").
+(`Intl.ListFormat`, disjunction: "A, B, or C" / "A, B nebo C"), `[game]` by `meta.game`.
+
+**Meta description** (agreed with the user): `"description"` (`{lang: text}`) at the top level or in an entry, the entry's
+own one wins (`links.description_for`, like the footer). `links.set_description` puts it into `index.html` as
+`<meta name="description" content="<en, else the first language>" data-<lang>="…">` after the viewport meta,
+`[game]` = `about.json` "name", `[sources]` = `about.json` "sources" joined by `links.or_list` (the Python twin of the
+`Intl.ListFormat` disjunction); `i18n.js` copies `data-<lang>` into `content` for the page's language. Written by
+`links.write` (locally, every `write_local`), `links.write_description` (after `generate.write_index`, which writes
+`index.html` anew) and `web_overrides` (upload) – not part of the fingerprint either.
 
 **Spearhead** (`generate.HOST_GAMES`): its dashboard also uses the Age of Sigmar data in the database, so its fingerprint
 has a `host` part (the AoS games' data) and its entry in `dashboards.json` goes **after** Age of Sigmar – it then sees

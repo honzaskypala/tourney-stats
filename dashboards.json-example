@@ -3,6 +3,10 @@
     "en": "This website is not affiliated with or endorsed by Games Workshop, [sources].",
     "cs": "Tento web není nijak spojen se společnostmi Games Workshop, [sources] ani jimi není podporován."
   },
+  "description": {
+    "en": "[game] tournament statistics – events, players, factions, win rates and trends. Data from tournaments run on [sources].",
+    "cs": "Statistiky turnajů ve hře [game] – akce, hráči, frakce, úspěšnost a vývoj v čase. Data z turnajů pořádaných přes [sources]."
+  },
   "dashboards": [
     {
       "slug": "warhammer-underworlds",

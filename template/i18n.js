@@ -210,6 +210,9 @@ window.I18N = (function () {
   // static texts in HTML: data-i18n (text; a key + "Short" text is shown on phones), data-i18n-ph (placeholder)
   function apply(root = document) {
     document.documentElement.lang = lang;
+    // the meta description from dashboards.json (see links.py): every language is in data-<lang>
+    const desc = document.querySelector('meta[name="description"]');
+    if (desc && desc.dataset[lang]) desc.content = desc.dataset[lang];
     // (only a text: "minEntriesShort" e.g. is a set of plural forms used elsewhere)
     root.querySelectorAll("[data-i18n]").forEach((el) => {
       const short = S[el.dataset.i18n + "Short"];

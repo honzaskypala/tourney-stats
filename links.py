@@ -7,9 +7,13 @@ same folder is thus uploaded with different links than it has locally. A game th
 (counting the current one) gets the period in its label.
 
 dashboards.js also carries the optional extra footer line (window.TOURNEY_FOOTER, {lang: text}) from dashboards.json:
-the dashboard's own "footer", else the global one, else none.
+the dashboard's own "footer", else the global one, else none. The optional "description" ({lang: text}, chosen the same
+way) goes into index.html as <meta name="description">: "content" in English (else the first language given), every
+language also as data-<lang>, which i18n.js puts into "content" for the dashboard's language. "[game]" in it is the
+game's name, "[sources]" the dashboard's sources ("A, B, or C" / "A, B nebo C", like the footer in app.js).
 """
 import hashlib
+import html
 import json
 import os
 import re
@@ -22,7 +26,8 @@ CONFIG = os.path.join(HERE, "dashboards.json")
 
 
 def load_config(path=CONFIG, required=True):
-    """dashboards.json as {"footer": {lang: text} or None, "dashboards": [entry, ...]}. The older form – a bare list of
+    """dashboards.json as {"footer": {lang: text} or None, "description": {lang: text} or None,
+    "dashboards": [entry, ...]}. The older form – a bare list of
     the entries – is read too. A missing file is an error when `required`, otherwise an empty config."""
     try:
         with open(path, encoding="utf-8") as fh:
@@ -33,13 +38,54 @@ def load_config(path=CONFIG, required=True):
         data = []
     if isinstance(data, list):
         data = {"dashboards": data}
-    return {"footer": data.get("footer"), "dashboards": data.get("dashboards", [])}
+    return {"footer": data.get("footer"), "description": data.get("description"),
+            "dashboards": data.get("dashboards", [])}
+
+
+def _own_or_global(config, slug, key):
+    entry = next((d for d in config["dashboards"] if d.get("slug") == slug), {})
+    return entry[key] if key in entry else config.get(key)
 
 
 def footer_for(config, slug):
     """The extra footer line of dashboard `slug`: its own "footer", else the global one, else None."""
-    entry = next((d for d in config["dashboards"] if d.get("slug") == slug), {})
-    return entry["footer"] if "footer" in entry else config.get("footer")
+    return _own_or_global(config, slug, "footer")
+
+
+def description_for(config, slug):
+    """The meta description of dashboard `slug`: its own "description", else the global one, else None."""
+    return _own_or_global(config, slug, "description")
+
+
+def or_list(items, lang):
+    """"A, B, or C" (English) / "A, B nebo C" (Czech) – what Intl.ListFormat(lang, disjunction) gives in app.js."""
+    items = list(items)
+    if len(items) < 2:
+        return "".join(items)
+    if lang == "cs":
+        return "%s nebo %s" % (", ".join(items[:-1]), items[-1])
+    return "%s or %s" % (items[0], items[1]) if len(items) == 2 else "%s, or %s" % (", ".join(items[:-1]), items[-1])
+
+
+def fill(text, lang, game, srcs):
+    """`text` with "[game]" and "[sources]" replaced."""
+    return text.replace("[game]", game).replace("[sources]", or_list(srcs, lang))
+
+
+META = re.compile(r'<meta name="description"[^>]*>\n?')
+
+
+def set_description(page, desc, about):
+    """index.html `page` with the meta description `desc` ({lang: text} or None – then without one) of the dashboard
+    described by `about` (its about.json: "name", "sources")."""
+    page = META.sub("", page)
+    if not desc:
+        return page
+    texts = [(lang, fill(text, lang, about.get("name", ""), about.get("sources") or [])) for lang, text in sorted(desc.items())]
+    content = dict(texts).get("en", texts[0][1])
+    attrs = "".join(' data-%s="%s"' % (lang, html.escape(text)) for lang, text in texts)
+    tag = '<meta name="description" content="%s"%s>\n' % (html.escape(content), attrs)
+    return re.sub(r'(<meta name="viewport"[^>]*>\n)', lambda m: m.group(1) + tag, page, count=1)
 
 
 def label_all(entries):
@@ -102,8 +148,17 @@ def set_version(page, js):
     return re.sub(r'src="dashboards\.js(\?v=\w+)?"', 'src="dashboards.js?v=%s"' % hashlib.sha1(js).hexdigest()[:10], page)
 
 
-def write(folder, text):
-    """Write dashboards.js into `folder` and bring the version in its index.html (when there is one) up to date."""
+def read_about(folder):
+    try:
+        with open(os.path.join(folder, ABOUT), encoding="utf-8") as fh:
+            return json.load(fh)
+    except (OSError, ValueError):
+        return {}
+
+
+def write(folder, text, desc=None):
+    """Write dashboards.js into `folder` and bring the version and the meta description `desc` in its index.html (when
+    there is one) up to date."""
     js = text.encode("utf-8")
     with open(os.path.join(folder, FILE), "wb") as fh:
         fh.write(js)
@@ -112,36 +167,52 @@ def write(folder, text):
         with open(index, encoding="utf-8") as fh:
             page = fh.read()
         with open(index, "w", encoding="utf-8") as fh:
-            fh.write(set_version(page, js))
+            fh.write(set_description(set_version(page, js), desc, read_about(folder)))
 
 
-def write_about(folder, name, start, end):
+def write_about(folder, name, start, end, sources=()):
     with open(os.path.join(folder, ABOUT), "w", encoding="utf-8") as fh:
-        json.dump({"name": name, "start": start, "end": end}, fh, ensure_ascii=False)
+        json.dump({"name": name, "start": start, "end": end, "sources": list(sources)}, fh, ensure_ascii=False)
+
+
+def local_config(root):
+    """dashboards.json beside the dashboards folder `root`, an empty config when there is none."""
+    return load_config(os.path.join(os.path.dirname(os.path.abspath(root)), "dashboards.json"), required=False)
 
 
 def write_local(out, root=DASHBOARDS):
     """dashboards.js into `out` and – when `out` is in `root` – refresh the lists of the other dashboards there. The
-    footer comes from dashboards.json beside `root` (when there is one), a folder's name being the dashboard's slug."""
-    config = load_config(os.path.join(os.path.dirname(os.path.abspath(root)), "dashboards.json"), required=False)
+    footer and the description come from dashboards.json beside `root` (when there is one), a folder's name being the dashboard's slug."""
+    config = local_config(root)
     key = os.path.basename(os.path.abspath(out))
     if os.path.dirname(os.path.abspath(out)) != os.path.abspath(root):
-        write(out, content([], footer=footer_for(config, key)))
+        write(out, content([], footer=footer_for(config, key)), description_for(config, key))
         return
     entries = scan(root, key)
     for e in entries:
-        write(os.path.join(root, e["key"]), content(entries, e["key"], footer_for(config, e["key"])))
+        write(os.path.join(root, e["key"]), content(entries, e["key"], footer_for(config, e["key"])),
+              description_for(config, e["key"]))
+
+
+def write_description(out, root=DASHBOARDS):
+    """Put the meta description from dashboards.json beside `root` (see write_local) into the index.html in `out`."""
+    config = local_config(root)
+    index = os.path.join(out, "index.html")
+    with open(index, encoding="utf-8") as fh:
+        page = fh.read()
+    with open(index, "w", encoding="utf-8") as fh:
+        fh.write(set_description(page, description_for(config, os.path.basename(os.path.abspath(out))), read_about(out)))
 
 
 def web_overrides(slug, folder, config, root=DASHBOARDS):
     """{file: bytes} that replace the local files of dashboard `slug` (in `folder`) when it is uploaded to the web
     hosting: dashboards.js with the public URLs of the other dashboards of dashboards.json (`config`, see load_config)
-    and the dashboard's footer, and the index.html that points to it (its ?v=). Empty when the folder has no
+    and the dashboard's footer, and the index.html that points to it (its ?v=) with the dashboard's description. Empty when the folder has no
     index.html."""
     index = os.path.join(folder, "index.html")
     if not os.path.isfile(index):
         return {}
     js = content(web_entries(config["dashboards"], root), slug, footer_for(config, slug)).encode("utf-8")
     with open(index, encoding="utf-8") as fh:
-        page = set_version(fh.read(), js)
+        page = set_description(set_version(fh.read(), js), description_for(config, slug), read_about(folder))
     return {FILE: js, "index.html": page.encode("utf-8")}

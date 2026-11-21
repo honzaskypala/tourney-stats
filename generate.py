@@ -818,9 +818,10 @@ def main():
         fh.write("window.TOURNEY_DATA = ")
         json.dump(data, fh, ensure_ascii=False, separators=(",", ":"))
         fh.write(";\n")
-    links.write_about(out, name, start, end)
+    links.write_about(out, name, start, end, data["sources"])
     links.write_local(out)         # before write_index: its ?v= hash of dashboards.js
     write_index(out)
+    links.write_description(out)   # after write_index: it writes index.html anew from the template
     for lang, xlsx in (meta["excel"] or {}).items():
         write_excel(os.path.join(out, xlsx), data, meta, lang)
 

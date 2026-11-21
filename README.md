@@ -472,6 +472,8 @@ copy `dashboards.json-example` and edit it):
 ```json
 {"footer": {"en": "This website is not affiliated with or endorsed by Games Workshop, [sources].",
             "cs": "Tento web není nijak spojen se společnostmi Games Workshop, [sources] ani jimi není podporován."},
+ "description": {"en": "[game] tournament statistics – events, players, factions, win rates and trends. Data from tournaments run on [sources].",
+                 "cs": "Statistiky turnajů ve hře [game] – akce, hráči, frakce, úspěšnost a vývoj v čase. Data z turnajů pořádaných přes [sources]."},
  "dashboards": [
    {"slug": "warhammer-underworlds", "game": "underworlds", "start": "2018-01-01", "excel": true,
     "remote": "/underworlds", "url": "https://example.com/"}
@@ -512,9 +514,14 @@ uploads it with `publish.py`.
 - **Extra footer line**: the optional `"footer"` (`{"en": …, "cs": …}`) adds a line to the dashboards' footer – at the
   top level for all dashboards, in an entry for that dashboard only (it then replaces the top-level one; `null` there
   means no line). The Czech dashboard uses `cs`, else `en`. `[sources]` in the text becomes the dashboard's sources
-  ("Best Coast Pairings, ChampionsHub, or New Recruit"). The line travels in `dashboards.js` (also locally, by the
+  ("Best Coast Pairings, ChampionsHub, or New Recruit"), `[game]` the game's name ("Kill Team"). The line travels in `dashboards.js` (also locally, by the
   folder's name = `slug`), so changing it needs no regeneration – the next upload sends it. The older form of
   `dashboards.json` (a bare list of the entries) still works, without the line.
+- **Description for search engines**: the optional `"description"` (`{"en": …, "cs": …}`, top level or in an entry,
+  chosen like `"footer"`) becomes `<meta name="description">` in `index.html`, with `[game]` and `[sources]` replaced
+  the same way. The page carries the English text (else the first language given); the Czech dashboard switches it to
+  `cs` when it opens. It is written into `index.html` locally whenever a dashboard is generated and on the web whenever
+  it is uploaded.
 
 ```bash
 python3 daily.py [--only SLUG] [--days 7] [--no-upload] [--force] [--serial]
