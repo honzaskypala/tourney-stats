@@ -509,7 +509,10 @@ detaily, třeba decklisty), přegeneruje dashboard (od `start` do dneška) do `d
 - **Popis pro vyhledávače**: nepovinné `"description"` (`{"en": …, "cs": …}`, na nejvyšší úrovni nebo v položce,
   vybírá se stejně jako `"footer"`) se stane `<meta name="description">` v `index.html`, `[game]` a `[sources]` se
   nahradí stejně. Stránka nese anglický text (jinak první uvedený jazyk); česká verze ho při otevření přepne na `cs`.
-  Do `index.html` se zapíše lokálně při každém generování dashboardu a na webu při každém uploadu.
+  Do `index.html` se zapíše lokálně při každém generování dashboardu a na webu při každém uploadu. Spolu s ním se
+  zapíše název hry do `<title>` („Kill Team – tournament stats“; dashboard pak titulek přepne do svého jazyka),
+  značky Open Graph pro náhledy odkazů (`og:title`, `og:description` anglicky) a u položky s `url`
+  `<link rel="canonical">` a `og:url` s touto adresou.
 
 ```bash
 python3 daily.py [--only SLUG] [--days 7] [--no-upload] [--force] [--serial]

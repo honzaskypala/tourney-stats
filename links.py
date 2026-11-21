@@ -11,6 +11,9 @@ the dashboard's own "footer", else the global one, else none. The optional "desc
 way) goes into index.html as <meta name="description">: "content" in English (else the first language given), every
 language also as data-<lang>, which i18n.js puts into "content" for the dashboard's language. "[game]" in it is the
 game's name, "[sources]" the dashboard's sources ("A, B, or C" / "A, B nebo C", like the footer in app.js).
+index.html also gets the game's name in <title> (for crawlers and link previews that do not run JavaScript; app.js
+sets the title in the page's language), Open Graph tags (og:title, og:description = the English description) and –
+for a dashboard with a "url" in dashboards.json – <link rel="canonical"> and og:url.
 """
 import hashlib
 import html
@@ -57,6 +60,11 @@ def description_for(config, slug):
     return _own_or_global(config, slug, "description")
 
 
+def url_for(config, slug):
+    """The public URL ("url") of dashboard `slug` in dashboards.json, None when it has none."""
+    return next((d.get("url") for d in config["dashboards"] if d.get("slug") == slug), None)
+
+
 def or_list(items, lang):
     """"A, B, or C" (English) / "A, B nebo C" (Czech) – what Intl.ListFormat(lang, disjunction) gives in app.js."""
     items = list(items)
@@ -72,20 +80,37 @@ def fill(text, lang, game, srcs):
     return text.replace("[game]", game).replace("[sources]", or_list(srcs, lang))
 
 
-META = re.compile(r'<meta name="description"[^>]*>\n?')
+HEAD = re.compile(r'<meta name="description"[^>]*>\n?|<meta property="og:[^>]*>\n?|<link rel="canonical"[^>]*>\n?')
+TITLE = "%s – tournament stats"   # i18n.js "pageTitle" in English
 
 
-def set_description(page, desc, about):
+def set_description(page, desc, about, url=None):
     """index.html `page` with the meta description `desc` ({lang: text} or None – then without one) of the dashboard
-    described by `about` (its about.json: "name", "sources")."""
-    page = META.sub("", page)
-    if not desc:
-        return page
-    texts = [(lang, fill(text, lang, about.get("name", ""), about.get("sources") or [])) for lang, text in sorted(desc.items())]
-    content = dict(texts).get("en", texts[0][1])
-    attrs = "".join(' data-%s="%s"' % (lang, html.escape(text)) for lang, text in texts)
-    tag = '<meta name="description" content="%s"%s>\n' % (html.escape(content), attrs)
-    return re.sub(r'(<meta name="viewport"[^>]*>\n)', lambda m: m.group(1) + tag, page, count=1)
+    described by `about` (its about.json: "name", "sources"), the game's name in <title>, the Open Graph tags and –
+    with the dashboard's public `url` – the canonical link."""
+    page = HEAD.sub("", page)
+    name = about.get("name")
+    content = None
+    if desc:
+        texts = [(lang, fill(text, lang, name or "", about.get("sources") or [])) for lang, text in sorted(desc.items())]
+        content = dict(texts).get("en", texts[0][1])
+        attrs = "".join(' data-%s="%s"' % (lang, html.escape(text)) for lang, text in texts)
+        tag = '<meta name="description" content="%s"%s>\n' % (html.escape(content), attrs)
+        page = re.sub(r'(<meta name="viewport"[^>]*>\n)', lambda m: m.group(1) + tag, page, count=1)
+    tags = []
+    if name:
+        title = html.escape(TITLE % name)
+        page = re.sub(r"<title>[^<]*</title>", lambda m: "<title>%s</title>" % title, page, count=1)
+        tags += ['<meta property="og:type" content="website">', '<meta property="og:title" content="%s">' % title]
+        if content:
+            tags.append('<meta property="og:description" content="%s">' % html.escape(content))
+        if url:
+            tags.append('<meta property="og:url" content="%s">' % html.escape(url))
+    if url:
+        tags.append('<link rel="canonical" href="%s">' % html.escape(url))
+    if tags:
+        page = re.sub(r"(</title>\n)", lambda m: m.group(1) + "".join(t + "\n" for t in tags), page, count=1)
+    return page
 
 
 def label_all(entries):
@@ -156,9 +181,9 @@ def read_about(folder):
         return {}
 
 
-def write(folder, text, desc=None):
-    """Write dashboards.js into `folder` and bring the version and the meta description `desc` in its index.html (when
-    there is one) up to date."""
+def write(folder, text, desc=None, url=None):
+    """Write dashboards.js into `folder` and bring the version, the meta description `desc` and the canonical `url` in
+    its index.html (when there is one) up to date."""
     js = text.encode("utf-8")
     with open(os.path.join(folder, FILE), "wb") as fh:
         fh.write(js)
@@ -167,7 +192,7 @@ def write(folder, text, desc=None):
         with open(index, encoding="utf-8") as fh:
             page = fh.read()
         with open(index, "w", encoding="utf-8") as fh:
-            fh.write(set_description(set_version(page, js), desc, read_about(folder)))
+            fh.write(set_description(set_version(page, js), desc, read_about(folder), url))
 
 
 def write_about(folder, name, start, end, sources=()):
@@ -186,22 +211,24 @@ def write_local(out, root=DASHBOARDS):
     config = local_config(root)
     key = os.path.basename(os.path.abspath(out))
     if os.path.dirname(os.path.abspath(out)) != os.path.abspath(root):
-        write(out, content([], footer=footer_for(config, key)), description_for(config, key))
+        write(out, content([], footer=footer_for(config, key)), description_for(config, key), url_for(config, key))
         return
     entries = scan(root, key)
     for e in entries:
         write(os.path.join(root, e["key"]), content(entries, e["key"], footer_for(config, e["key"])),
-              description_for(config, e["key"]))
+              description_for(config, e["key"]), url_for(config, e["key"]))
 
 
 def write_description(out, root=DASHBOARDS):
-    """Put the meta description from dashboards.json beside `root` (see write_local) into the index.html in `out`."""
+    """Put the meta description and the URL from dashboards.json beside `root` (see write_local) into the index.html in
+    `out`."""
     config = local_config(root)
+    slug = os.path.basename(os.path.abspath(out))
     index = os.path.join(out, "index.html")
     with open(index, encoding="utf-8") as fh:
         page = fh.read()
     with open(index, "w", encoding="utf-8") as fh:
-        fh.write(set_description(page, description_for(config, os.path.basename(os.path.abspath(out))), read_about(out)))
+        fh.write(set_description(page, description_for(config, slug), read_about(out), url_for(config, slug)))
 
 
 def web_overrides(slug, folder, config, root=DASHBOARDS):
@@ -214,5 +241,6 @@ def web_overrides(slug, folder, config, root=DASHBOARDS):
         return {}
     js = content(web_entries(config["dashboards"], root), slug, footer_for(config, slug)).encode("utf-8")
     with open(index, encoding="utf-8") as fh:
-        page = set_description(set_version(fh.read(), js), description_for(config, slug), read_about(folder))
+        page = set_description(set_version(fh.read(), js), description_for(config, slug), read_about(folder),
+                               url_for(config, slug))
     return {FILE: js, "index.html": page.encode("utf-8")}

@@ -521,7 +521,9 @@ uploads it with `publish.py`.
   chosen like `"footer"`) becomes `<meta name="description">` in `index.html`, with `[game]` and `[sources]` replaced
   the same way. The page carries the English text (else the first language given); the Czech dashboard switches it to
   `cs` when it opens. It is written into `index.html` locally whenever a dashboard is generated and on the web whenever
-  it is uploaded.
+  it is uploaded. Together with it go the game's name in `<title>` ("Kill Team – tournament stats"; the dashboard
+  then sets the title in its language), Open Graph tags for link previews (`og:title`, `og:description` in English)
+  and, for an entry with a `url`, `<link rel="canonical">` and `og:url` with that URL.
 
 ```bash
 python3 daily.py [--only SLUG] [--days 7] [--no-upload] [--force] [--serial]

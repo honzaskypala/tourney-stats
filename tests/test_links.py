@@ -208,9 +208,26 @@ def test_description_meta_with_game_and_sources():
             ' data-cs="Statistiky hry Kill Team z BCP nebo Shadeglass &amp; co"'
             ' data-en="Kill Team statistics from BCP or Shadeglass &amp; co">\n<title>') in page
     assert links.set_description(page, DESC, about) == page                    # replaced, not added twice
-    assert links.set_description(page, None, about) == PAGE                    # no description: none in the page
+    assert 'name="description"' not in links.set_description(page, None, about)   # no description: none in the page
+    assert links.set_description(PAGE, None, {}) == PAGE                       # nor anything else without a name
     only_cs = links.set_description(PAGE, {"cs": "Jen [game]"}, about)         # no English: the first language
     assert '<meta name="description" content="Jen Kill Team" data-cs="Jen Kill Team">' in only_cs
+
+
+def test_title_open_graph_and_canonical():
+    about = {"name": "Kill Team & co", "sources": ["BCP"]}
+    page = links.set_description(PAGE, DESC, about, "http://kt.example/")
+    assert ('<title>Kill Team &amp; co – tournament stats</title>\n'
+            '<meta property="og:type" content="website">\n'
+            '<meta property="og:title" content="Kill Team &amp; co – tournament stats">\n'
+            '<meta property="og:description" content="Kill Team &amp; co statistics from BCP">\n'
+            '<meta property="og:url" content="http://kt.example/">\n'
+            '<link rel="canonical" href="http://kt.example/">\n') in page
+    assert links.set_description(page, DESC, about, "http://kt.example/") == page   # replaced, not added twice
+    bare = links.set_description(page, None, about)                  # no description, no URL (a local-only dashboard)
+    assert "og:title" in bare and "og:description" not in bare and "og:url" not in bare and "canonical" not in bare
+    assert links.url_for({"dashboards": [{"slug": "a", "url": "http://a/"}]}, "a") == "http://a/"
+    assert links.url_for({"dashboards": [{"slug": "a"}]}, "a") is None and links.url_for({"dashboards": []}, "b") is None
 
 
 def test_description_in_local_and_web_index():
@@ -228,6 +245,7 @@ def test_description_in_local_and_web_index():
             json.dump(config, fh)
         page = links.web_overrides("b", os.path.join(root, "b"), config, root)["index.html"].decode("utf-8")
         assert 'content="Game B statistics from X or Y" data-cs="Statistiky hry Game B z X nebo Y"' in page
+        assert '<link rel="canonical" href="http://b.example/">' in page and "<title>Game B –" in page
         links.write_local(os.path.join(root, "a"), root)
         with open(os.path.join(root, "a", "index.html"), encoding="utf-8") as fh:
             assert '<meta name="description" content="Own line" data-en="Own line">' in fh.read()
@@ -237,4 +255,5 @@ def test_description_in_local_and_web_index():
             fh.write(PAGE)                                                     # as generate.write_index leaves it
         links.write_description(os.path.join(root, "a"), root)
         with open(os.path.join(root, "a", "index.html"), encoding="utf-8") as fh:
-            assert 'content="Own line"' in fh.read()
+            text = fh.read()
+            assert 'content="Own line"' in text and '<link rel="canonical" href="http://a.example/">' in text

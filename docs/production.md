@@ -39,7 +39,11 @@ own one wins (`links.description_for`, like the footer). `links.set_description`
 `[game]` = `about.json` "name", `[sources]` = `about.json` "sources" joined by `links.or_list` (the Python twin of the
 `Intl.ListFormat` disjunction); `i18n.js` copies `data-<lang>` into `content` for the page's language. Written by
 `links.write` (locally, every `write_local`), `links.write_description` (after `generate.write_index`, which writes
-`index.html` anew) and `web_overrides` (upload) – not part of the fingerprint either.
+`index.html` anew) and `web_overrides` (upload) – not part of the fingerprint either. The same `set_description` also
+writes `<title>` = `links.TITLE` (the English `pageTitle` of `i18n.js`) with `about.json` "name", `og:type`,
+`og:title`, `og:description` (the English text) and – with the entry's `url` (`links.url_for`) – `og:url` and
+`<link rel="canonical">` (after `<title>`; for crawlers and link previews that do not run JavaScript). No `og:image`
+and no meta keywords (search engines ignore them).
 
 **Spearhead** (`generate.HOST_GAMES`): its dashboard also uses the Age of Sigmar data in the database, so its fingerprint
 has a `host` part (the AoS games' data) and its entry in `dashboards.json` goes **after** Age of Sigmar – it then sees
