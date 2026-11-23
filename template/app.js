@@ -154,6 +154,9 @@
       median: sizes.length ? sizes[Math.floor(sizes.length / 2)] : null, max: sizes.length ? sizes[sizes.length - 1] : null,
       countries: new Set(idx.map((i) => E.country[i])).size };
   }
+  // the monthly average players per event is shown only for months with at least this many events
+  // that have a player count; a month with 1-2 big events would otherwise make a spike
+  const AVG_MIN_EVENTS_PER_MONTH = 5;
   function byMonth(idx) {
     const ev = {}, pl = {}, plN = {};
     for (const i of idx) {
@@ -164,7 +167,7 @@
     return {
       events: MONTHS.map((k) => ev[k] || 0),
       players: MONTHS.map((k) => pl[k] || 0),
-      avg: MONTHS.map((k) => (plN[k] ? +(pl[k] / plN[k]).toFixed(1) : null)),
+      avg: MONTHS.map((k) => (plN[k] >= AVG_MIN_EVENTS_PER_MONTH ? +(pl[k] / plN[k]).toFixed(1) : null)),
     };
   }
   function movingAvg(arr, n = 3) {

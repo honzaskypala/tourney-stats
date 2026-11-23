@@ -2,6 +2,9 @@
 
 - Panel titles that link to a tab end with an arrow drawn as an SVG mask (`.panel[data-goto] .led::after`), not the
   "↗" glyph: the glyph's height depends on the fallback font, and Safari (Mac, iPad) drew it high.
+- The monthly average players per event ("Ø hráčů na turnaj", Overview and Players tab) is drawn only for months
+  with at least 5 events that have a player count (`AVG_MIN_EVENTS_PER_MONTH` in `app.js`); other months are gaps.
+  Without it, a month with 1–2 big events (e.g. March 2016 in 40K: 2 events, average 46) made a spike at the start.
 - Stacked monthly bars (formats, GT, continents) separate their parts with a panel-coloured border of 2 / 1 / 0 px
   by the bar width (`stackBorder`, `fitStackBorders`, again on slider zoom and resize): with 100+ months the 2 px
   borders covered the narrow bars completely and the chart looked empty on an iPad.
