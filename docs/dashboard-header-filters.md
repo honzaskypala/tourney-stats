@@ -16,7 +16,7 @@
 - Period filter ("Časové období" / "Period", hash `p`): "All", the latest edition (the day the newest edition was
   released, agreed with the user) – Warhammer Underworlds "2. edice" / "2nd Edition" (2024-11-16 = Embergard), Kill Team
   "KT24" (2024-10-05 = Hivestorm), Age of Sigmar "4. edice" / "4th Edition" (2024-07-13), Warhammer 40,000 "11. edice" /
-  "11th Edition" (2026-06-20; exact game names, not spin-offs), Warcry "2. edice" / "2nd Edition" (2022-08-06 = Heart of Ghur) – (`e2`: that day →
+  "11th Edition" (2026-06-20; exact game names, not spin-offs), Warcry "2. edice" / "2nd Edition" (2022-08-06 = Heart of Ghur), Blood Bowl "Third Season" (2025-11-15 = Third Season Edition) – (`e2`: that day →
   the newest event; only when the data has events before and since that day – `generate.EDITIONS` / `edition_start`
   → `meta.edition`, `meta.editionNumber` (translated `editionN`, English ordinal) or `meta.editionName` (a fixed
   name such as KT24); then it is the **default** and "All" is hash `p=all`; winners &
@@ -25,7 +25,7 @@
   event in the data (`LATEST`; not calendar months and not from today: newest event 9 Oct → "last month" =
   10 Sep – 9 Oct; `monthsBack` + `dayAfter`, events filtered by date, charts show every month the period
   touches, "N months"/"avg per month" use exactly N; none for games with very few events – `generate.NO_ROLLING_PERIODS`
-  → `meta.noRolling`, Warcry, agreed with the user), across years (each only when shorter than the whole
+  → `meta.noRolling`, Warcry and Blood Bowl, agreed with the user), across years (each only when shorter than the whole
   data; short labels "1 měsíc / 3 měsíce" – "3m" was tried
   and wraps just as badly at 360 px), then an "Older" drop-down with the remaining years (newest
   first) showing the selected one. The 3-month moving average is computed over the whole period, so

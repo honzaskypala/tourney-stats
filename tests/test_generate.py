@@ -314,12 +314,14 @@ def test_edition_start():
     assert generate.edition_start("Warhammer 40,000: Kill Team", ["2024-01-01", "2026-11-01"]) == none
     assert generate.edition_start("Warcry", ["2019-06-01", "2026-11-01"]) == ("2022-08-06", 2)
     assert generate.edition_start("Warhammer Age of Sigmar: Warcry", ["2019-06-01", "2026-11-01"]) == none   # not AoS 4
+    assert generate.edition_start("Blood Bowl", ["2017-06-01", "2026-11-01"]) == ("2025-11-15", "Third Season")
     assert generate.edition_start("Magic: The Gathering", ["2020-01-01", "2026-06-01"]) == none     # other games
 
 
 def test_no_rolling_periods():
     # Warcry: so few events that only calendar years are offered, no "last 1 / 3 / 6 months" (agreed with the user)
     assert generate.common.norm("Warcry") in generate.NO_ROLLING_PERIODS
+    assert generate.common.norm("Blood Bowl") in generate.NO_ROLLING_PERIODS
     for name in ("Warhammer Underworlds", "Kill Team", "Age of Sigmar", "Warhammer 40,000"):
         assert generate.common.norm(name) not in generate.NO_ROLLING_PERIODS, name
 

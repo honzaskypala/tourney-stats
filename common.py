@@ -324,6 +324,22 @@ def faction_map_40k():
     return out
 
 
+# Blood Bowl: BCP's short team names → the official Games Workshop names (Third Season / Teams of Legend);
+# "Chaos Pact" is the older name of the Chaos Renegade team (agreed with the user)
+_BLOOD_BOWL_TEAMS = {
+    "Black Orc": ["Black Orks"], "Bretonnian": ["Bretonnians"], "Chaos Chosen": ["Chaos"],
+    "Chaos Dwarf": ["Chaos Dwarves"], "Chaos Renegade": ["Chaos Renegades", "Chaos Pact"], "Elven Union": ["Elf"],
+    "Necromantic Horror": ["Necromantic"], "Shambling Undead": ["Undead"], "Snotling": ["Snotlings"],
+    "Tomb Kings": ["Khemri"], "Underworld Denizens": ["Underworld"],
+}
+
+
+def faction_map_blood_bowl():
+    """{name key → (official key, official name)} for Blood Bowl teams (_BLOOD_BOWL_TEAMS); per game, not in
+    FACTION_ALIASES: "Chaos", "Elf" or "Undead" mean something else in other games."""
+    return {name_key(b): (name_key(o), o) for o, bs in _BLOOD_BOWL_TEAMS.items() for b in bs}
+
+
 # Faction spelling shown instead of the most common one when that is a typo (key → name).
 FACTION_SPELLING = {"executioners": "Executioners", "kharadronoverlords": "Kharadron Overlords",
                     # Kill Team: the official KT 2024 names, not BCP's more common spellings (agreed with the user)

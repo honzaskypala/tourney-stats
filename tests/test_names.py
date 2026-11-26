@@ -47,6 +47,12 @@ def test_name_key():
     # Warcry: BCP's typo "Kharadron Overloards" is shown as "Kharadron Overlords"
     assert common.name_key("Kharadron Overloards") == common.name_key("Kharadron Overlords")
     assert common.FACTION_SPELLING[common.name_key("Kharadron Overloards")] == "Kharadron Overlords"
+    # Blood Bowl: BCP's short names → official team names, "Chaos Pact" = "Chaos Renegade"; only in Blood Bowl
+    bb = common.faction_map_blood_bowl()
+    for bcp, official in [("Chaos Pact", "Chaos Renegade"), ("Chaos Renegades", "Chaos Renegade"), ("Elf", "Elven Union"),
+                          ("Khemri", "Tomb Kings"), ("Undead", "Shambling Undead"), ("Chaos", "Chaos Chosen")]:
+        assert bb[common.name_key(bcp)] == (common.name_key(official), official), bcp
+    assert common.name_key("Chaos") == "chaos" and common.name_key("Undead") == "undead"     # other games keep them
     assert common.norm("40k") == "40000"
 
 

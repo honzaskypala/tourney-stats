@@ -170,13 +170,13 @@ The region, period and switches apply to everything on every tab.
 - **Period**: buttons next to the region:
   - **the current edition** – "11th Edition" for Warhammer 40,000 (since 20 Jun 2026), "4th Edition" for Age of
     Sigmar (since 13 Jul 2024), "KT24" for Kill Team (since 5 Oct 2024 – Hivestorm), "2nd Edition" for Warhammer
-    Underworlds (since 16 Nov 2024 – Embergard), "2nd Edition" for Warcry (since 6 Aug 2022 – Heart of Ghur); from that day to the newest event. It is the default view and
+    Underworlds (since 16 Nov 2024 – Embergard), "2nd Edition" for Warcry (since 6 Aug 2022 – Heart of Ghur), "Third Season" for Blood Bowl (since 15 Nov 2025); from that day to the newest event. It is the default view and
     exists only when the data has events both before and since that day;
   - **All**;
   - **the newest calendar year** (only when the data spans more than one year);
   - **Last month**, **Last 3 months** and **Last 6 months**, rolling back from the newest event in the data
-    (e.g. 1 – 31 Oct or 10 Sep – 9 Oct, across years; only when shorter than the whole data; not for Warcry,
-    which has too few events – calendar years only);
+    (e.g. 1 – 31 Oct or 10 Sep – 9 Oct, across years; only when shorter than the whole data; not for Warcry
+    and Blood Bowl, which have too few events – calendar years only);
   - **Older**: a drop-down with the older calendar years, which then shows the selected year.
 
   Hovering the edition button shows since when it counts, hovering the last 1 / 3 / 6 months shows the exact

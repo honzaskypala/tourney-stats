@@ -164,7 +164,7 @@
   }
   // the monthly average players per event is shown only for months with at least this many events
   // that have a player count; a month with 1-2 big events would otherwise make a spike. Games with very few
-  // events (M.noRolling: Warcry) rarely have 5 a month, so every month with an event counts there
+  // events (M.noRolling: Warcry, Blood Bowl) rarely have 5 a month, so every month with an event counts there
   // (agreed with the user)
   const AVG_MIN_EVENTS_PER_MONTH = M.noRolling ? 1 : 5;
   function byMonth(idx) {

@@ -167,13 +167,13 @@ Region, období a přepínače platí pro všechno na všech záložkách.
 - **Časové období**: tlačítka vedle regionu:
   - **aktuální edice** – „11. edice“ u Warhammer 40,000 (od 20. 6. 2026), „4. edice“ u Age of Sigmar
     (od 13. 7. 2024), „KT24“ u Kill Teamu (od 5. 10. 2024 – Hivestorm), „2. edice“ u Warhammer Underworlds
-    (od 16. 11. 2024 – Embergard), „2. edice“ u Warcry (od 6. 8. 2022 – Heart of Ghur); od toho dne do nejnovějšího turnaje. Je to výchozí volba a existuje jen tehdy, když data
+    (od 16. 11. 2024 – Embergard), „2. edice“ u Warcry (od 6. 8. 2022 – Heart of Ghur), „Third Season“ u Blood Bowlu (od 15. 11. 2025); od toho dne do nejnovějšího turnaje. Je to výchozí volba a existuje jen tehdy, když data
     obsahují turnaje před tímto dnem i po něm;
   - **Vše**;
   - **nejnovější kalendářní rok** (jen když data pokrývají víc let);
   - **Poslední měsíc**, **Poslední 3 měsíce** a **Posledních 6 měsíců**, klouzavě zpět od nejnovějšího turnaje
     v datech (např. 1. 10.–31. 10. nebo 10. 9.–9. 10., i přes přelom roku; jen když jsou kratší než celá data; ne
-    u Warcry, které má příliš málo turnajů – jen kalendářní roky);
+    u Warcry a Blood Bowlu, které mají příliš málo turnajů – jen kalendářní roky);
   - **Starší**: nabídka se staršími kalendářními roky, která pak ukazuje vybraný rok.
 
   Po najetí myší na tlačítko edice se ukáže, odkdy platí, u posledních 1 / 3 / 6 měsíců přesná data klouzavého

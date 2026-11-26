@@ -90,7 +90,9 @@ plain "Orruk Warclans" stays apart – it could be either; Warhammer 40,000 code
 Salamanders, Raven Guard, Iron Hands, White Scars, "Space Marines" – = BCP's "Space Marines (Astartes)", chapters with their
 own codex stay apart, agreed with the user; BCP's 40K "Slaanesh" of January 2025 = Emperor's Children; BCP's 40K typo "Executoiners" = "Executioners", shown as
 `common.FACTION_SPELLING` says – confirmed by the user); BCP's Warcry typo "Kharadron Overloards" = "Kharadron Overlords",
-shown so (agreed with the user). BCP uses the parent faction (without one, the name before ": " – AoS 3rd
+shown so (agreed with the user); Blood Bowl teams are shown under their official names instead of BCP's short ones
+("Elf" = Elven Union, "Khemri" = Tomb Kings, "Undead" = Shambling Undead, "Chaos" = Chaos Chosen…) and "Chaos Pact"
+= "Chaos Renegade" (its newer name) – `common.faction_map_blood_bowl`, only for Blood Bowl (agreed with the user). BCP uses the parent faction (without one, the name before ": " – AoS 3rd
 edition events name the sub-faction, "Kharadron Overlords: Barak-Nar", and the similarity merge joined Barak-Nar into
 Barak-Zon), except Warhammer 40,000 (`common.is_40k`), where
 the parent is only a group (Imperium, Chaos, "Space Marines (Astartes)" for Dark Angels, "Forces of the Hive Mind") – the

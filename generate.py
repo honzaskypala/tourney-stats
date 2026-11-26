@@ -149,7 +149,7 @@ SAME_FACTION_SHARE, SAME_FACTION_MIN = 0.75, 5
 # the dashboard translates the label: Team → Tým / Týmy, Teams)
 FACTION_LABEL = {"kill team": "Team"}
 # games with so few events that the rolling "last 1 / 3 / 6 months" periods make no sense: calendar years only
-NO_ROLLING_PERIODS = {"warcry"}
+NO_ROLLING_PERIODS = {"warcry", "blood bowl"}
 # Czech names of the labels for the Czech Excel workbook
 FACTION_LABEL_CS = {"Warband": "Warbanda", "Faction": "Frakce", "Army": "Armáda", "Team": "Tým", "Alliance": "Aliance"}
 
@@ -293,7 +293,8 @@ def load(db, found, start, end, game_formats, catalog=None, kill_team=False, cla
     in event statistics, not in faction statistics.
     `catalog` (wu_nemesis.Catalog, Warhammer Underworlds only) recognises the players' decklists;
     Kill Team (`kill_team`) detects Classified tournaments with `classified` (kt_classified.Classified or None).
-    `faction_map` (common.faction_map_40k) renames sub-factions to their parent army or drops them."""
+    `faction_map` (common.faction_map_40k) renames sub-factions to their parent army or drops them, or
+    (common.faction_map_blood_bowl) renames Blood Bowl teams to their official names."""
     today = dt.date.today().isoformat()
 
     def skip_reason(e):
@@ -742,7 +743,8 @@ EDITIONS = [(wu_nemesis.applies, wu_nemesis.SECOND_EDITION, 2),                 
             (kt_classified.applies, "2024-10-05", "KT24"),                                          # Kill Team: Hivestorm
             (is_aos, "2024-07-13", 4),                                                                 # Age of Sigmar 4th
             (lambda n: common.norm(n) == "warhammer 40 000", "2026-06-20", 11),                      # Warhammer 40,000 11th
-            (lambda n: common.norm(n) == "warcry", "2022-08-06", 2)]                                   # Warcry: Heart of Ghur
+            (lambda n: common.norm(n) == "warcry", "2022-08-06", 2),                                   # Warcry: Heart of Ghur
+            (lambda n: common.norm(n) == "blood bowl", "2025-11-15", "Third Season")]                 # Blood Bowl: Third Season Edition
 
 
 def edition_start(name, dates):
@@ -794,7 +796,8 @@ def main():
     if kill_team:
         info = kt_classified.load(common.Client(delay=2))
         classified = kt_classified.Classified(info) if info else None
-    faction_map = common.faction_map_40k() if common.is_40k(name) else None
+    faction_map = (common.faction_map_40k() if common.is_40k(name)
+                   else common.faction_map_blood_bowl() if common.norm(name) == "blood bowl" else None)
     host, host_match = resolve_host(db, name, selected)
     events, results, faction_label, skipped, dropped, faction_out, deck_stats = load(
         db, found, start, end, game_formats, catalog, kill_team, classified, other_game(name),
