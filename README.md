@@ -170,7 +170,7 @@ The region, period and switches apply to everything on every tab.
 - **Period**: buttons next to the region:
   - **the current edition** – "11th Edition" for Warhammer 40,000 (since 20 Jun 2026), "4th Edition" for Age of
     Sigmar (since 13 Jul 2024), "KT24" for Kill Team (since 5 Oct 2024 – Hivestorm), "2nd Edition" for Warhammer
-    Underworlds (since 16 Nov 2024 – Embergard); from that day to the newest event. It is the default view and
+    Underworlds (since 16 Nov 2024 – Embergard), "2nd Edition" for Warcry (since 6 Aug 2022 – Heart of Ghur); from that day to the newest event. It is the default view and
     exists only when the data has events both before and since that day;
   - **All**;
   - **the newest calendar year** (only when the data spans more than one year);

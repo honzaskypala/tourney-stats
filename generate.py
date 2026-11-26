@@ -739,7 +739,8 @@ def write_index(out, meta, data):
 EDITIONS = [(wu_nemesis.applies, wu_nemesis.SECOND_EDITION, 2),                                      # Underworlds: Embergard
             (kt_classified.applies, "2024-10-05", "KT24"),                                          # Kill Team: Hivestorm
             (is_aos, "2024-07-13", 4),                                                                 # Age of Sigmar 4th
-            (lambda n: common.norm(n) == "warhammer 40 000", "2026-06-20", 11)]                      # Warhammer 40,000 11th
+            (lambda n: common.norm(n) == "warhammer 40 000", "2026-06-20", 11),                      # Warhammer 40,000 11th
+            (lambda n: common.norm(n) == "warcry", "2022-08-06", 2)]                                   # Warcry: Heart of Ghur
 
 
 def edition_start(name, dates):

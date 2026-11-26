@@ -263,6 +263,7 @@ FACTION_ALIASES = {
     "agentsoftheimperium": "imperialagents",       # New Recruit "Imperium - Agents of the Imperium"
     "executoiners": "executioners",                # Warhammer 40,000: BCP's typo, the more common spelling (confirmed by the user)
     "slaanesh": "emperorschildren",                # BCP's January 2025 entry for Emperor's Children (no parent faction)
+    "kharadronoverloards": "kharadronoverlords",   # Warcry: BCP's typo (agreed with the user)
 }
 
 # Faction keys that look alike (≥ 90 % similar) but are different factions – never merged as typos.
@@ -324,7 +325,7 @@ def faction_map_40k():
 
 
 # Faction spelling shown instead of the most common one when that is a typo (key → name).
-FACTION_SPELLING = {"executioners": "Executioners",
+FACTION_SPELLING = {"executioners": "Executioners", "kharadronoverlords": "Kharadron Overlords",
                     # Kill Team: the official KT 2024 names, not BCP's more common spellings (agreed with the user)
                     "deathkorps": "Death Korps", "legionary": "Legionaries", "hernkynyaegirs": "Hernkyn Yaegirs",
                     "warpcoven": "Warpcoven"}

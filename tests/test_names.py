@@ -44,6 +44,9 @@ def test_name_key():
     for bcp, official in [("Veteran Guardsmen", "Death Korps"), ("Legionary", "Legionaries"),
                           ("Hernkyn Yaegir", "Hernkyn Yaegirs"), ("Warp Coven", "Warpcoven")]:
         assert common.FACTION_SPELLING[common.name_key(bcp)] == official, bcp
+    # Warcry: BCP's typo "Kharadron Overloards" is shown as "Kharadron Overlords"
+    assert common.name_key("Kharadron Overloards") == common.name_key("Kharadron Overlords")
+    assert common.FACTION_SPELLING[common.name_key("Kharadron Overloards")] == "Kharadron Overlords"
     assert common.norm("40k") == "40000"
 
 

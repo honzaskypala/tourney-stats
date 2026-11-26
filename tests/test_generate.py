@@ -312,6 +312,8 @@ def test_edition_start():
     assert generate.edition_start("Age of Sigmar: Spearhead", ["2024-01-01", "2026-06-01"]) == none   # not spin-offs
     assert generate.edition_start("Warhammer 40,000", ["2026-01-01", "2026-11-01"]) == ("2026-06-20", 11)
     assert generate.edition_start("Warhammer 40,000: Kill Team", ["2024-01-01", "2026-11-01"]) == none
+    assert generate.edition_start("Warcry", ["2019-06-01", "2026-11-01"]) == ("2022-08-06", 2)
+    assert generate.edition_start("Warhammer Age of Sigmar: Warcry", ["2019-06-01", "2026-11-01"]) == none   # not AoS 4
     assert generate.edition_start("Magic: The Gathering", ["2020-01-01", "2026-06-01"]) == none     # other games
 
 
