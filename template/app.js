@@ -353,13 +353,14 @@
 
   // ------------------------------------------------------------------ tiles
   // extra: { label } = small text before the value (hidden on phones), { subRight } = small text right-aligned under the value,
-  // { shortName } = name shown on phones instead of `name`
+  // { shortName } = name shown on phones instead of `name`, { wrap } = the text may wrap into the row's empty space (fitTiles)
   function tile(color, name, val, sub, share, toggle, extra = {}) {
     const segs = share == null ? "" :
       `<div class="segs" title="${nf1.format(share)} %">${Array.from({ length: 20 }, (_, i) => `<i class="${i < Math.round(share / 5) ? "on" : ""}"></i>`).join("")}</div>`;
     // thousands separators (cs: no-break space) get a span so phones can narrow them
     if (!val.includes("<")) val = val.replace(/[\u00a0\u202f]/g, '<span class="ts">$&</span>');
-    const attrs = toggle ? ` class="tile toggle" data-toggle="${toggle}" title="${esc(t("tileToggleHint"))}"` : ` class="tile"`;
+    const cls = `tile${toggle ? " toggle" : ""}${extra.wrap ? " wrap-sub" : ""}`;
+    const attrs = toggle ? ` class="${cls}" data-toggle="${toggle}" title="${esc(t("tileToggleHint"))}"` : ` class="${cls}"`;
     return `<div${attrs} style="--tc:${color}"><div class="row"><span class="name">${extra.shortName ? `<span class="long">${esc(name)}</span><span class="short">${esc(extra.shortName)}</span>` : esc(name)}${toggle ? `<span class="flip">⇄</span>` : ""}</span><span class="val">${extra.label ? `<span class="val-label">${esc(extra.label)}</span>` : ""}${val}</span></div>
       <div class="sub${extra.sub2 != null ? " stack" : ""}"><span>${sub}</span>${extra.subRight ? `<span>${extra.subRight}</span>` : ""}${extra.sub2 != null ? `<span>${extra.sub2}</span>` : ""}</div>${segs}</div>`;
   }
@@ -404,20 +405,21 @@
       if (over()) tile.classList.add("tight");
       if (over()) tile.classList.add("tighter");
     });
-    // the faction tile's text wraps onto as many lines as fit into the empty space left by taller tiles in its row
-    // (phones, 4 + 4), so the tile never gets taller than the others; a full-width row has no space – one line
-    const ft = document.querySelector('#tiles .tile[data-toggle="faction"]');
-    if (!ft) return;
-    const sub = ft.querySelector(".sub"), text = sub.firstElementChild;
-    sub.classList.remove("wrap");
-    const lineH = text.getBoundingClientRect().height;
-    const free = ft.getBoundingClientRect().bottom - parseFloat(getComputedStyle(ft).borderBottomWidth)
-      - parseFloat(getComputedStyle(ft).paddingBottom) - ft.lastElementChild.getBoundingClientRect().bottom;
-    const lines = 1 + Math.floor(free / lineH);
-    if (lines > 1) {
-      sub.style.setProperty("--lines", lines);
-      sub.classList.add("wrap");
-    }
+    // the text of the faction and deck combination tiles wraps onto as many lines as fit into the empty space left by
+    // taller tiles in their row (phones, 4 + 4), so the tile never gets taller than the others; no space – one line
+    const wrapping = document.querySelectorAll("#tiles .tile.wrap-sub");
+    wrapping.forEach((ft) => ft.querySelector(".sub").classList.remove("wrap"));
+    wrapping.forEach((ft) => {
+      const sub = ft.querySelector(".sub"), css = getComputedStyle(ft);
+      const lineH = sub.firstElementChild.getBoundingClientRect().height;
+      const free = ft.getBoundingClientRect().bottom - parseFloat(css.borderBottomWidth) - parseFloat(css.paddingBottom)
+        - ft.lastElementChild.getBoundingClientRect().bottom;
+      const lines = 1 + Math.floor(free / lineH);
+      if (lines > 1) {
+        sub.style.setProperty("--lines", lines);
+        sub.classList.add("wrap");
+      }
+    });
   }
   // share of events per source; shown only when the complete data comes from at least two sources
   const srcColor = (i) => C.cat[i % 5];
@@ -476,10 +478,10 @@
     if (state.tileFaction === "best") {
       const best = fs.filter((s) => s.n >= minFor(fs, true) && s.wr != null).sort((a, b) => b.wr - a.wr || b.n - a.n)[0];
       return tile(C.cat[4], FLP, nf.format(fs.length),
-        best ? both("mostSuccessful", { name: esc(best.name), p: nf1.format(best.wr) }) : t("noData"), best ? best.wr : null, "faction");
+        best ? both("mostSuccessful", { name: esc(best.name), p: nf1.format(best.wr) }) : t("noData"), best ? best.wr : null, "faction", { wrap: true });
     }
     return tile(C.cat[4], FLP, nf.format(fs.length),
-      fs[0] ? both("mostPlayed", { name: esc(fs[0].name), p: nf1.format(fs[0].share) }) : t("noData"), fs[0] ? fs[0].share : null, "faction");
+      fs[0] ? both("mostPlayed", { name: esc(fs[0].name), p: nf1.format(fs[0].share) }) : t("noData"), fs[0] ? fs[0].share : null, "faction", { wrap: true });
   }
 
   // ------------------------------------------------------------------ tables
@@ -1239,7 +1241,7 @@
         { shortName: t("tileTopDeckShort"), ...(d ? { subRight: `${nf1.format(dShare)} %` } : {}) }),
       tile(C.gold, t("tileTopPair"), p ? `<span title="${esc(pd.map(deckName).join(" + "))}">${esc(pd.map((x) => NEM.abbr[x]).join("+"))}</span>` : "–",
         p ? `<span title="${esc(pd.map(deckName).join(" + "))}">${esc(pd.map(deckName).join(" + "))}</span>` : t("noData"), pShare, null,
-        { shortName: t("tileTopPairShort"), ...(p ? { subRight: `${nf1.format(pShare)} %` } : {}) }),
+        { shortName: t("tileTopPairShort"), wrap: true, ...(p ? { subRight: `${nf1.format(pShare)} %` } : {}) }),
     ];
   }
 

@@ -36,8 +36,9 @@
   title stays on one line (checked at 360 px in both languages). Wider screens (iPad portrait, 4 tiles per row) fit each tile by
   measuring (`fitTiles`, on render and resize): a value that does not fit beside the name first drops "Celkem:"
   (`.tile.tight`), then the tile looks as on phones – short name, 19 px value, smaller padding (`.tile.tighter`).
-  `fitTiles` also lets the faction tile's text wrap onto as many lines as fit into the empty space a taller tile
-  in its row leaves (phones, 4 + 4 – `.sub.wrap`, `--lines`); the tile never gets taller, a row without empty
+  `fitTiles` also lets the text of the faction tile and the deck combination tile (Kombo) wrap onto as many lines as
+  fit into the empty space a taller tile in its row leaves (phones, 4 + 4 – `tile(…, { wrap })`, `.sub.wrap`,
+  `--lines`; the share on the right stays on the first line); the tile never gets taller, a row without empty
   space (wide screens) keeps one line with an ellipsis.
 - Panel titles (LED) on phones: a `<key>Short` text in `i18n.js` replaces the title (`I18N.setText`, CSS
   `.led .long/.short`): Turnaje, Ø hráčů, Top {factions}, Podle formátu, Turnaje, Účasti,

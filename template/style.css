@@ -279,9 +279,9 @@ h3 { margin: 4px 0 6px; font-size: 13px; font-weight: 600; color: var(--ink-2); 
 /* two lines under the value (countries: most events, most per million inhabitants) */
 .tile .sub.stack { flex-direction: column; gap: 2px; }
 .tile .sub.stack > span + span { flex-shrink: 1; }
-/* app.js fitTiles: the faction tile's text wraps onto --lines lines where the row leaves empty space */
-.tile .sub.wrap span { white-space: normal; }
-.tile .sub.wrap > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--lines); }
+/* app.js fitTiles: the text (not the share on the right) wraps onto --lines lines where the row leaves empty space */
+.tile .sub.wrap > span:first-child, .tile .sub.wrap > span:first-child span { white-space: normal; }
+.tile .sub.wrap > span:first-child { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--lines); }
 .segs { display: flex; gap: 3px; height: 16px; }
 .segs i { flex: 1; border-radius: 2px; background: color-mix(in srgb, var(--tc) 16%, var(--seg-base)); }
 .segs i.on { background: var(--tc); box-shadow: 0 0 6px color-mix(in srgb, var(--tc) 60%, transparent); }
