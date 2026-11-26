@@ -86,6 +86,7 @@ def test_new_recruit_names():
     assert newrecruit.base_name("Age of Sigmar 4.0") == "Age of Sigmar"
     assert newrecruit.base_name("Warhammer 40,000 11th Edition") == "Warhammer 40,000"
     assert newrecruit.base_name("Kill Team (2021)") == "Kill Team"
+    assert newrecruit.base_name("Middle-Earth Strategy Battle Game v2 - War of the Rohirrim") == "Middle-Earth Strategy Battle Game"
     assert newrecruit.faction_name("Blades of Khorne - Gorechosen Champions") == "Blades of Khorne"   # army of renown
     assert newrecruit.faction_name("Space Wolves [LEGENDS]") == "Space Wolves"
     # Warhammer 40,000 books are "group - army": the army is the last part

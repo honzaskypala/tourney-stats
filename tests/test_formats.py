@@ -100,3 +100,17 @@ def test_horus_heresy():
     assert generate.points_default("Horus Heresy") == "3000"
     assert generate.points_default("Age of Sigmar") == generate.points_default("Warhammer 40,000") == "2000"
     assert generate.points_default("Warhammer Underworlds") is None
+
+
+def test_middle_earth_ranges():
+    # the points limit varies a lot: ranges, no standard size (agreed with the user)
+    me = formats.for_game(common.norm("Middle-earth Strategy Battle Game"))
+    d = "2025-06-01"
+    check(me, [
+        ("MESBG 800pts", "", d, None, "701to850"),
+        ("Tribut Stínu (700pts)", "", d, None, "501to700"),
+        ("Middle-earth 1,000 points", "", d, None, "851plus"),
+        ("Doubles", "", d, "500", "upto500"),                 # ChampionsHub's points limit
+        ("Monthly", "", d, None, None),
+    ])
+    assert generate.points_default("Middle Earth") is None

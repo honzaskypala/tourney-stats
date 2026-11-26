@@ -240,6 +240,9 @@ class BCP:
         # Spearhead: the faction is the Spearhead army ("Skaven: Crixxit's Kill-Pack"), with no parent faction
         own_faction = common.is_40k(game.get("name"))
         spearhead = common.is_spearhead(game.get("name"))
+        # Middle-earth: BCP has only the alignment "Good" / "Evil", not the army – no faction, so the event and its
+        # players count, its games are not mirrors (agreed with the user)
+        alignment_only = common.norm(game.get("name")) == "middle earth"
         for ev_raw, det_raw, pairs_raw, lists_raw in rows:
             lists = json.loads(lists_raw) if lists_raw else {}
             e = json.loads(ev_raw)
@@ -251,6 +254,8 @@ class BCP:
 
             def faction(p):
                 fac = p.get("faction") or {}
+                if alignment_only:
+                    return ""
                 if spearhead:
                     return common.spearhead_army(fac.get("name"))
                 if own_faction:
@@ -317,6 +322,7 @@ class BCP:
                 "players": n_players, "league": bool((e.get("format") or {}).get("leagueEvent")),
                 "rounds_hint": current if status.get("ended") else max(current - 1, 0),
                 "test": bool((e.get("flags") or {}).get("testEvent")), "fetched": det_raw is not None,
+                "alignment_only": alignment_only,
                 "faction_label": game.get("factionLabel") or (e.get("gameSystem") or {}).get("factionLabel"),
                 "results": results,
             }

@@ -110,7 +110,8 @@ class Client:
             except urllib.error.HTTPError as e:
                 if e.code == 404:
                     return None
-                if e.code not in (429, 500, 502, 503, 504):
+                # 520–526: Cloudflare's own errors (e.g. 525 SSL handshake failed), passing like 502/503
+                if e.code not in (429, 500, 502, 503, 504) and not 520 <= e.code <= 526:
                     raise
                 err = e
             # OSError: on Python 3.6 socket.timeout is not a TimeoutError, and urlopen does not wrap errors

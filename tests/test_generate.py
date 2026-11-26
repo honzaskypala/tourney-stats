@@ -316,6 +316,7 @@ def test_edition_start():
     assert generate.edition_start("Warhammer Age of Sigmar: Warcry", ["2019-06-01", "2026-11-01"]) == none   # not AoS 4
     assert generate.edition_start("Blood Bowl", ["2017-06-01", "2026-11-01"]) == ("2025-11-15", "Third Season")
     assert generate.edition_start("Horus Heresy", ["2018-06-01", "2026-11-01"]) == ("2025-07-26", 3)
+    assert generate.edition_start("Middle Earth", ["2018-06-01", "2026-11-01"]) == ("2024-12-14", 2)
     assert generate.edition_start("Magic: The Gathering", ["2020-01-01", "2026-06-01"]) == none     # other games
 
 

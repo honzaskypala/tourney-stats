@@ -156,6 +156,8 @@ SAME_FACTION_SHARE, SAME_FACTION_MIN = 0.75, 5
 # What a game calls its factions when the sources say only "Faction" (normalised game name → label;
 # the dashboard translates the label: Team → Tým / Týmy, Teams)
 FACTION_LABEL = {"kill team": "Team"}
+# The dashboard's title when the sources' name is not the right one (normalised game name → title; agreed with the user)
+GAME_TITLE = {"middle earth": "Middle-earth SBG", "middle earth strategy battle game": "Middle-earth SBG"}
 # The rolling "last N months" periods make sense where Games Workshop changes the meta often (quarterly balance
 # updates: 40K, AoS, Spearhead, Kill Team, Underworlds – 1, 3 and 6 months); other games (normalised name → months)
 # get fewer or none, only calendar years (agreed with the user)
@@ -356,7 +358,7 @@ def load(db, found, start, end, game_formats, catalog=None, kill_team=False, cla
                                  "players", "fetched")}
         out.update(format=fmt, from_decks=from_decks, has_results=any(r["placing"] for r in e["results"]), gt=is_gt(e),
                    gt_unknown=(e["players"] or len(e["results"])) >= GT_MIN_PLAYERS and not rounds_known(e),
-                   mirrors=sum(r.get("mirrors") or 0 for r in e["results"]),
+                   mirrors=sum(r.get("mirrors") or 0 for r in e["results"]), alignment_only=bool(e.get("alignment_only")),
                    decklists=[(r["nem"]["how"] if r["nem"] else "unrecognised", bool(r["nem"] and r["nem"]["nemesis"]))
                               for r in e["results"] if r.get("decklist")],
                    # at most 10 keys: a bigger dict takes almost twice the memory
@@ -392,6 +394,7 @@ def load(db, found, start, end, game_formats, catalog=None, kill_team=False, cla
     events, results = [], []
     for idx, e in enumerate(kept):
         e_results = e.pop("results")
+        alignment_only = e.pop("alignment_only")
         for how in e.pop("decklists"):
             deck_stats[(e["source"],) + how] += 1
         if e.pop("from_decks"):
@@ -401,6 +404,9 @@ def load(db, found, start, end, game_formats, catalog=None, kill_team=False, cla
         faction_out["mirrors"] += e.pop("mirrors")
         if e["host"] and e_results:
             faction_out["hostGame"] += len(e_results)
+            continue
+        if alignment_only and e_results:      # Middle-earth on BCP: only Good / Evil, no army
+            faction_out["alignmentOnly"] += len(e_results)
             continue
         if len(e_results) and (e["players"] or len(e_results)) < MIN_FACTION_FIELD:
             faction_out["smallEvent"] += len(e_results)
@@ -760,7 +766,9 @@ EDITIONS = [(wu_nemesis.applies, wu_nemesis.SECOND_EDITION, 2),                 
             (lambda n: common.norm(n) == "warhammer 40 000", "2026-06-20", 11),                      # Warhammer 40,000 11th
             (lambda n: common.norm(n) == "warcry", "2022-08-06", 2),                                   # Warcry: Heart of Ghur
             (lambda n: common.norm(n) == "blood bowl", "2025-11-15", "Third Season"),                 # Blood Bowl: Third Season Edition
-            (lambda n: common.norm(n) == "horus heresy", "2025-07-26", 3)]                           # Horus Heresy: Saturnine
+            (lambda n: common.norm(n) == "horus heresy", "2025-07-26", 3),                           # Horus Heresy: Saturnine
+            (lambda n: common.norm(n) in ("middle earth", "middle earth strategy battle game"),
+             "2024-12-14", 2)]                                                                         # MESBG: War of the Rohirrim
 
 
 def edition_start(name, dates):
@@ -861,7 +869,7 @@ def main():
     label = FACTION_LABEL.get(common.norm(name)) or (found.get("bcp") or {}).get("factionLabel") or faction_label
     by_src = collections.Counter(data["sources"][i] for i in data["events"]["src"])
     edition, edition_label = edition_start(name, data["events"]["date"])
-    meta = {"game": name, "factionLabel": label or "Faction", "start": start, "end": end,
+    meta = {"game": GAME_TITLE.get(common.norm(name), name), "factionLabel": label or "Faction", "start": start, "end": end,
             "generated": generated_at(), "skipped": dict(skipped),
             "notFetched": sum(1 for e in events if not e["fetched"]),
             "unknownCountries": sorted(unknown), "sourceCounts": dict(by_src),

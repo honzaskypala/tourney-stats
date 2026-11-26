@@ -171,7 +171,7 @@ The region, period and switches apply to everything on every tab.
   - **the current edition** – "11th Edition" for Warhammer 40,000 (since 20 Jun 2026), "4th Edition" for Age of
     Sigmar (since 13 Jul 2024), "KT24" for Kill Team (since 5 Oct 2024 – Hivestorm), "2nd Edition" for Warhammer
     Underworlds (since 16 Nov 2024 – Embergard), "2nd Edition" for Warcry (since 6 Aug 2022 – Heart of Ghur), "Third Season" for Blood Bowl (since 15 Nov 2025), "3rd Edition" for Horus Heresy (since 26 Jul 2025 –
-    Saturnine); from that day to the newest event. It is the default view and
+    Saturnine), "2nd Edition" for Middle-earth (since 14 Dec 2024 – War of the Rohirrim); from that day to the newest event. It is the default view and
     exists only when the data has events both before and since that day;
   - **All**;
   - **the newest calendar year** (only when the data spans more than one year);
@@ -359,6 +359,7 @@ does not hide them, so you can see that a country plays only one format.
 | Warhammer 40,000 | as Age of Sigmar: 2000 pts (also "Strike Force"), 1000 pts (also "Incursion"), 1500 pts, otherwise unknown; an event naming no limit counts as 2000 when it has at least 8 players or 3 rounds. **Combat Patrol** and **Boarding Actions** events are separate games and left out, as are Age of Sigmar, Warcry, Trench Crusade and The Old World events entered as 40K. |
 | Age of Sigmar | the points limit: 2000 pts (the standard), 1000 pts, 1500 pts, otherwise unknown; an event naming no limit counts as 2000 when it has at least 8 players or 3 rounds. **Spearhead** events are a separate game and left out of AoS. |
 | Horus Heresy | the points limit: 3000 pts (the standard), 3500, 2500, 2000, 1500, 1000 pts, otherwise unknown; an event naming no limit counts as 3000 when it has at least 8 players or 3 rounds. **Zone Mortalis** (battles in confined corridors) is a format of its own and wins when the event name says it. |
+| Middle-earth SBG | points ranges – ≤500, 501–700, 701–850, 851+ pts, otherwise unknown; the size varies a lot (800, 500, 600, 700, 650…), so there is no standard and no default. |
 | Kill Team | Classified / Declassified (see [Kill Team Classified](#kill-team-classified)) |
 | Warhammer Underworlds | Nemesis, Rivals…; decklists decide events with an unknown format (see [Nemesis decks](#nemesis-decks-warhammer-underworlds)) |
 | Magic: The Gathering, Star Wars Unlimited, Lorcana, X-Wing, Blood Bowl, Star Wars Legion, Pokémon, Yu-Gi-Oh! | formats defined in `formats.py` |

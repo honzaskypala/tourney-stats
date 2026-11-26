@@ -118,6 +118,20 @@ def test_bcp_spearhead_armies():
     assert len({r["fkey"] for r in e["results"]}) == 2
 
 
+def test_bcp_middle_earth_alignment_is_no_faction():
+    # BCP "Middle Earth": only "Good" / "Evil" – no faction, and Good vs Good is not a mirror (the game counts)
+    db = database()
+    players = [{"id": "a", "placing": 1, "faction": {"name": "Good"}}, {"id": "b", "placing": 2, "faction": {"name": "Good"}}]
+    pairs = [{"round": 1, "p1": "a", "p2": "b", "r1": 2, "r2": 0}]
+    event = {"id": "M1", "name": "MESBG RTT", "dates": {"start": "2025-05-06T09:00:00Z"}, "location": {"country": "US"},
+             "status": {"currentRound": 1, "ended": True}, "playerCounts": {"total": 2}}
+    store(db, "bcp", "M1", "ME", "2025-05-06T09:00:00Z", event, {"active": players}, pairings=pairs)
+    [e] = bcp.SOURCE.load(db, {"id": "ME", "name": "Middle Earth"}, "2025-05-06", "2025-05-06")
+    assert [(r["fname"], r["fkey"]) for r in e["results"]] == [("", None), ("", None)]
+    assert e["alignment_only"]          # counted as "alignmentOnly" in the footer's faction exclusions
+    assert wtl(e["results"][0]) == (1, 0, 0, 0)
+
+
 def test_bcp_crawl_skips_server_error():
     """An event the server keeps failing on (HTTP 500 after all retries) is skipped with a warning, not stored
     (the next run tries again), and the crawl goes on with the other events."""
@@ -413,3 +427,33 @@ def test_progress():
     lines = out.getvalue().splitlines()
     assert lines == ["[T] downloading results: 25 events (up to date: 3), estimated 0:01:40",
                      "[T]   10/25  9", "[T]   20/25  19", "[T]   25/25  24"], lines
+
+
+def test_client_retries_cloudflare_errors():
+    # a Cloudflare 525 (SSL handshake failed) is passing like 502/503: retried, not fatal for the source
+    import contextlib
+    import io
+    import urllib.request
+    calls = []
+
+    class Response(io.BytesIO):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+    def urlopen(req, timeout=None):
+        calls.append(req.full_url)
+        if len(calls) == 1:
+            raise urllib.error.HTTPError(req.full_url, 525, "", {}, None)
+        return Response(b'{"ok": 1}')
+
+    old = urllib.request.urlopen
+    urllib.request.urlopen = urlopen
+    try:
+        with contextlib.redirect_stderr(io.StringIO()):
+            assert common.Client(delay=0).request("https://example.invalid/x") == {"ok": 1}
+    finally:
+        urllib.request.urlopen = old
+    assert len(calls) == 2

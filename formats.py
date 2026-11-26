@@ -38,6 +38,13 @@ def _f(key, label, terms, bare=True, until=None, since=None, first=False):
             "bare": bare, "until": until, "since": since, "first": first}
 
 
+def _pts_range(lo, hi):
+    """Regexes for a points limit from `lo` to `hi` ("800 pts", "1,000 points", "1.000 pkt")."""
+    nums = "|".join(str(n) for n in range(hi, lo - 1, -1) if n < 1000)
+    big = "|".join(r"%d[ .,]?%03d" % divmod(n, 1000) for n in range(hi, max(lo, 1000) - 1, -1))
+    return ["(?:%s)" % "|".join(x for x in (big, nums) if x) + _PTS]
+
+
 # Warhammer Underworlds 2nd edition (Embergard) was released on 2024-11-16 and kept
 # only Rivals and Nemesis; Championship and Relic exist only in the 1st edition.
 WHU_2ND_EDITION = "2024-11-16"
@@ -171,6 +178,17 @@ GAMES = {
         ],
         "noise": [],
     },
+    # Middle-earth: the points limit varies a lot (800, 500, 600, 700, 650… none prevails), so ranges, no standard size
+    # (agreed with the user)
+    "middle earth": {
+        "formats": [
+            _f("upto500", "≤500 pts", _pts_range(100, 500)),
+            _f("501to700", "501–700 pts", _pts_range(501, 700)),
+            _f("701to850", "701–850 pts", _pts_range(701, 850)),
+            _f("851plus", "851+ pts", _pts_range(851, 3000)),
+        ],
+        "noise": [],
+    },
     # Kill Team: Classified tournaments allow only Classified kill teams. Only the names live here – the
     # detection (text that often names both formats, and the teams played) is kt_classified.detect_format.
     "kill team": {
@@ -183,7 +201,8 @@ GAMES = {
 }
 
 
-ALIASES = {"warhammer age of sigmar": "age of sigmar"}   # other sources' names of the same game
+ALIASES = {"warhammer age of sigmar": "age of sigmar",
+           "middle earth strategy battle game": "middle earth"}   # other sources' names of the same game
 
 
 def for_game(norm_name):
