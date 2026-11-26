@@ -172,7 +172,8 @@ Region, období a přepínače platí pro všechno na všech záložkách.
   - **Vše**;
   - **nejnovější kalendářní rok** (jen když data pokrývají víc let);
   - **Poslední měsíc**, **Poslední 3 měsíce** a **Posledních 6 měsíců**, klouzavě zpět od nejnovějšího turnaje
-    v datech (např. 1. 10.–31. 10. nebo 10. 9.–9. 10., i přes přelom roku; jen když jsou kratší než celá data);
+    v datech (např. 1. 10.–31. 10. nebo 10. 9.–9. 10., i přes přelom roku; jen když jsou kratší než celá data; ne
+    u Warcry, které má příliš málo turnajů – jen kalendářní roky);
   - **Starší**: nabídka se staršími kalendářními roky, která pak ukazuje vybraný rok.
 
   Po najetí myší na tlačítko edice se ukáže, odkdy platí, u posledních 1 / 3 / 6 měsíců přesná data klouzavého

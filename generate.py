@@ -148,6 +148,8 @@ SAME_FACTION_SHARE, SAME_FACTION_MIN = 0.75, 5
 # What a game calls its factions when the sources say only "Faction" (normalised game name → label;
 # the dashboard translates the label: Team → Tým / Týmy, Teams)
 FACTION_LABEL = {"kill team": "Team"}
+# games with so few events that the rolling "last 1 / 3 / 6 months" periods make no sense: calendar years only
+NO_ROLLING_PERIODS = {"warcry"}
 # Czech names of the labels for the Czech Excel workbook
 FACTION_LABEL_CS = {"Warband": "Warbanda", "Faction": "Frakce", "Army": "Armáda", "Team": "Tým", "Alliance": "Aliance"}
 
@@ -852,6 +854,8 @@ def main():
             "capitaMin": [2, 5] if wu_nemesis.applies(name) else [5, 10],
             # the current-edition period, the dashboard's default (EDITIONS): its first day and number or name
             "edition": edition,
+            # no "last 1 / 3 / 6 months" periods for games with very few events (agreed with the user)
+            "noRolling": common.norm(name) in NO_ROLLING_PERIODS,
             "editionName": edition_label if isinstance(edition_label, str) else None,
             "editionNumber": edition_label if isinstance(edition_label, int) else None,
             "excel": None if args.no_excel else {lang: f"{slug}_{start}_{end}_{lang}.xlsx" for lang in LANGS}}

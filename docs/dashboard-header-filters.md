@@ -24,7 +24,8 @@
   data spans ≥2 years), last 1 / 3 / 6 months rolling back from the newest
   event in the data (`LATEST`; not calendar months and not from today: newest event 9 Oct → "last month" =
   10 Sep – 9 Oct; `monthsBack` + `dayAfter`, events filtered by date, charts show every month the period
-  touches, "N months"/"avg per month" use exactly N), across years (each only when shorter than the whole
+  touches, "N months"/"avg per month" use exactly N; none for games with very few events – `generate.NO_ROLLING_PERIODS`
+  → `meta.noRolling`, Warcry, agreed with the user), across years (each only when shorter than the whole
   data; short labels "1 měsíc / 3 měsíce" – "3m" was tried
   and wraps just as badly at 360 px), then an "Older" drop-down with the remaining years (newest
   first) showing the selected one. The 3-month moving average is computed over the whole period, so

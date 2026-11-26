@@ -317,6 +317,13 @@ def test_edition_start():
     assert generate.edition_start("Magic: The Gathering", ["2020-01-01", "2026-06-01"]) == none     # other games
 
 
+def test_no_rolling_periods():
+    # Warcry: so few events that only calendar years are offered, no "last 1 / 3 / 6 months" (agreed with the user)
+    assert generate.common.norm("Warcry") in generate.NO_ROLLING_PERIODS
+    for name in ("Warhammer Underworlds", "Kill Team", "Age of Sigmar", "Warhammer 40,000"):
+        assert generate.common.norm(name) not in generate.NO_ROLLING_PERIODS, name
+
+
 def test_fill_header_puts_name_and_subtitle_into_the_html():
     page = '<h1 id="title"></h1>\n    <div class="subtitle" id="subtitle"></div>\n'
     meta = {"game": "Kill Team & co", "start": "2018-01-01", "end": "2026-11-21"}

@@ -97,7 +97,8 @@
     const last = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 0)).getUTCDate();
     return `${t.getUTCFullYear()}-${String(t.getUTCMonth() + 1).padStart(2, "0")}-${String(Math.min(d, last)).padStart(2, "0")}`;
   };
-  const LAST_N = [1, 3, 6].filter((n) => monthsBack(n) > M.start);
+  // none for games with very few events (M.noRolling: calendar years only)
+  const LAST_N = M.noRolling ? [] : [1, 3, 6].filter((n) => monthsBack(n) > M.start);
   // the newest month when the data ends before its last day (the end of the period, the generation day or today)
   const DATA_END = [M.end, (M.generated || M.end).slice(0, 10), today].sort()[0];
   const monthEnd = (k) => new Date(Date.UTC(+k.slice(0, 4), +k.slice(5, 7), 0)).toISOString().slice(0, 10);
@@ -162,8 +163,10 @@
       countries: new Set(idx.map((i) => E.country[i])).size };
   }
   // the monthly average players per event is shown only for months with at least this many events
-  // that have a player count; a month with 1-2 big events would otherwise make a spike
-  const AVG_MIN_EVENTS_PER_MONTH = 5;
+  // that have a player count; a month with 1-2 big events would otherwise make a spike. Games with very few
+  // events (M.noRolling: Warcry) rarely have 5 a month, so every month with an event counts there
+  // (agreed with the user)
+  const AVG_MIN_EVENTS_PER_MONTH = M.noRolling ? 1 : 5;
   function byMonth(idx) {
     const ev = {}, pl = {}, plN = {};
     for (const i of idx) {
