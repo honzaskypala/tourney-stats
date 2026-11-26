@@ -179,7 +179,11 @@ The region, period and switches apply to everything on every tab.
     (e.g. 1 – 31 Oct or 10 Sep – 9 Oct, across years; only when shorter than the whole data). They are offered
     only where Games Workshop changes the meta often with quarterly balance updates (40K, AoS, Spearhead, Kill Team,
     Underworlds); The Old World has only the last 3 and 6 months, Warcry, Blood Bowl, Horus Heresy and Middle-earth
-    only calendar years;
+    only calendar years. Underworlds changes less often, so there each one appears only when something new came out
+    recently: last month when the newest news is less than 3 months older than the newest event, last 3 months
+    under 6, last 6 months under 12. News is a new version of the Core Rules, Rules Update or Organised Play:
+    Format Rules on the Warhammer Community downloads page, warband rules published there, or a warband or deck
+    first played in the data and played at least 10 times at once;
   - **Older**: a drop-down with the older calendar years, which then shows the selected year.
 
   Hovering the edition button shows since when it counts, hovering the last 1 / 3 / 6 months shows the exact

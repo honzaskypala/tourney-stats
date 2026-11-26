@@ -27,7 +27,8 @@
   touches, "N months"/"avg per month" use exactly N; only where Games Workshop changes the meta often –
   quarterly balance updates: 40K, AoS, Spearhead, Kill Team, Underworlds; The Old World only 3 and 6 months (updates
   about twice a year), none for Warcry, Blood Bowl, Horus Heresy, Middle-earth – `generate.ROLLING_MONTHS` → `meta.rolling`,
-  agreed with the user), across years (each only when shorter than the whole
+  agreed with the user; Underworlds also by its newest news, `wu_news.py` → `meta.newsDate`: last 1 / 3 / 6 months
+  only when the news is less than 3 / 6 / 12 months before `LATEST`, `NEWS_MONTHS` in `app.js`, agreed with the user), across years (each only when shorter than the whole
   data; short labels "1 měsíc / 3 měsíce" – "3m" was tried
   and wraps just as badly at 360 px), then an "Older" drop-down with the remaining years (newest
   first) showing the selected one. The 3-month moving average is computed over the whole period, so

@@ -38,6 +38,7 @@ import links
 import publish
 import sources
 import wu_nemesis
+import wu_news
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CONFIG = os.path.join(HERE, "dashboards.json")
@@ -135,6 +136,9 @@ def fingerprint(d, db=None):
         if host:      # Spearhead events entered as Age of Sigmar (generate.HOST_GAMES)
             parts["host"] = data_hash(db, host)
         if wu_nemesis.applies(name):
+            # new rules documents change the rolling periods offered (wu_news.py)
+            info = wu_news.load(common.Client(delay=2)) or {}
+            parts["news"] = _hash({k: v for k, v in info.items() if k != "checked"}).hexdigest()
             parts["cards"] = _hash(*[list(r) for r in db.execute(
                 "SELECT edition, code, name, type, deck, warband FROM cards ORDER BY edition, code")]).hexdigest()
     finally:

@@ -31,3 +31,13 @@ ids) are not recognised.
   links in tables stay `inline` with vertical padding as the tap area – an inline-block second deck vanished whole
   into "…" instead of being cut ("Countdown to Catacl…").
 
+## Rolling periods and news (`wu_news.py`)
+
+Underworlds offers the last 1 / 3 / 6 months only when news is less than 3 / 6 / 12 months before the newest event
+(agreed with the user, `meta.newsDate`). News: a new version (`last_updated`) of the Core Rules, Rules Update or
+Organised Play: Format Rules and the `created_at` of "warband-rules" downloads (downloads API with `gameSystem`
+`warhammer-underworlds`, cache `data/wu_news.json`, part of the `daily.fingerprint`), and a warband or deck first played
+more than 90 days after the start of the data with at least 10 results (new boxes are not on the downloads page;
+e.g. Thyrielle's Zephyrites first played 2026-06-20, Nexus of Power 2026-03-08). News after the end of the dashboard's
+period (`--end`, default today) is ignored, so a dashboard of an older period does not see later documents; news after
+the newest event but before the end counts (documents of 2026-11-20, newest event 2026-11-18).

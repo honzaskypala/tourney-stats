@@ -175,7 +175,11 @@ Region, období a přepínače platí pro všechno na všech záložkách.
   - **Poslední měsíc**, **Poslední 3 měsíce** a **Posledních 6 měsíců**, klouzavě zpět od nejnovějšího turnaje
     v datech (např. 1. 10.–31. 10. nebo 10. 9.–9. 10., i přes přelom roku; jen když jsou kratší než celá data). Jen u her,
     kde Games Workshop mění metu čtvrtletními balančními updaty (40K, AoS, Spearhead, Kill Team, Underworlds);
-    The Old World má jen poslední 3 a 6 měsíců, Warcry, Blood Bowl, Horus Heresy a Middle-earth jen kalendářní roky;
+    The Old World má jen poslední 3 a 6 měsíců, Warcry, Blood Bowl, Horus Heresy a Middle-earth jen kalendářní roky. Underworlds se mění méně často, takže tam se každé
+    tlačítko ukáže, jen když nedávno vyšlo něco nového: poslední měsíc, když je nejnovější novinka méně než 3 měsíce
+    před nejnovějším turnajem, poslední 3 měsíce pod 6, posledních 6 měsíců pod 12. Novinka je nová verze Core Rules,
+    Rules Update nebo Organised Play: Format Rules na stránce ke stažení Warhammer Community, pravidla warbandy
+    zveřejněná tamtéž, nebo warbanda či deck, které se v datech poprvé objeví a hned mají aspoň 10 záznamů;
   - **Starší**: nabídka se staršími kalendářními roky, která pak ukazuje vybraný rok.
 
   Po najetí myší na tlačítko edice se ukáže, odkdy platí, u posledních 1 / 3 / 6 měsíců přesná data klouzavého

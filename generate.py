@@ -28,6 +28,7 @@ import kt_classified
 import links
 import sources
 import wu_nemesis
+import wu_news
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TEMPLATE = os.path.join(HERE, "template")
@@ -864,6 +865,20 @@ def main():
         if unknown_wb:
             print("  ! warbands not in the legality list (shown only under 'all warbands'):", ", ".join(unknown_wb))
         data["factionLegal"] = [None if ok is None else int(ok) for ok in data["factionLegal"]]
+    # Underworlds: the newest change of the game decides which rolling periods are offered (wu_news.py)
+    news_date = None
+    if wu_nemesis.applies(name):
+        first, entries = {}, collections.Counter()
+        for r in results:
+            date = events[r["e"]]["date"]
+            for n in [r["fname"]] + list((r.get("nem") or {}).get("decks") or []):
+                if n:
+                    first[n] = min(first.get(n, date), date)
+                    entries[n] += 1
+        news = wu_news.news(wu_news.load(common.Client(delay=2)), first, entries, start, end)
+        if news:
+            news_date = news[-1][0]
+            print("  Underworlds: newest news " + "; ".join(f"{d} {w}" for d, w in news if d == news_date))
     slug = common.slugify(name)
     # the faction label from the game list is more reliable than the one in event search results
     label = FACTION_LABEL.get(common.norm(name)) or (found.get("bcp") or {}).get("factionLabel") or faction_label
@@ -886,6 +901,8 @@ def main():
             # the rolling "last N months" periods offered (ROLLING_MONTHS) and the fewest events of a month that get a
             # monthly average players per event (FEW_EVENTS)
             "rolling": ROLLING_MONTHS.get(common.norm(name), [1, 3, 6]),
+            # Underworlds: the date of the newest news; a rolling period is offered only when it is recent enough
+            "newsDate": news_date,
             "avgMinEvents": 1 if common.norm(name) in FEW_EVENTS else 5,
             "editionName": edition_label if isinstance(edition_label, str) else None,
             "editionNumber": edition_label if isinstance(edition_label, int) else None,

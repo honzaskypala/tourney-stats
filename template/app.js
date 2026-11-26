@@ -98,7 +98,11 @@
     return `${t.getUTCFullYear()}-${String(t.getUTCMonth() + 1).padStart(2, "0")}-${String(Math.min(d, last)).padStart(2, "0")}`;
   };
   // which ones per game (M.rolling, generate.ROLLING_MONTHS: none or fewer where the meta changes rarely)
-  const LAST_N = (M.rolling || [1, 3, 6]).filter((n) => monthsBack(n) > M.start);
+  // Underworlds (M.newsDate, wu_news.py): last 1 / 3 / 6 months only when news came out less than 3 / 6 / 12
+  // months before the newest event (agreed with the user)
+  const NEWS_MONTHS = { 1: 3, 3: 6, 6: 12 };
+  const LAST_N = (M.rolling || [1, 3, 6]).filter((n) => monthsBack(n) > M.start
+    && (!M.newsDate || M.newsDate > monthsBack(NEWS_MONTHS[n])));
   // the newest month when the data ends before its last day (the end of the period, the generation day or today)
   const DATA_END = [M.end, (M.generated || M.end).slice(0, 10), today].sort()[0];
   const monthEnd = (k) => new Date(Date.UTC(+k.slice(0, 4), +k.slice(5, 7), 0)).toISOString().slice(0, 10);

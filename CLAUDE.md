@@ -65,7 +65,7 @@ into tracked files.
   Production has very little RAM: sources read row by row and `yield`; keep the compact event copy small.
 - **Dashboard** (`template/`): `app.js` aggregates client-side from `window.TOURNEY_DATA`, ECharts vendored, all text
   in `i18n.js` (cs/en), light/dark by the OS.
-- Game-specific modules: `wu_nemesis.py` (Underworlds), `kt_classified.py` (Kill Team), `formats.py`, `countries.py`.
+- Game-specific modules: `wu_nemesis.py`, `wu_news.py` (Underworlds), `kt_classified.py` (Kill Team), `formats.py`, `countries.py`.
 
 ## Rules that must not be broken (agreed with the user – change only when asked)
 
