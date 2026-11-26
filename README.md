@@ -509,6 +509,9 @@ uploads it with `publish.py`.
   `favicon.ico` to the parent itself (the root of the domain); they are uploaded only when they changed
   (`data/published/_shared.json`) and the uploaded `index.html` points to them by relative paths
   (`../common/echarts.min.js`). The local folder stays a complete dashboard that opens offline.
+- `web/.htaccess` (uploaded by hand into the web root) redirects the root with 302 to the last visited dashboard –
+  the dashboard stores its directory in the cookie `last_dashboard` – or, without a valid cookie, to Warhammer 40,000.
+  A new dashboard's directory must be added to its list.
 
 - **Other dashboards**: beside the game's name every dashboard has a drop-down with the other dashboards. A folder in
   `dashboards/` lists the others there (`about.json` + `dashboards.js` in every folder, rewritten by `generate.py`;

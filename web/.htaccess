@@ -1,0 +1,14 @@
+# Root of whstats.com (/www on the hosting).
+RewriteEngine On
+
+# One canonical address – https, without www. Disabled until the hosting stops redirecting to www itself
+# (both together would loop).
+#RewriteCond %{HTTPS} !=on [OR]
+#RewriteCond %{HTTP_HOST} ^www\. [NC]
+#RewriteRule ^ https://whstats.com%{REQUEST_URI} [R=301,L]
+
+# The root goes to the last visited dashboard (cookie set by app.js), else to Warhammer 40,000 – the most played game.
+# 302: browsers and search engines must not remember it. Add the directory of every new dashboard to the list.
+RewriteCond %{HTTP_COOKIE} (?:^|;\s*)last_dashboard=(underworlds|kill-team|age-of-sigmar|spearhead|warhammer-40000)(?:;|$)
+RewriteRule ^(?:index\.html)?$ /%1/ [R=302,L]
+RewriteRule ^(?:index\.html)?$ /warhammer-40000/ [R=302,L]

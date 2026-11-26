@@ -499,6 +499,9 @@ detaily, třeba decklisty), přegeneruje dashboard (od `start` do dneška) do `d
   `common/`, `favicon.ico` přímo do něj (kořen domény); nahrávají se jen při změně (`data/published/_shared.json`)
   a nahraný `index.html` na ně odkazuje relativně (`../common/echarts.min.js`). Lokální složka zůstává úplný
   dashboard, který jde otevřít offline.
+- `web/.htaccess` (nahrává se ručně do kořene webu) přesměruje kořen (302) na naposledy navštívený dashboard – ten si
+  svůj adresář ukládá do cookie `last_dashboard` – a bez platné cookie na Warhammer 40,000. Adresář nového dashboardu
+  je potřeba doplnit do jeho seznamu.
 
 - **Další dashboardy**: vedle názvu hry má každý dashboard rozbalovací nabídku s ostatními dashboardy. Složka
   v `dashboards/` v ní nabízí ostatní složky (`about.json` + `dashboards.js` v každé složce, přepisuje je

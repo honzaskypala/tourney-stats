@@ -1,6 +1,13 @@
 /* Tourney stats – offline dashboard. Data: window.TOURNEY_DATA (data.js), texts: window.I18N (i18n.js). */
 (function () {
   "use strict";
+  // On the web, remember the dashboard's directory (/underworlds/ → "underworlds"): the site's root redirects
+  // to the last visited dashboard (web/.htaccess). Not for file:// or a dashboard at the root of its domain.
+  const dirs = location.pathname.split("/");
+  if (location.protocol.startsWith("http") && dirs.length > 2 && dirs[1]) {
+    document.cookie = "last_dashboard=" + encodeURIComponent(dirs[1]) + "; path=/; max-age=31536000; SameSite=Lax" +
+      (location.protocol === "https:" ? "; Secure" : "");
+  }
   const D = window.TOURNEY_DATA;
   const E = D.events, R = D.results, M = D.meta;
   const { t, plural, S, nameIndex: NI } = window.I18N;
