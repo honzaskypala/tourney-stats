@@ -394,6 +394,20 @@
       if (over()) tile.classList.add("tight");
       if (over()) tile.classList.add("tighter");
     });
+    // the faction tile's text wraps onto as many lines as fit into the empty space left by taller tiles in its row
+    // (phones, 4 + 4), so the tile never gets taller than the others; a full-width row has no space – one line
+    const ft = document.querySelector('#tiles .tile[data-toggle="faction"]');
+    if (!ft) return;
+    const sub = ft.querySelector(".sub"), text = sub.firstElementChild;
+    sub.classList.remove("wrap");
+    const lineH = text.getBoundingClientRect().height;
+    const free = ft.getBoundingClientRect().bottom - parseFloat(getComputedStyle(ft).borderBottomWidth)
+      - parseFloat(getComputedStyle(ft).paddingBottom) - ft.lastElementChild.getBoundingClientRect().bottom;
+    const lines = 1 + Math.floor(free / lineH);
+    if (lines > 1) {
+      sub.style.setProperty("--lines", lines);
+      sub.classList.add("wrap");
+    }
   }
   // share of events per source; shown only when the complete data comes from at least two sources
   const srcColor = (i) => C.cat[i % 5];
