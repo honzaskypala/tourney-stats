@@ -9,7 +9,7 @@ generations (a small server) at once (--serial: one after another); the crawler'
 dashboard's turn comes, then shown and passed straight through.
 
 A dashboard is regenerated only when something it is made of changed since its last generation: the game's
-data in the database, the Kill Team Classified list, the code (*.py, sources/, template/) or the generator's
+data in the database, the Kill Team Classified list, the code (*.py, sources/, games/, template/) or the generator's
 arguments – a fingerprint of them is kept in data/generated/<slug>.json. Otherwise it stays as it is
 (--force regenerates anyway).
 
@@ -33,12 +33,12 @@ import traceback
 
 import common
 import generate
-import kt_classified
+from games import kt_classified
 import links
 import publish
 import sources
-import wu_nemesis
-import wu_news
+from games import wu_nemesis
+from games import wu_news
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CONFIG = os.path.join(HERE, "dashboards.json")
@@ -107,9 +107,10 @@ def data_hash(db, found):
 
 
 def code_hash():
-    """Hash of the code a dashboard is made of: every *.py in the project and in sources/, every template file."""
+    """Hash of the code a dashboard is made of: every *.py in the project, in sources/ and games/, every template file."""
     files = sorted(f for f in os.listdir(HERE) if f.endswith(".py"))
-    files += sorted(os.path.join("sources", f) for f in os.listdir(os.path.join(HERE, "sources")) if f.endswith(".py"))
+    for d in ("sources", "games"):
+        files += sorted(os.path.join(d, f) for f in os.listdir(os.path.join(HERE, d)) if f.endswith(".py"))
     files += sorted(os.path.join("template", f) for f in os.listdir(os.path.join(HERE, "template"))
                     if os.path.isfile(os.path.join(HERE, "template", f)))
     h = hashlib.md5()

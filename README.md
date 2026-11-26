@@ -501,7 +501,7 @@ uploads it with `publish.py`.
   memory of every crawl and generation.
 - A dashboard is **regenerated only when something it is made of changed** since its last generation: the game's
   data in the database (events, details, pairings – a re-download with the same content is no change), the Kill
-  Team Classified list, the code (`*.py`, `sources/`, `template/`) or its entry in `dashboards.json`; a fingerprint
+  Team Classified list, the code (`*.py`, `sources/`, `games/`, `template/`) or its entry in `dashboards.json`; a fingerprint
   of these is kept in `data/generated/<slug>.json`. Otherwise the dashboard stays exactly as it is (the date in its
   footer too) and nothing is uploaded; `--force` regenerates anyway.
 - `"manual": true` marks a dashboard that is updated by hand somewhere else (e.g. a big game on another machine):
@@ -594,8 +594,8 @@ file is kept).
 | `common.py` | HTTP client (rate limiting, retries on errors), database, name matching |
 | `countries.py` | Country, continent and town normalisation |
 | `formats.py` | Game format definitions and detection |
-| `wu_nemesis.py` | Warhammer Underworlds card catalogue (UnderworldsDB) and decklist recognition |
-| `kt_classified.py` | Kill Team Classified list from Warhammer Community |
+| `games/wu_nemesis.py` | Warhammer Underworlds card catalogue (UnderworldsDB) and decklist recognition |
+| `games/kt_classified.py` | Kill Team Classified list from Warhammer Community |
 | `daily.py`, `publish.py`, `dashboards.json-example`, `cron/run-daily.sh-example` | Daily update and upload to the web hosting |
 | `template/` | Dashboard HTML, CSS, JS, translations (`i18n.js`), a local copy of Apache ECharts 5.6.0 and `world.js` (country outlines for the world map) |
 | `tests/` | Regression tests of the data rules |

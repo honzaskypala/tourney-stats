@@ -1,6 +1,6 @@
 # Kill Team: Classified
 
-**Kill Team Classified** (`kt_classified.py`, Kill Team only – `applies(game name)`; called by `generate.py`,
+**Kill Team Classified** (`games/kt_classified.py`, Kill Team only – `applies(game name)`; called by `generate.py`,
 which therefore needs the internet for Kill Team): the downloads list of Warhammer Community
 (`POST /api/search/downloads/` – what the page calls; one call) → the newest "Approved Ops … Tournament
 Companion" (by last update) → its PDF, read with pypdf only when the file or its update date changed; the

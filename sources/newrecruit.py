@@ -22,7 +22,7 @@ import json
 import re
 
 import common
-import wu_nemesis
+from games import wu_nemesis
 
 SITE = "https://www.newrecruit.eu"
 CLOSED = 3

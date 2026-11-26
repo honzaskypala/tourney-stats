@@ -490,7 +490,7 @@ detaily, třeba decklisty), přegeneruje dashboard (od `start` do dneška) do `d
   se vypíše a dál jde rovnou; log uvádí špičkovou paměť každého crawlu a generování.
 - Dashboard se **přegeneruje, jen když se od minulého generování změnilo něco, z čeho vzniká**: data hry v databázi
   (turnaje, detaily, párování – znovu stažený stejný obsah není změna), seznam Classified týmů Kill Teamu, kód
-  (`*.py`, `sources/`, `template/`) nebo jeho položka v `dashboards.json`; otisk těchto částí je
+  (`*.py`, `sources/`, `games/`, `template/`) nebo jeho položka v `dashboards.json`; otisk těchto částí je
   v `data/generated/<slug>.json`. Jinak dashboard zůstane přesně takový, jaký je (i s datem v patičce), a nic se
   nenahrává; `--force` ho přegeneruje vždy.
 - `"manual": true` označí dashboard, který se aktualizuje ručně jinde (např. velká hra na jiném stroji): `daily.py` ho
@@ -580,8 +580,8 @@ zůstane).
 | `common.py` | HTTP klient (omezení rychlosti, opakování při chybě), databáze, párování názvů |
 | `countries.py` | Normalizace zemí, kontinentů a měst |
 | `formats.py` | Definice formátů her a jejich rozpoznávání |
-| `wu_nemesis.py` | Katalog karet Warhammer Underworlds (UnderworldsDB) a rozpoznávání decklistů |
-| `kt_classified.py` | Seznam Classified týmů Kill Teamu z Warhammer Community |
+| `games/wu_nemesis.py` | Katalog karet Warhammer Underworlds (UnderworldsDB) a rozpoznávání decklistů |
+| `games/kt_classified.py` | Seznam Classified týmů Kill Teamu z Warhammer Community |
 | `daily.py`, `publish.py`, `dashboards.json-example`, `cron/run-daily.sh-example` | Denní aktualizace a upload na webhosting |
 | `template/` | HTML, CSS, JS dashboardu, překlady (`i18n.js`), lokální kopie knihovny Apache ECharts 5.6.0 a `world.js` (hranice zemí pro mapu světa) |
 | `tests/` | Regresní testy pravidel pro data |

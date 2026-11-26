@@ -24,11 +24,11 @@ import sys
 import common
 import countries
 import formats
-import kt_classified
+from games import kt_classified
 import links
 import sources
-import wu_nemesis
-import wu_news
+from games import wu_nemesis
+from games import wu_news
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TEMPLATE = os.path.join(HERE, "template")

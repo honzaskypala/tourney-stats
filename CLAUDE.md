@@ -14,7 +14,7 @@ in sync when behaviour changes.
 
 **The code must run on Python 3.6** (production runs Python 3.6, see `CLAUDE.local.md`): no `:=`, no dict `|`
 (use `dict(a, k=v)`), no `date/datetime.fromisoformat` (`common.parse_date`), no `match`, no 3.7+ library
-calls. `vermin -t=3.6- --violations *.py sources/*.py` catches most, but not dict unions on values of
+calls. `vermin -t=3.6- --violations *.py sources/*.py games/*.py` catches most, but not dict unions on values of
 unknown type – the real test is a run in production.
 
 ```bash
@@ -65,7 +65,8 @@ into tracked files.
   Production has very little RAM: sources read row by row and `yield`; keep the compact event copy small.
 - **Dashboard** (`template/`): `app.js` aggregates client-side from `window.TOURNEY_DATA`, ECharts vendored, all text
   in `i18n.js` (cs/en), light/dark by the OS.
-- Game-specific modules: `wu_nemesis.py`, `wu_news.py` (Underworlds), `kt_classified.py` (Kill Team), `formats.py`, `countries.py`.
+- Game-specific modules in `games/`: `wu_nemesis.py`, `wu_news.py` (Underworlds), `kt_classified.py` (Kill Team);
+  shared helpers `formats.py`, `countries.py`.
 
 ## Rules that must not be broken (agreed with the user – change only when asked)
 

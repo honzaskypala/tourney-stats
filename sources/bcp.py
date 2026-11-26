@@ -28,8 +28,8 @@ import urllib.error
 
 import common
 import countries
-import kt_classified
-import wu_nemesis
+from games import kt_classified
+from games import wu_nemesis
 
 API = "https://newprod-api.bestcoastpairings.com"
 HEADERS = {"client-id": "web-app"}

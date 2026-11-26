@@ -1,5 +1,5 @@
 """Warhammer Underworlds: the newest news, which decides the rolling periods offered (wu_news.py)."""
-import wu_news
+from games import wu_news
 
 INFO = {"documents": [{"title": "Core Rules", "updated": "2026-02-11"},
                       {"title": "Rules Update", "updated": "2026-02-11"},

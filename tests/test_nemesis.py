@@ -2,7 +2,7 @@
 import sqlite3
 
 import common
-import wu_nemesis
+from games import wu_nemesis
 
 DECKS_2 = ["Blazing Assault", "Countdown to Cataclysm", "Deadly Synergy", "Edge of the Knife", "Emberstone Sentinels",
            "Hunting Grounds", "Nexus of Power", "Pillage and Plunder", "Raging Slayers", "Realmstone Raiders",

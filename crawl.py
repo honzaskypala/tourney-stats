@@ -19,7 +19,7 @@ import sys
 import traceback
 
 import common
-import wu_nemesis
+from games import wu_nemesis
 import sources
 
 

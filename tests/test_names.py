@@ -1,6 +1,6 @@
 """Game and faction names (common.py, sources, wu_nemesis.warband_legal)."""
 import common
-import wu_nemesis
+from games import wu_nemesis
 from sources import newrecruit
 
 # names as in the BCP / ChampionsHub catalogues

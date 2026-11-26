@@ -1,6 +1,6 @@
 # Nemesis decks (Warhammer Underworlds)
 
-**Nemesis decks** (`wu_nemesis.py`, Warhammer Underworlds only – `applies(game name)`): the card
+**Nemesis decks** (`games/wu_nemesis.py`, Warhammer Underworlds only – `applies(game name)`): the card
 catalogue (`cards` table) comes from UnderworldsDB's `dbdata.php` (2nd edition on every crawl, 1st
 edition `/1.0/` only when the table has none of its cards, not with `--refresh`: ~23 MB page, ~90 MB of RAM); sources put a `decklist` ({decks} from a form and/or free `text`) on each
 result; `Catalog.parse` recognises it (UDB link codes → card names → deck names/abbreviations) and the
@@ -31,7 +31,7 @@ ids) are not recognised.
   links in tables stay `inline` with vertical padding as the tap area – an inline-block second deck vanished whole
   into "…" instead of being cut ("Countdown to Catacl…").
 
-## Rolling periods and news (`wu_news.py`)
+## Rolling periods and news (`games/wu_news.py`)
 
 Underworlds offers the last 1 / 3 / 6 months only when news is less than 3 / 6 / 12 months before the newest event
 (agreed with the user, `meta.newsDate`). News: a new version (`last_updated`) of the Core Rules, Rules Update or

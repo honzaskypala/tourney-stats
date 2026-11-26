@@ -36,7 +36,7 @@ import common
 
 DOWNLOADS_API = "https://www.warhammer-community.com/api/search/downloads/"
 ASSETS = "https://assets.warhammer-community.com/"
-CACHE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "kt_classified.json")
+CACHE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "kt_classified.json")
 COMPANION = re.compile(r"approved\s+ops.*tournament\s+companion", re.I)
 # a team first played after the PDF counts as a new (Classified) release only when it is this popular
 NEW_TEAM_MIN_ENTRIES = 20

@@ -19,7 +19,7 @@ import re
 import common
 
 DOWNLOADS_API = "https://www.warhammer-community.com/api/search/downloads/"
-CACHE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "wu_news.json")
+CACHE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "wu_news.json")
 # the documents whose new version is news, by their letters
 DOCUMENTS = {"corerules", "rulesupdate", "organisedplayformatrules"}
 # a warband / deck first played later is new when it is played at least this often (fewer: a typo or a test)

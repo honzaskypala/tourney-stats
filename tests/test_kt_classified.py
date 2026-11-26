@@ -1,5 +1,5 @@
 """Kill Team: Classified teams and Classified tournaments (kt_classified.py)."""
-import kt_classified as kt
+from games import kt_classified as kt
 
 # a Classified list as read from the Tournament Companion PDF: upper-case letters only, names glued
 INFO = {"companion": {"title": "Approved Ops Tournament Companion", "file": "x.pdf", "updated": "2026-06-01"},
