@@ -176,8 +176,10 @@ The region, period and switches apply to everything on every tab.
   - **All**;
   - **the newest calendar year** (only when the data spans more than one year);
   - **Last month**, **Last 3 months** and **Last 6 months**, rolling back from the newest event in the data
-    (e.g. 1 – 31 Oct or 10 Sep – 9 Oct, across years; only when shorter than the whole data; not for Warcry
-    and Blood Bowl, which have too few events – calendar years only);
+    (e.g. 1 – 31 Oct or 10 Sep – 9 Oct, across years; only when shorter than the whole data). They are offered
+    only where Games Workshop changes the meta often with quarterly balance updates (40K, AoS, Spearhead, Kill Team,
+    Underworlds); The Old World has only the last 3 and 6 months, Warcry, Blood Bowl, Horus Heresy and Middle-earth
+    only calendar years;
   - **Older**: a drop-down with the older calendar years, which then shows the selected year.
 
   Hovering the edition button shows since when it counts, hovering the last 1 / 3 / 6 months shows the exact

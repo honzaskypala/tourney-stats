@@ -319,12 +319,16 @@ def test_edition_start():
     assert generate.edition_start("Magic: The Gathering", ["2020-01-01", "2026-06-01"]) == none     # other games
 
 
-def test_no_rolling_periods():
-    # Warcry: so few events that only calendar years are offered, no "last 1 / 3 / 6 months" (agreed with the user)
-    assert generate.common.norm("Warcry") in generate.NO_ROLLING_PERIODS
-    assert generate.common.norm("Blood Bowl") in generate.NO_ROLLING_PERIODS
-    for name in ("Warhammer Underworlds", "Kill Team", "Age of Sigmar", "Warhammer 40,000"):
-        assert generate.common.norm(name) not in generate.NO_ROLLING_PERIODS, name
+def test_rolling_periods():
+    # "last N months" only where GW changes the meta often (agreed with the user): none for Warcry, Blood Bowl,
+    # Horus Heresy, Middle-earth; 3 and 6 for The Old World; 1, 3 and 6 for the games with quarterly updates
+    rolling = lambda name: generate.ROLLING_MONTHS.get(generate.common.norm(name), [1, 3, 6])   # noqa: E731
+    for name in ("Warcry", "Blood Bowl", "Horus Heresy", "Middle Earth", "Middle-earth Strategy Battle Game"):
+        assert rolling(name) == [], name
+    assert rolling("Warhammer The Old World") == rolling("Warhammer: The Old World") == [3, 6]
+    for name in ("Warhammer Underworlds", "Kill Team", "Age of Sigmar", "Age of Sigmar: Spearhead", "Warhammer 40,000"):
+        assert rolling(name) == [1, 3, 6], name
+    assert generate.FEW_EVENTS == {"warcry", "blood bowl"}
 
 
 def test_fill_header_puts_name_and_subtitle_into_the_html():

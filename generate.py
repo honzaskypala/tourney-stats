@@ -156,8 +156,14 @@ SAME_FACTION_SHARE, SAME_FACTION_MIN = 0.75, 5
 # What a game calls its factions when the sources say only "Faction" (normalised game name → label;
 # the dashboard translates the label: Team → Tým / Týmy, Teams)
 FACTION_LABEL = {"kill team": "Team"}
-# games with so few events that the rolling "last 1 / 3 / 6 months" periods make no sense: calendar years only
-NO_ROLLING_PERIODS = {"warcry", "blood bowl"}
+# The rolling "last N months" periods make sense where Games Workshop changes the meta often (quarterly balance
+# updates: 40K, AoS, Spearhead, Kill Team, Underworlds – 1, 3 and 6 months); other games (normalised name → months)
+# get fewer or none, only calendar years (agreed with the user)
+ROLLING_MONTHS = {"warcry": [], "blood bowl": [], "horus heresy": [], "middle earth": [],
+                  "middle earth strategy battle game": [], "warhammer the old world": [3, 6]}
+# games with so few events that most months have fewer than 5: the monthly average players per event is drawn for
+# every month with an event (agreed with the user)
+FEW_EVENTS = {"warcry", "blood bowl"}
 # Czech names of the labels for the Czech Excel workbook
 FACTION_LABEL_CS = {"Warband": "Warbanda", "Faction": "Frakce", "Army": "Armáda", "Team": "Tým", "Alliance": "Aliance"}
 
@@ -869,8 +875,10 @@ def main():
             "capitaMin": [2, 5] if wu_nemesis.applies(name) else [5, 10],
             # the current-edition period, the dashboard's default (EDITIONS): its first day and number or name
             "edition": edition,
-            # no "last 1 / 3 / 6 months" periods for games with very few events (agreed with the user)
-            "noRolling": common.norm(name) in NO_ROLLING_PERIODS,
+            # the rolling "last N months" periods offered (ROLLING_MONTHS) and the fewest events of a month that get a
+            # monthly average players per event (FEW_EVENTS)
+            "rolling": ROLLING_MONTHS.get(common.norm(name), [1, 3, 6]),
+            "avgMinEvents": 1 if common.norm(name) in FEW_EVENTS else 5,
             "editionName": edition_label if isinstance(edition_label, str) else None,
             "editionNumber": edition_label if isinstance(edition_label, int) else None,
             "excel": None if args.no_excel else {lang: f"{slug}_{start}_{end}_{lang}.xlsx" for lang in LANGS}}

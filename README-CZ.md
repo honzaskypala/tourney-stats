@@ -173,8 +173,9 @@ Region, období a přepínače platí pro všechno na všech záložkách.
   - **Vše**;
   - **nejnovější kalendářní rok** (jen když data pokrývají víc let);
   - **Poslední měsíc**, **Poslední 3 měsíce** a **Posledních 6 měsíců**, klouzavě zpět od nejnovějšího turnaje
-    v datech (např. 1. 10.–31. 10. nebo 10. 9.–9. 10., i přes přelom roku; jen když jsou kratší než celá data; ne
-    u Warcry a Blood Bowlu, které mají příliš málo turnajů – jen kalendářní roky);
+    v datech (např. 1. 10.–31. 10. nebo 10. 9.–9. 10., i přes přelom roku; jen když jsou kratší než celá data). Jen u her,
+    kde Games Workshop mění metu čtvrtletními balančními updaty (40K, AoS, Spearhead, Kill Team, Underworlds);
+    The Old World má jen poslední 3 a 6 měsíců, Warcry, Blood Bowl, Horus Heresy a Middle-earth jen kalendářní roky;
   - **Starší**: nabídka se staršími kalendářními roky, která pak ukazuje vybraný rok.
 
   Po najetí myší na tlačítko edice se ukáže, odkdy platí, u posledních 1 / 3 / 6 měsíců přesná data klouzavého
