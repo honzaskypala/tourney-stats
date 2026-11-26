@@ -14,7 +14,7 @@
       "game": "underworlds",
       "start": "2018-01-01",
       "excel": true,
-      "remote": "/underworlds",
+      "remote": "/www/underworlds",
       "url": "https://example.com/underworlds/"
     },
     {
@@ -23,8 +23,8 @@
       "game": "warhammer 40,000",
       "start": "2016-01-01",
       "excel": false,
-      "remote": "/40k",
-      "url": "https://example.com/40k/",
+      "remote": "/www/warhammer-40000",
+      "url": "https://example.com/warhammer-40000/",
       "manual": false,
       "footer": {
         "en": "An own line of this dashboard only (replaces the global one)"

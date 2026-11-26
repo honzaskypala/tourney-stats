@@ -2,9 +2,15 @@
 """Upload a generated dashboard to the web hosting over FTP – only the files that changed.
 
 The hosting runs no scripts, so the dashboard folder is copied as it is. What was uploaded last time is
-remembered in data/published/<slug>.json (SHA-256 of every file): unchanged files are skipped, new and
-changed ones uploaded (index.html last), files that no longer exist deleted. Uses lftp; the connection
-is encrypted with explicit TLS when the server offers it (certificates from SSL_CERT_FILE when set).
+remembered in data/published/<slug>.json (SHA-256 of every file, the host and the remote directory – a change of
+either uploads everything): unchanged files are skipped, new and changed ones uploaded (index.html last), files that
+no longer exist deleted. Uses lftp; the connection is encrypted with explicit TLS when the server offers it
+(certificates from SSL_CERT_FILE when set).
+
+The files shared by all dashboards (SHARED) go beside the dashboard's "remote" directory, into its parent: the
+libraries to common/, favicon.ico to the parent itself (the root of the domain). The uploaded index.html points to
+them by relative paths (../common/echarts.min.js). They are remembered in data/published/_shared.json and uploaded
+only when they changed – once for all dashboards. The local folder stays a complete offline dashboard.
 
 The hosting login is in secrets/hosting.json (never printed):
     {"host": "ftp.example.com", "port": 21, "user": "name", "password": "secret",
@@ -19,6 +25,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -29,6 +36,9 @@ import links
 HERE = os.path.dirname(os.path.abspath(__file__))
 HOSTING = os.path.join(HERE, "secrets", "hosting.json")
 STATE_DIR = os.path.join(HERE, "data", "published")
+# file of the dashboard folder → its path relative to the parent of the dashboard's remote directory
+SHARED = {"echarts.min.js": "common/echarts.min.js", "world.js": "common/world.js", "favicon.ico": "favicon.ico"}
+SHARED_STATE = "_shared"
 
 
 class PublishError(Exception):
@@ -50,36 +60,80 @@ def _q(s):
     return '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
+def web_index(page):
+    """index.html `page` with the links to the SHARED files changed to their place on the hosting
+    (src="echarts.min.js?v=…" → src="../common/echarts.min.js?v=…")."""
+    for f, target in SHARED.items():
+        page = re.sub(r'((?:src|href)=")%s(\?v=\w+)?"' % re.escape(f),
+                      lambda m, t=target: m.group(1) + "../" + t + (m.group(2) or "") + '"', page)
+    return page
+
+
+def _read_state(name):
+    try:
+        with open(os.path.join(STATE_DIR, name + ".json"), encoding="utf-8") as fh:
+            return json.load(fh)
+    except (OSError, ValueError):
+        return {}
+
+
+def _old(state, host, remote, upload_all):
+    """Files remembered by `state` – none when everything is to be uploaded (another host or directory)."""
+    if upload_all or state.get("host") != host or state.get("remote") != remote:
+        return {}
+    return state.get("files", {})
+
+
+def split_remote(remote):
+    """'/www/underworlds' → ('/www', 'underworlds'): the directory of the shared files and the dashboard's own."""
+    remote = remote.rstrip("/")
+    parent, _, name = remote.rpartition("/")
+    if not name:
+        raise PublishError(f"remote {remote!r} must be a directory below the root (e.g. /www/underworlds)")
+    return parent or "/", name
+
+
 def publish(slug, folder, remote, upload_all=False, overrides=None):
-    """Upload the changed files of `folder` to the directory `remote` on the hosting. `overrides` {file: bytes}
-    are uploaded instead of the same files of the folder (the web version of dashboards.js, see links.py)."""
-    overrides = overrides or {}
+    """Upload the changed files of `folder` to the directory `remote` on the hosting (SHARED files beside it, see
+    above). `overrides` {file: bytes} are uploaded instead of the same files of the folder (the web version of
+    dashboards.js, see links.py)."""
+    overrides = dict(overrides or {})
     try:
         with open(HOSTING, encoding="utf-8") as fh:
             host = json.load(fh)
     except (OSError, ValueError) as e:
         raise PublishError(f"cannot read {os.path.relpath(HOSTING, HERE)}: {e}")
-    state_file = os.path.join(STATE_DIR, slug + ".json")
-    try:
-        with open(state_file, encoding="utf-8") as fh:
-            state = json.load(fh)
-    except (OSError, ValueError):
-        state = {}
-    old = {} if upload_all or state.get("remote") != remote else state.get("files", {})
-    new = _hashes(folder)
+    parent, name = split_remote(remote)
+    remote = parent.rstrip("/") + "/" + name
+    if "index.html" not in overrides and os.path.isfile(os.path.join(folder, "index.html")):
+        with open(os.path.join(folder, "index.html"), "rb") as fh:
+            overrides["index.html"] = fh.read()
+    if "index.html" in overrides:
+        overrides["index.html"] = web_index(overrides["index.html"].decode("utf-8")).encode("utf-8")
+    hashes = _hashes(folder)
     for f, data in overrides.items():
-        new[f] = hashlib.sha256(data).hexdigest()
-    changed = sorted((f for f, h in new.items() if old.get(f) != h), key=lambda f: (f == "index.html", f))
-    removed = sorted(set(old) - set(new))
+        hashes[f] = hashlib.sha256(data).hexdigest()
+    new = {f: h for f, h in hashes.items() if f not in SHARED}
+    new_shared = {SHARED[f]: h for f, h in hashes.items() if f in SHARED}
+    old = _old(_read_state(slug), host["host"], remote, upload_all)
+    old_shared = _old(_read_state(SHARED_STATE), host["host"], parent, upload_all)
+    # remote paths relative to `parent` → the local file: the dashboard's own files in its directory, the shared beside
+    src = {name + "/" + f: f for f in new}
+    src.update({t: f for f, t in SHARED.items() if t in new_shared})
+    changed = sorted(t for t, h in new_shared.items() if old_shared.get(t) != h) + sorted(
+        (name + "/" + f for f, h in new.items() if old.get(f) != h), key=lambda t: (t == name + "/index.html", t))
+    removed = [name + "/" + f for f in sorted(set(old) - set(new))]
     if not changed and not removed:
         print(f"[publish] {slug}: nothing changed")
         return
+    size = sum(len(overrides[src[t]]) if src[t] in overrides else os.path.getsize(os.path.join(folder, src[t]))
+               for t in changed)
     print(f"[publish] {slug} → {host['host']}:{remote}: uploading {len(changed)}, deleting {len(removed)} "
-          f"({sum(os.path.getsize(os.path.join(folder, f)) for f in changed) / 1e6:.1f} MB)")
-    for f in changed:
-        print(f"  + {f}")
-    for f in removed:
-        print(f"  - {f}")
+          f"({size / 1e6:.1f} MB)")
+    for t in changed:
+        print(f"  + {t}")
+    for t in removed:
+        print(f"  - {t}")
 
     lines = ["set cmd:fail-exit yes", "set net:max-retries 3", "set net:timeout 60",
              # explicit FTP over TLS when the server offers it
@@ -91,20 +145,20 @@ def publish(slug, folder, remote, upload_all=False, overrides=None):
     lines.append(f"open -u {_q(host['user'] + ',' + host['password'])} -p {int(host.get('port', 21))} ftp://{host['host']}")
     # mkdir fails when the directory exists (even with -f) and rm when the file is already gone: not fatal
     lines += ["set cmd:fail-exit no", f"mkdir -p -f {_q(remote)}", "set cmd:fail-exit yes",
-              f"cd {_q(remote)}", f"lcd {_q(folder)}", "set cmd:fail-exit no"]
-    lines += [f"mkdir -p -f {_q(d)}" for d in sorted({os.path.dirname(f) for f in changed} - {""})]
+              f"cd {_q(parent)}", f"lcd {_q(folder)}", "set cmd:fail-exit no"]
+    lines += [f"mkdir -p -f {_q(d)}" for d in sorted({os.path.dirname(t) for t in changed} - {"", name})]
     lines.append("set cmd:fail-exit yes")
     # an overridden file is put from a temporary copy
     tmp = tempfile.mkdtemp()
     sources = {}
-    for f in changed:
-        if f in overrides:
-            sources[f] = os.path.join(tmp, str(len(sources)))
-            with open(sources[f], "wb") as fh:
-                fh.write(overrides[f])
-    lines += [f"put {_q(sources.get(f, f))} -o {_q(f)}" for f in changed]
+    for t in changed:
+        if src[t] in overrides:
+            sources[t] = os.path.join(tmp, str(len(sources)))
+            with open(sources[t], "wb") as fh:
+                fh.write(overrides[src[t]])
+    lines += [f"put {_q(sources.get(t, src[t]))} -o {_q(t)}" for t in changed]
     lines.append("set cmd:fail-exit no")
-    lines += [f"rm -f {_q(f)}" for f in removed] + ["pwd"]   # exit code of the last command: success
+    lines += [f"rm -f {_q(t)}" for t in removed] + ["pwd"]   # exit code of the last command: success
     # the script holds the password: a private temporary file, not the command line (visible in `ps`)
     fd, script = tempfile.mkstemp(suffix=".lftp")
     try:
@@ -120,8 +174,10 @@ def publish(slug, folder, remote, upload_all=False, overrides=None):
         msg = r.stdout.replace(host.get("password") or "\0", "***").strip()
         raise PublishError(f"lftp failed ({r.returncode}): {msg[-1500:]}")
     os.makedirs(STATE_DIR, exist_ok=True)
-    with open(state_file, "w", encoding="utf-8") as fh:
-        json.dump({"remote": remote, "files": new}, fh, indent=1, sort_keys=True)
+    # the shared state keeps what other dashboards uploaded and this one has not
+    for state_name, where, files in ((SHARED_STATE, parent, dict(old_shared, **new_shared)), (slug, remote, new)):
+        with open(os.path.join(STATE_DIR, state_name + ".json"), "w", encoding="utf-8") as fh:
+            json.dump({"host": host["host"], "remote": where, "files": files}, fh, indent=1, sort_keys=True)
     print(f"[publish] {slug}: done")
 
 

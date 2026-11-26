@@ -467,7 +467,7 @@ zkopírujte `dashboards.json-example` a upravte ho):
                  "cs": "Statistiky turnajů ve hře [game] – akce, hráči, frakce, úspěšnost a vývoj v čase. Data z turnajů pořádaných přes [sources]."},
  "dashboards": [
    {"slug": "warhammer-underworlds", "game": "underworlds", "start": "2018-01-01", "excel": true,
-    "remote": "/underworlds", "url": "https://example.com/"}
+    "remote": "/www/underworlds", "url": "https://example.com/underworlds/"}
  ]}
 ```
 
@@ -492,7 +492,13 @@ detaily, třeba decklisty), přegeneruje dashboard (od `start` do dneška) do `d
 - Webhosting nespouští žádné skripty: `publish.py` nahraje přes FTP (lftp, explicit TLS) jen soubory, jejichž obsah se
   od minulého uploadu změnil (SHA-256 v `data/published/<slug>.json`), `index.html` jako poslední, a smaže soubory,
   které už neexistují. Přihlášení k hostingu je v `secrets/hosting.json` (`{"host", "port", "user", "password"}`, FTP;
-  `tls_fingerprint` = SHA-1 self-signed certifikátu hostingu, jen ten se přijme).
+  `tls_fingerprint` = SHA-1 self-signed certifikátu hostingu, jen ten se přijme). Změna hostu nebo `remote` nahraje
+  vše znovu.
+- `remote` je adresář pod kořenem webu (např. `/www/underworlds`, stránka `https://example.com/underworlds/`).
+  Soubory společné všem dashboardům jdou vedle něj, do nadřazeného adresáře: `echarts.min.js` a `world.js` do
+  `common/`, `favicon.ico` přímo do něj (kořen domény); nahrávají se jen při změně (`data/published/_shared.json`)
+  a nahraný `index.html` na ně odkazuje relativně (`../common/echarts.min.js`). Lokální složka zůstává úplný
+  dashboard, který jde otevřít offline.
 
 - **Další dashboardy**: vedle názvu hry má každý dashboard rozbalovací nabídku s ostatními dashboardy. Složka
   v `dashboards/` v ní nabízí ostatní složky (`about.json` + `dashboards.js` v každé složce, přepisuje je

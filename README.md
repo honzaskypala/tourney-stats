@@ -476,7 +476,7 @@ copy `dashboards.json-example` and edit it):
                  "cs": "Statistiky turnajů ve hře [game] – akce, hráči, frakce, úspěšnost a vývoj v čase. Data z turnajů pořádaných přes [sources]."},
  "dashboards": [
    {"slug": "warhammer-underworlds", "game": "underworlds", "start": "2018-01-01", "excel": true,
-    "remote": "/underworlds", "url": "https://example.com/"}
+    "remote": "/www/underworlds", "url": "https://example.com/underworlds/"}
  ]}
 ```
 
@@ -502,7 +502,13 @@ uploads it with `publish.py`.
 - The web hosting runs no scripts: `publish.py` uploads over FTP (lftp, explicit TLS) only the files whose content
   changed since the last upload (SHA-256 kept in `data/published/<slug>.json`), `index.html` last, and deletes files
   that no longer exist. The hosting login is in `secrets/hosting.json` (`{"host", "port", "user", "password"}`, FTP;
-  `tls_fingerprint` = SHA-1 of the hosting's self-signed certificate, the only one accepted).
+  `tls_fingerprint` = SHA-1 of the hosting's self-signed certificate, the only one accepted). A change of the host or
+  of `remote` uploads everything again.
+- `remote` is a directory below the web root (e.g. `/www/underworlds`, the page `https://example.com/underworlds/`).
+  Files shared by all dashboards go beside it, into its parent: `echarts.min.js` and `world.js` to `common/`,
+  `favicon.ico` to the parent itself (the root of the domain); they are uploaded only when they changed
+  (`data/published/_shared.json`) and the uploaded `index.html` points to them by relative paths
+  (`../common/echarts.min.js`). The local folder stays a complete dashboard that opens offline.
 
 - **Other dashboards**: beside the game's name every dashboard has a drop-down with the other dashboards. A folder in
   `dashboards/` lists the others there (`about.json` + `dashboards.js` in every folder, rewritten by `generate.py`;
