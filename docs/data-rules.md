@@ -92,7 +92,14 @@ own codex stay apart, agreed with the user; BCP's 40K "Slaanesh" of January 2025
 `common.FACTION_SPELLING` says – confirmed by the user); BCP's Warcry typo "Kharadron Overloards" = "Kharadron Overlords",
 shown so (agreed with the user); Blood Bowl teams are shown under their official names instead of BCP's short ones
 ("Elf" = Elven Union, "Khemri" = Tomb Kings, "Undead" = Shambling Undead, "Chaos" = Chaos Chosen…) and "Chaos Pact"
-= "Chaos Renegade" (its newer name) – `common.faction_map_blood_bowl`, only for Blood Bowl (agreed with the user). BCP uses the parent faction (without one, the name before ": " – AoS 3rd
+= "Chaos Renegade" (its newer name) – `common.faction_map_blood_bowl`, only for Blood Bowl (agreed with the user); Horus Heresy
+shows BCP's "Deathguard", "Imperial Fist", "Ravenguard", "Solar Auxillia", "Thagmata" as Death Guard, Imperial Fists, Raven
+Guard, Solar Auxilia and merges the same army under its 2nd / 3rd edition or other source's names: Mechanicum Taghmata
+(Thagmata, Mechanicum, Ordo Reductor, Legio Cybernetica), Questoris Knights (Knight Crusade, Familia, Household), Talons of
+the Emperor (Custodes, Legio Custodes, Sisters of Silence), Imperialis Militia (& Cults) – `common.faction_map_horus_heresy`,
+agreed with the user. Warhammer 40,000's chapter aliases
+(Ultramarines… = Space Marines (Astartes), `common.FACTION_ALIASES_40K`) apply only to 40K – in Horus Heresy they are
+separate legions. BCP uses the parent faction (without one, the name before ": " – AoS 3rd
 edition events name the sub-faction, "Kharadron Overlords: Barak-Nar", and the similarity merge joined Barak-Nar into
 Barak-Zon), except Warhammer 40,000 (`common.is_40k`), where
 the parent is only a group (Imperium, Chaos, "Space Marines (Astartes)" for Dark Angels, "Forces of the Hive Mind") – the

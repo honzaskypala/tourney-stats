@@ -167,7 +167,8 @@ Region, období a přepínače platí pro všechno na všech záložkách.
 - **Časové období**: tlačítka vedle regionu:
   - **aktuální edice** – „11. edice“ u Warhammer 40,000 (od 20. 6. 2026), „4. edice“ u Age of Sigmar
     (od 13. 7. 2024), „KT24“ u Kill Teamu (od 5. 10. 2024 – Hivestorm), „2. edice“ u Warhammer Underworlds
-    (od 16. 11. 2024 – Embergard), „2. edice“ u Warcry (od 6. 8. 2022 – Heart of Ghur), „Third Season“ u Blood Bowlu (od 15. 11. 2025); od toho dne do nejnovějšího turnaje. Je to výchozí volba a existuje jen tehdy, když data
+    (od 16. 11. 2024 – Embergard), „2. edice“ u Warcry (od 6. 8. 2022 – Heart of Ghur), „Third Season“ u Blood Bowlu (od 15. 11. 2025), „3. edice“ u Horus Heresy (od 26. 7. 2025 –
+    Saturnine); od toho dne do nejnovějšího turnaje. Je to výchozí volba a existuje jen tehdy, když data
     obsahují turnaje před tímto dnem i po něm;
   - **Vše**;
   - **nejnovější kalendářní rok** (jen když data pokrývají víc let);
@@ -348,6 +349,7 @@ takže je vidět i to, že se v některé zemi hraje jen jeden formát.
 |---|---|
 | Warhammer 40,000 | jako Age of Sigmar: 2000 pts (i „Strike Force“), 1000 pts (i „Incursion“), 1500 pts, jinak neznámý; turnaj, který velikost neuvádí, se bere jako 2000, když má aspoň 8 hráčů nebo 3 kola. Turnaje **Combat Patrol** a **Boarding Actions** jsou samostatné hry a nepočítají se, stejně jako turnaje Age of Sigmar, Warcry, Trench Crusade a The Old World zapsané jako 40K. |
 | Age of Sigmar | velikost armády: 2000 pts (standard), 1000 pts, 1500 pts, jinak neznámý; turnaj, který velikost neuvádí, se bere jako 2000, když má aspoň 8 hráčů nebo 3 kola. Turnaje **Spearhead** jsou samostatná hra a do AoS se nepočítají. |
+| Horus Heresy | velikost armády: 3000 pts (standard), 3500, 2500, 2000, 1500, 1000 pts, jinak neznámý; turnaj, který velikost neuvádí, se bere jako 3000, když má aspoň 8 hráčů nebo 3 kola. **Zone Mortalis** (boje v uzavřených chodbách) je samostatný formát a má přednost, když ho uvádí název turnaje. |
 | Kill Team | Classified / Declassified (viz [Kill Team Classified](#kill-team-classified)) |
 | Warhammer Underworlds | Nemesis, Rivals…; u turnajů s neznámým formátem rozhodují decklisty (viz [Nemesis decky](#nemesis-decky-warhammer-underworlds)) |
 | Magic: The Gathering, Star Wars Unlimited, Lorcana, X-Wing, Blood Bowl, Star Wars Legion, Pokémon, Yu-Gi-Oh! | formáty definované v `formats.py` |

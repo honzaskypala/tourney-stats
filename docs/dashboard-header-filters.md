@@ -16,7 +16,7 @@
 - Period filter ("Časové období" / "Period", hash `p`): "All", the latest edition (the day the newest edition was
   released, agreed with the user) – Warhammer Underworlds "2. edice" / "2nd Edition" (2024-11-16 = Embergard), Kill Team
   "KT24" (2024-10-05 = Hivestorm), Age of Sigmar "4. edice" / "4th Edition" (2024-07-13), Warhammer 40,000 "11. edice" /
-  "11th Edition" (2026-06-20; exact game names, not spin-offs), Warcry "2. edice" / "2nd Edition" (2022-08-06 = Heart of Ghur), Blood Bowl "Third Season" (2025-11-15 = Third Season Edition) – (`e2`: that day →
+  "11th Edition" (2026-06-20; exact game names, not spin-offs), Warcry "2. edice" / "2nd Edition" (2022-08-06 = Heart of Ghur), Blood Bowl "Third Season" (2025-11-15 = Third Season Edition), Horus Heresy "3. edice" / "3rd Edition" (2025-07-26 = Saturnine) – (`e2`: that day →
   the newest event; only when the data has events before and since that day – `generate.EDITIONS` / `edition_start`
   → `meta.edition`, `meta.editionNumber` (translated `editionN`, English ordinal) or `meta.editionName` (a fixed
   name such as KT24); then it is the **default** and "All" is hash `p=all`; winners &

@@ -1,10 +1,12 @@
 # Formats
 
-**Formats**: Age of Sigmar and Warhammer 40,000 (`generate.is_points_game`) formats are the points limit, agreed with the
-user: 2000 pts (the standard; 40K also "Strike Force"), 1000 pts (40K also "Incursion"), 1500 pts, otherwise unknown (also
+**Formats**: Age of Sigmar, Warhammer 40,000 and Horus Heresy (`generate.is_points_game`, standard size
+`generate.points_default`) formats are the points limit, agreed with the user. Horus Heresy: 3000 pts the standard, 3500, 2500,
+2000, 1500, 1000, and **Zone Mortalis** as a format of its own that wins over the points when the event name says it
+(`formats._f(first=True)`); an event naming no limit counts as 3000 pts like AoS/40K below. AoS and 40K: 2000 pts (the standard; 40K also "Strike Force"), 1000 pts (40K also "Incursion"), 1500 pts, otherwise unknown (also
 "2k"/"1k", "2000 pt" in names; ChampionsHub `pointsLimit` "OTHER" = unknown; 40K "Onslaught" is also an organiser's name). An AoS event
 naming no limit counts as 2000 pts when it has ≥8 players or ≥3 rounds and the source names no other format
-(`generate.AOS_DEFAULT_FORMAT`, `is_full_event`; agreed with the user – 56 % were unknown, mostly ordinary 2000 events). Age of Sigmar
+(`generate.points_default`, `is_full_event`; agreed with the user – 56 % were unknown, mostly ordinary 2000 events). Age of Sigmar
 **Spearhead** is a separate game (own ready-made armies; BCP has it apart, ChampionsHub and some BCP organisers
 enter it as AoS): events with "Spearhead…" in the name (also misspelt "Spear Head", "Spaerhead", "Spearhed", "Sperhead",
 "Speahead", and GW's own names: Spanish "Punta de lanza", French "Fer de Lance", German "Speerspitze", Japanese "スピアヘッド";

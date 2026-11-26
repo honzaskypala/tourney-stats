@@ -53,6 +53,12 @@ def test_name_key():
                           ("Khemri", "Tomb Kings"), ("Undead", "Shambling Undead"), ("Chaos", "Chaos Chosen")]:
         assert bb[common.name_key(bcp)] == (common.name_key(official), official), bcp
     assert common.name_key("Chaos") == "chaos" and common.name_key("Undead") == "undead"     # other games keep them
+    # Horus Heresy: official names and one army under its 2nd / 3rd edition and other sources' names
+    hh = common.faction_map_horus_heresy()
+    for bcp, official in [("Deathguard", "Death Guard"), ("Solar Auxillia", "Solar Auxilia"), ("Thagmata", "Mechanicum Taghmata"),
+                          ("Ordo Reductor", "Mechanicum Taghmata"), ("Questoris Familia", "Questoris Knights"),
+                          ("Legio Custodes", "Talons of the Emperor"), ("Imperialis Militia & Cults", "Imperialis Militia")]:
+        assert hh[common.name_key(bcp)] == (common.name_key(official), official), bcp
     assert common.norm("40k") == "40000"
 
 
@@ -91,6 +97,13 @@ def test_new_recruit_names():
     assert common.name_key("Ultramarines") == common.name_key("Space Marines") == common.name_key("White Scars") == sm
     assert common.name_key("Dark Angels") != sm and common.name_key("Space Wolves") != sm and common.name_key("Black Templars") != sm
     assert common.name_key("Agents of the Imperium") == common.name_key("Imperial Agents")
+    # only in Warhammer 40,000: Horus Heresy's Ultramarines, Iron Hands, Salamanders… are separate legions
+    common.set_40k_aliases(False)
+    try:
+        keys = {common.name_key(n) for n in ("Ultramarines", "Iron Hands", "Salamanders", "Raven Guard", "White Scars", "Imperial Fists")}
+        assert len(keys) == 6 and sm not in keys
+    finally:
+        common.set_40k_aliases(True)
 
 
 def test_warband_legality():

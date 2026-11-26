@@ -1,6 +1,7 @@
 """Format detection (formats.py)."""
 import common
 import formats
+import generate
 
 WU = formats.for_game("warhammer underworlds")
 WH40K = formats.for_game(common.norm("Warhammer 40,000"))     # the name as the sources give it ("40 000")
@@ -82,3 +83,20 @@ def test_age_of_sigmar_points():
         ("Grand Tournament", "Format: 2,000 points matched play", SECOND_ED, None, "2000"),
         ("AoS RTT", "", SECOND_ED, None, None),
     ])
+
+
+def test_horus_heresy():
+    # points limits, 3000 the standard; Zone Mortalis in the name wins over the points (agreed with the user)
+    hh = formats.for_game("horus heresy")
+    d = "2025-09-01"
+    check(hh, [
+        ("Heresy GT 3000pts", "", d, None, "3000"),
+        ("Horus Heresy 3k", "", d, None, "3000"),
+        ("Heresy RTT", "Armies of 2,500 points", d, None, "2500"),
+        ("Zone Mortalis 1500 pts", "", d, None, "zonemortalis"),
+        ("Zone Mortalis at The Gamer's Haven", "", d, None, "zonemortalis"),
+        ("Heresy RTT", "3000 points, Zone Mortalis side event", d, None, None),   # two formats in the description
+    ])
+    assert generate.points_default("Horus Heresy") == "3000"
+    assert generate.points_default("Age of Sigmar") == generate.points_default("Warhammer 40,000") == "2000"
+    assert generate.points_default("Warhammer Underworlds") is None

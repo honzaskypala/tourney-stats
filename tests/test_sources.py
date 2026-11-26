@@ -321,6 +321,15 @@ def test_shadeglass_token_renewal():
 
 # ---------------------------------------------------------------- New Recruit
 
+def test_new_recruit_horus_heresy_books():
+    # Horus Heresy books: the faction is the last part, without the legion number
+    for book, faction in [("LA -   IV: Iron Warriors", "Iron Warriors"), ("                         XIV - Death Guard", "Death Guard"),
+                          ("LI - Solar Auxilia", "Solar Auxilia"), ("Daemons - Daemons of the Ruinstorm", "Daemons of the Ruinstorm"),
+                          ("Mechanicum", "Mechanicum")]:
+        assert newrecruit.faction_name(book, last=True) == faction, book
+    assert newrecruit.faction_name("Blades of Khorne - Gorechosen Champions") == "Blades of Khorne"
+
+
 def test_new_recruit():
     db = database()
     game = {"id": "kill-team", "books": {"10": "Kasrkin", "11": "Pathfinders - Something", "12": "Legionaries [LEGENDS]"}}

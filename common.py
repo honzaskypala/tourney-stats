@@ -251,8 +251,16 @@ FACTION_ALIASES = {
     # Age of Sigmar: the 4th edition split Orruk Warclans – "Orruk Warclans - Ironjawz" is Ironjawz (confirmed by the user)
     "orrukwarclansironjawz": "ironjawz",
     "orrukwarclanskruleboyz": "kruleboyz",
-    # Warhammer 40,000: BCP has the codex chapters as one faction "Space Marines (Astartes)", ChampionsHub and
-    # New Recruit name the chapter (agreed with the user); chapters with their own codex stay apart
+    "agentsoftheimperium": "imperialagents",       # New Recruit "Imperium - Agents of the Imperium"
+    "executoiners": "executioners",                # Warhammer 40,000: BCP's typo, the more common spelling (confirmed by the user)
+    "slaanesh": "emperorschildren",                # BCP's January 2025 entry for Emperor's Children (no parent faction)
+    "kharadronoverloards": "kharadronoverlords",   # Warcry: BCP's typo (agreed with the user)
+}
+
+# Warhammer 40,000 only: BCP has the codex chapters as one faction "Space Marines (Astartes)", ChampionsHub and
+# New Recruit name the chapter (agreed with the user); chapters with their own codex stay apart. Not in other
+# games: Horus Heresy's Ultramarines, Salamanders… are separate legions (set_40k_aliases).
+FACTION_ALIASES_40K = {
     "spacemarines": "spacemarinesastartes",
     "ultramarines": "spacemarinesastartes",
     "imperialfists": "spacemarinesastartes",
@@ -260,11 +268,15 @@ FACTION_ALIASES = {
     "ravenguard": "spacemarinesastartes",
     "ironhands": "spacemarinesastartes",
     "whitescars": "spacemarinesastartes",
-    "agentsoftheimperium": "imperialagents",       # New Recruit "Imperium - Agents of the Imperium"
-    "executoiners": "executioners",                # Warhammer 40,000: BCP's typo, the more common spelling (confirmed by the user)
-    "slaanesh": "emperorschildren",                # BCP's January 2025 entry for Emperor's Children (no parent faction)
-    "kharadronoverloards": "kharadronoverlords",   # Warcry: BCP's typo (agreed with the user)
 }
+_aliases_40k = True
+
+
+def set_40k_aliases(on):
+    """Use FACTION_ALIASES_40K in name_key (on for Warhammer 40,000; generate.py sets it for the game it builds)."""
+    global _aliases_40k
+    _aliases_40k = bool(on)
+
 
 # Faction keys that look alike (≥ 90 % similar) but are different factions – never merged as typos.
 FACTION_DISTINCT = {
@@ -276,6 +288,8 @@ def name_key(s):
     """Key for matching the same name across sources ("Borgit’s Beastgrabbaz" = "Borgit's Beastgrabbaz",
     "The Jaws of Itzl" = "Jaws of Itzl")."""
     key = re.sub(r"^the ", "", norm(re.sub(r"[’‘`´']", "", s or ""))).replace(" ", "")
+    if _aliases_40k and key in FACTION_ALIASES_40K:
+        return FACTION_ALIASES_40K[key]
     return FACTION_ALIASES.get(key, key)
 
 
@@ -338,6 +352,24 @@ def faction_map_blood_bowl():
     """{name key → (official key, official name)} for Blood Bowl teams (_BLOOD_BOWL_TEAMS); per game, not in
     FACTION_ALIASES: "Chaos", "Elf" or "Undead" mean something else in other games."""
     return {name_key(b): (name_key(o), o) for o, bs in _BLOOD_BOWL_TEAMS.items() for b in bs}
+
+
+# Horus Heresy: BCP's inexact spellings → the official names, and the names of the same army in the 2nd / 3rd edition
+# and in other sources merged (Ordo Reductor and Legio Cybernetica were variants of the Taghmata list; BCP's Talons of
+# the Emperor = Custodes + Sisters of Silence, which New Recruit lists apart) – agreed with the user
+_HORUS_HERESY_NAMES = {
+    "Death Guard": ["Deathguard"], "Imperial Fists": ["Imperial Fist"], "Raven Guard": ["Ravenguard"],
+    "Solar Auxilia": ["Solar Auxillia"],
+    "Mechanicum Taghmata": ["Thagmata", "Taghmata", "Mechanicum", "Ordo Reductor", "Legio Cybernetica"],
+    "Questoris Knights": ["Questoris Knight Crusade", "Questoris Familia", "Questoris Household"],
+    "Talons of the Emperor": ["Custodes", "Legio Custodes", "Sisters of Silence", "Anathema Psykana"],
+    "Imperialis Militia": ["Imperialis Militia & Cults"],
+}
+
+
+def faction_map_horus_heresy():
+    """{name key → (official key, official name)} for Horus Heresy (_HORUS_HERESY_NAMES)."""
+    return {name_key(b): (name_key(o), o) for o, bs in _HORUS_HERESY_NAMES.items() for b in bs}
 
 
 # Faction spelling shown instead of the most common one when that is a typo (key → name).

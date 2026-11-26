@@ -59,15 +59,23 @@ def is_aos(name):
     return common.norm(name) in ("age of sigmar", "warhammer age of sigmar")
 
 
+def points_default(name):
+    """The standard points limit (format key, formats.py) of a game whose formats are the points limit:
+    Age of Sigmar and Warhammer 40,000 2000, Horus Heresy 3000 (agreed with the user); None for other games."""
+    if is_aos(name) or common.is_40k(name):
+        return "2000"
+    return {"horus heresy": "3000"}.get(common.norm(name))
+
+
 def is_points_game(name):
-    """Games whose formats are the points limit, 2000 the standard (formats.py): Age of Sigmar, Warhammer 40,000."""
-    return is_aos(name) or common.is_40k(name)
+    """Games whose formats are the points limit (points_default)."""
+    return points_default(name) is not None
 
 
-# Age of Sigmar (and Warhammer 40,000) events that name no points limit are most likely the standard 2000 points – when they are real
-# tournaments (at least 8 players or 3 rounds) and the source does not name another format (ChampionsHub "OTHER":
+# Events of a points game that name no points limit are most likely the standard size (points_default) – when they are
+# real tournaments (at least 8 players or 3 rounds) and the source does not name another format (ChampionsHub "OTHER":
 # Path to Glory…); agreed with the user
-AOS_DEFAULT_FORMAT, DEFAULT_MIN_PLAYERS, DEFAULT_MIN_ROUNDS = "2000", 8, 3
+DEFAULT_MIN_PLAYERS, DEFAULT_MIN_ROUNDS = 8, 3
 
 
 def is_full_event(e):
@@ -294,7 +302,8 @@ def load(db, found, start, end, game_formats, catalog=None, kill_team=False, cla
     `catalog` (wu_nemesis.Catalog, Warhammer Underworlds only) recognises the players' decklists;
     Kill Team (`kill_team`) detects Classified tournaments with `classified` (kt_classified.Classified or None).
     `faction_map` (common.faction_map_40k) renames sub-factions to their parent army or drops them, or
-    (common.faction_map_blood_bowl) renames Blood Bowl teams to their official names."""
+    (common.faction_map_blood_bowl, faction_map_horus_heresy) renames Blood Bowl teams and Horus Heresy factions
+    to their official names."""
     today = dt.date.today().isoformat()
 
     def skip_reason(e):
@@ -744,7 +753,8 @@ EDITIONS = [(wu_nemesis.applies, wu_nemesis.SECOND_EDITION, 2),                 
             (is_aos, "2024-07-13", 4),                                                                 # Age of Sigmar 4th
             (lambda n: common.norm(n) == "warhammer 40 000", "2026-06-20", 11),                      # Warhammer 40,000 11th
             (lambda n: common.norm(n) == "warcry", "2022-08-06", 2),                                   # Warcry: Heart of Ghur
-            (lambda n: common.norm(n) == "blood bowl", "2025-11-15", "Third Season")]                 # Blood Bowl: Third Season Edition
+            (lambda n: common.norm(n) == "blood bowl", "2025-11-15", "Third Season"),                 # Blood Bowl: Third Season Edition
+            (lambda n: common.norm(n) == "horus heresy", "2025-07-26", 3)]                           # Horus Heresy: Saturnine
 
 
 def edition_start(name, dates):
@@ -796,12 +806,14 @@ def main():
     if kill_team:
         info = kt_classified.load(common.Client(delay=2))
         classified = kt_classified.Classified(info) if info else None
+    common.set_40k_aliases(common.is_40k(name))       # 40K's chapter aliases must not merge Horus Heresy legions
     faction_map = (common.faction_map_40k() if common.is_40k(name)
-                   else common.faction_map_blood_bowl() if common.norm(name) == "blood bowl" else None)
+                   else common.faction_map_blood_bowl() if common.norm(name) == "blood bowl"
+                   else common.faction_map_horus_heresy() if common.norm(name) == "horus heresy" else None)
     host, host_match = resolve_host(db, name, selected)
     events, results, faction_label, skipped, dropped, faction_out, deck_stats = load(
         db, found, start, end, game_formats, catalog, kill_team, classified, other_game(name),
-        AOS_DEFAULT_FORMAT if is_points_game(name) else None, faction_map, host, host_match)
+        points_default(name), faction_map, host, host_match)
     if not events:
         sys.exit(f"The database has no {name} events for {start} – {end}. Run crawl.py.")
     if classified:
@@ -816,7 +828,7 @@ def main():
                   ", ".join(new))
             events, results, faction_label, skipped, dropped, faction_out, deck_stats = load(
                 db, found, start, end, game_formats, catalog, kill_team, classified, other_game(name),
-        AOS_DEFAULT_FORMAT if is_points_game(name) else None, faction_map, host, host_match)
+        points_default(name), faction_map, host, host_match)
 
     data, unknown, no_place = build(events, results, game_formats)
     if catalog:
@@ -849,7 +861,7 @@ def main():
             "unknownCountries": sorted(unknown), "sourceCounts": dict(by_src),
             "factionExcluded": dict(faction_out), "minFactionField": MIN_FACTION_FIELD,
             # the global "<format> only" switch and the kind of the faction legality switch
-            "onlyFormat": "Nemesis" if catalog else "Classified" if kill_team else "2000 pts" if is_points_game(name) else None,
+            "onlyFormat": "Nemesis" if catalog else "Classified" if kill_team else points_default(name) + " pts" if is_points_game(name) else None,
             "legalKind": "classified" if classified else "wu" if wu_nemesis.applies(name) else None,
             # default minimum entries of "winners & losers" (Underworlds has far fewer events)
             "trendMin": 3 if wu_nemesis.applies(name) else 10,

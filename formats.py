@@ -30,11 +30,12 @@ _PTS = r"\s?(?:pts?|points?|punti|puntos|punkte|bodů|bodu|body|pkt|punkty)\b"
 _GLUE = r"[\s*_\"'“”»)\-]*(?:(?:and|or|y|o|e|a|und|oder|et|ou|/|&|,)\s*\w+[\s*_\"'“”»)\-]*)?"
 
 
-def _f(key, label, terms, bare=True, until=None, since=None):
+def _f(key, label, terms, bare=True, until=None, since=None, first=False):
     """A format: `terms` are regexes (case-insensitive); `bare` = a plain mention in the
-    description counts; `until`/`since` = ISO dates limiting when the format existed."""
+    description counts; `until`/`since` = ISO dates limiting when the format existed; `first` = named in the event
+    name it wins over the other formats (Horus Heresy "Zone Mortalis 1500 pts")."""
     return {"key": key, "label": label, "re": re.compile(r"(?<!\w)(?:" + "|".join(terms) + r")(?!\w)", re.I),
-            "bare": bare, "until": until, "since": since}
+            "bare": bare, "until": until, "since": since, "first": first}
 
 
 # Warhammer Underworlds 2nd edition (Embergard) was released on 2024-11-16 and kept
@@ -155,6 +156,21 @@ GAMES = {
         ],
         "noise": [],
     },
+    # Horus Heresy: the points limit – 3000 the standard (the core rules' default, most events), Zone Mortalis
+    # (fights in confined corridors, usually smaller armies) a format of its own: named in the event name it wins over
+    # the points (agreed with the user)
+    "horus heresy": {
+        "formats": [
+            _f("zonemortalis", "Zone Mortalis", [r"zone\s?mortalis"], first=True),
+            _f("3000", "3000 pts", [r"3[ .,]?000" + _PTS, r"3k"]),
+            _f("3500", "3500 pts", [r"3[ .,]?500" + _PTS]),
+            _f("2500", "2500 pts", [r"2[ .,]?500" + _PTS]),
+            _f("2000", "2000 pts", [r"2[ .,]?000" + _PTS, r"2k"]),
+            _f("1500", "1500 pts", [r"1[ .,]?500" + _PTS]),
+            _f("1000", "1000 pts", [r"1[ .,]?000" + _PTS, r"1k"]),
+        ],
+        "noise": [],
+    },
     # Kill Team: Classified tournaments allow only Classified kill teams. Only the names live here – the
     # detection (text that often names both formats, and the teams played) is kt_classified.detect_format.
     "kill team": {
@@ -202,6 +218,9 @@ def detect(game_def, name, description, date, hint=None):
         if len(found) == 1:
             return found.pop()
 
+    for f in formats:
+        if f["first"] and f["re"].search(name):
+            return f["key"]
     found = {f["key"] for f in formats if f["re"].search(name)}
     if len(found) == 1:
         return found.pop()
