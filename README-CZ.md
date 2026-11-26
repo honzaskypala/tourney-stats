@@ -545,7 +545,8 @@ python3 publish.py SLUG [--all]       # ruční upload; --all = všechny soubory
 
 1. **Stažení** (`crawl.py`): název hry se vyhledá v každém zdroji, vypíšou se turnaje zdroje v daném období a stáhnou
    se jejich detaily – jen nové nebo změněné – přes společného HTTP klienta s omezením rychlosti a opakováním při
-   chybě. Původní JSON ze zdroje se ukládá do SQLite, takže generátor se může měnit bez nového stahování.
+   chybě. Turnaj BCP, u kterého server chybuje i po opakování, se s varováním přeskočí (příští běh ho zkusí znovu).
+   Původní JSON ze zdroje se ukládá do SQLite, takže generátor se může měnit bez nového stahování.
 2. **Načtení**: každý zdroj převede svá surová data na společný formát turnaje (název, datum, země, hráči, nápovědy
    formátu, výsledky s frakcí, umístěním a výhrami/remízami/prohrami).
 3. **Vyčištění**: pravidla pro vynechání turnajů, pak odstranění duplicit mezi zdroji.

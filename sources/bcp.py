@@ -93,9 +93,17 @@ class BCP:
                 and not (e.get("flags") or {}).get("testEvent")
                 and (refresh or stored.get(e["id"]) != e.get("updated_at"))]
         label = lambda e: f"{e['dates']['start'][:10]}  {e['name'][:60]}"  # noqa: E731
+
+        def skipped(e, err):
+            # one event the server keeps failing on must not stop the crawl; not stored, so the next run tries again
+            print(f"WARNING: {tag} skipped {e['id']} {label(e)} – {err}", file=sys.stderr)
         for e in common.progress(db, client, tag, "results", todo,
                                  f"already up to date or in the future: {len(events) - len(todo)}", label):
-            d = self._get(client, f"/v1/events/{e['id']}/players", placings="true")
+            try:
+                d = self._get(client, f"/v1/events/{e['id']}/players", placings="true")
+            except common.ServerError as err:
+                skipped(e, err)
+                continue
             db.execute("INSERT OR REPLACE INTO event_details VALUES (?,?,?,?,?)",
                        (self.key, e["id"], e.get("updated_at"), json.dumps(d or {}), common.now_iso()))
 
@@ -107,7 +115,11 @@ class BCP:
                 and (refresh or stored.get(e["id"]) != e.get("updated_at"))]
         for e in common.progress(db, client, tag, "pairings", todo,
                                  f"already up to date or in the future: {len(events) - len(todo)}", label):
-            pairs = self._pairings(client, e["id"])
+            try:
+                pairs = self._pairings(client, e["id"])
+            except common.ServerError as err:
+                skipped(e, err)
+                continue
             db.execute("INSERT OR REPLACE INTO event_extra VALUES (?,?,?,?,?,?)",
                        (self.key, e["id"], "pairings", e.get("updated_at"), json.dumps(pairs), common.now_iso()))
 

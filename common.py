@@ -72,6 +72,10 @@ class SourceUnavailable(Exception):
     """A source cannot be used right now (e.g. a missing or expired token); other sources still run."""
 
 
+class ServerError(RuntimeError):
+    """The server keeps failing (5xx, timeouts) after all retries."""
+
+
 # ---------------------------------------------------------------- HTTP client
 
 class Client:
@@ -117,7 +121,7 @@ class Client:
             backoff = self.delay * 2 ** (attempt + 1)
             print(f"  ! {err} – retrying in {backoff:.0f} s", file=sys.stderr)
             time.sleep(backoff)
-        raise RuntimeError(f"Server is not responding: {url}")
+        raise ServerError(f"Server is not responding: {url}")
 
 
 def progress(db, client, tag, what, todo, note, label, calls=1):

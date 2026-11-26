@@ -118,6 +118,31 @@ def test_bcp_spearhead_armies():
     assert len({r["fkey"] for r in e["results"]}) == 2
 
 
+def test_bcp_crawl_skips_server_error():
+    """An event the server keeps failing on (HTTP 500 after all retries) is skipped with a warning, not stored
+    (the next run tries again), and the crawl goes on with the other events."""
+    class Client:
+        delay = 0
+
+        def request(self, url, *, query=None, **kw):
+            if url.endswith("/v2/events"):
+                return {"data": [{"id": i, "name": i, "gameSystem": {"id": "G"}, "updated_at": "v",
+                                  "dates": {"start": "2025-06-01T09:00:00Z"}} for i in ("BAD", "OK")]}
+            if url.endswith("/BAD/players") or (query or {}).get("eventId") == "BAD":
+                raise common.ServerError("Server is not responding: " + url)
+            return {"data": []}
+
+    import contextlib
+    import io
+    db, err = database(), io.StringIO()
+    with contextlib.redirect_stderr(err):
+        bcp.SOURCE.crawl(db, Client(), {"id": "G", "name": "Necromunda"}, common.parse_date("2025-06-01"),
+                         common.parse_date("2025-06-01"), False)
+    assert [r[0] for r in db.execute("SELECT event_id FROM event_details")] == ["OK"]
+    assert [r[0] for r in db.execute("SELECT event_id FROM event_extra")] == ["OK"]
+    assert err.getvalue().count("WARNING: [Best Coast Pairings] skipped BAD") == 2, err.getvalue()
+
+
 def test_spearhead_army_names():
     # always "<AoS faction> – <Spearhead army>" (agreed with the user), whatever BCP's separator
     for raw, name in (("Skaven: Crixxit's Kill-Pack", "Skaven – Crixxit’s Kill-Pack"),
