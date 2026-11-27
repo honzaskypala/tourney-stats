@@ -140,10 +140,7 @@ class NewRecruit:
         """`only`: a test of the event name – other events are left out before their details are read."""
         books = game.get("books") or {}
         last = common.is_40k(game.get("name")) or common.norm(game.get("name")) in ("horus heresy", "warhammer the old world")
-        rows = db.execute(
-            "SELECT e.raw, d.raw FROM events e LEFT JOIN event_details d ON d.source = e.source AND d.event_id = e.id "
-            "WHERE e.source = ? AND e.game_id = ? AND substr(e.start,1,10) BETWEEN ? AND ? ORDER BY e.start",
-            (self.key, game["id"], start, end))   # row by row: all raw JSON at once did not fit a small server's memory
+        rows = common.event_rows(db, self.key, game["id"], start, end)   # in batches: all raw JSON at once did not fit a small server
         for ev_raw, det_raw in rows:
             e = json.loads(ev_raw)
             if only and not only(e.get("name") or ""):

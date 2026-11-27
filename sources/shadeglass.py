@@ -161,10 +161,7 @@ class Shadeglass:
     def load(self, db, game, start, end):
         names = {f.get("Code"): (f.get("Name") or "").strip() for f in game.get("factions") or []}
         decks = {d.get("EntityGuid"): d.get("Name") for d in game.get("decks") or [] if d.get("EntityGuid")}
-        rows = db.execute(
-            "SELECT e.raw, d.raw FROM events e LEFT JOIN event_details d ON d.source = e.source AND d.event_id = e.id "
-            "WHERE e.source = ? AND e.game_id = ? AND substr(e.start,1,10) BETWEEN ? AND ? ORDER BY e.start",
-            (self.key, game["id"], start, end))   # row by row: all raw JSON at once did not fit a small server's memory
+        rows = common.event_rows(db, self.key, game["id"], start, end)   # in batches: all raw JSON at once did not fit a small server
         for ev_raw, det_raw in rows:
             e = json.loads(ev_raw)
             if e.get("Status") != FINISHED:      # cancelled or never finished

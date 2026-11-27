@@ -165,10 +165,28 @@ def open_db(path, create=True):
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     fresh = not os.path.exists(path)
     db = sqlite3.connect(path, timeout=120)   # wait for another running crawler to finish writing
+    # WAL: a reader (a generator in the middle of a long load) does not block a writer (a parallel crawler), and back
+    db.execute("PRAGMA journal_mode=WAL")
     db.executescript(SCHEMA)
     if fresh and path == DEFAULT_DB and os.path.exists(LEGACY_DB):
         _migrate_legacy(db, LEGACY_DB)
     return db
+
+
+def event_rows(db, source, game_id, start=None, end=None, size=200):
+    """(event raw, details raw) of one game's events in order of start, read in batches of `size` events: a cursor
+    open for the whole generation (minutes) kept the database read-locked on the small server."""
+    where, params = "e.source = ? AND e.game_id = ?", [source, game_id]
+    if start is not None:
+        where += " AND substr(e.start,1,10) BETWEEN ? AND ?"
+        params += [start, end]
+    ids = [r[0] for r in db.execute("SELECT e.id FROM events e WHERE " + where + " ORDER BY e.start", params).fetchall()]
+    for i in range(0, len(ids), size):
+        part = ids[i:i + size]
+        yield from db.execute(
+            "SELECT e.raw, d.raw FROM events e LEFT JOIN event_details d ON d.source = e.source AND d.event_id = e.id "
+            "WHERE e.source = ? AND e.id IN (" + ",".join("?" * len(part)) + ") ORDER BY e.start",
+            [source] + part).fetchall()
 
 
 def _migrate_legacy(db, legacy_path):

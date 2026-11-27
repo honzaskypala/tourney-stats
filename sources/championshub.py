@@ -141,10 +141,7 @@ class ChampionsHub:
 
     def load(self, db, game, start, end, only=None):
         """`only`: a test of the event name – other events are left out before their details are read."""
-        rows = db.execute(
-            "SELECT e.raw, d.raw FROM events e LEFT JOIN event_details d ON d.source = e.source AND d.event_id = e.id "
-            "WHERE e.source = ? AND e.game_id = ? ORDER BY e.start",
-            (self.key, game["id"]))   # row by row: all raw JSON at once did not fit a small server's memory
+        rows = common.event_rows(db, self.key, game["id"])   # in batches: all raw JSON at once did not fit a small server
         for ev_raw, det_raw in rows:
             e = json.loads(ev_raw)
             date = _local_date(e.get("startsAt"), e.get("country"))
