@@ -255,7 +255,8 @@ The dashboard follows the light/dark appearance setting of the operating system 
 automatically, even while it is open. The colours of both modes are defined as CSS variables at the top of
 `template/style.css`. The header (game name, tabs, filters) has a faint tint of the game's colour, so games are
 told apart at a glance: Warhammer 40,000 slate blue, Age of Sigmar scarlet, Kill Team orange, Warhammer Underworlds
-crimson, Magic: The Gathering brown-orange (only these exact game names; other games keep the neutral background).
+crimson, Magic: The Gathering brown-orange, Spearhead dark red, Warcry purple, Blood Bowl green, Horus Heresy gold,
+Middle-earth SBG emerald, The Old World indigo (only these exact game names; other games keep the neutral background).
 
 <!-- TODO PICTURE: The same view in light and dark mode side by side, and on a phone.
      Suggested file: docs/img/light-dark-phone.png -->

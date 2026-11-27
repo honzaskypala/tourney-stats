@@ -64,6 +64,12 @@ html[data-game="aos"] { --tint: #e0261a; }           /* brighter scarlet of Age 
 html[data-game="killteam"] { --tint: #f07a10; }      /* Kill Team orange */
 html[data-game="40k"] { --tint: #3f6a8c; }           /* Warhammer 40,000 slate blue */
 html[data-game="mtg"] { --tint: #8c5a2a; }           /* brown-orange of the Magic card back */
+html[data-game="spearhead"] { --tint: #8a2a1e; }     /* dark red, akin to Age of Sigmar but apart */
+html[data-game="warcry"] { --tint: #9b3fae; }        /* purple of the Chaos warbands of the Eightpoints */
+html[data-game="bloodbowl"] { --tint: #2e8b3a; }     /* green of the pitch */
+html[data-game="heresy"] { --tint: #c49a1e; }        /* gold of the gilded Horus Heresy logo */
+html[data-game="mesbg"] { --tint: #1e8c6e; }         /* emerald of the Elven woods */
+html[data-game="tow"] { --tint: #4a4fb5; }           /* indigo, apart from 40K and Warcry */
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--ink);
   font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }

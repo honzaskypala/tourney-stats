@@ -1356,9 +1356,11 @@
     Object.values(charts).forEach((c) => c.resize());
   }
 
-  // game -> background tint (style.css html[data-game]); exact names only, not spin-offs (Warcry, Spearhead…)
+  // game -> background tint (style.css html[data-game]); exact names only (a game's other dashboards must not share it)
   const GAME_TINT = { "warhammer underworlds": "underworlds", "age of sigmar": "aos", "warhammer age of sigmar": "aos",
-    "kill team": "killteam", "warhammer 40000 kill team": "killteam", "warhammer 40000": "40k", "magic the gathering": "mtg" };
+    "kill team": "killteam", "warhammer 40000 kill team": "killteam", "warhammer 40000": "40k", "magic the gathering": "mtg",
+    "age of sigmar spearhead": "spearhead", "warcry": "warcry", "blood bowl": "bloodbowl", "horus heresy": "heresy",
+    "middleearth sbg": "mesbg", "warhammer the old world": "tow" };
 
   // the other dashboards (window.TOURNEY_LINKS from dashboards.js, made by links.py): a drop-down beside the title
   function renderDashLinks() {

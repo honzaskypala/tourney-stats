@@ -249,7 +249,8 @@ Dashboard se řídí nastavením vzhledu (světlý/tmavý) v operačním systém
 i když je zrovna otevřený. Barvy obou režimů jsou definované jako proměnné CSS na začátku `template/style.css`.
 Hlavička (název hry, záložky, filtry) má slabý nádech barvy hry, aby se hry daly na první pohled odlišit:
 Warhammer 40,000 šedomodrá, Age of Sigmar šarlatová, Kill Team oranžová, Warhammer Underworlds karmínová,
-Magic: The Gathering hnědooranžová (jen tyto přesné názvy her; ostatní hry mají neutrální pozadí).
+Magic: The Gathering hnědooranžová, Spearhead tmavě červená, Warcry fialová, Blood Bowl zelená, Horus Heresy zlatá,
+Middle-earth SBG smaragdová, The Old World indigová (jen tyto přesné názvy her; ostatní hry mají neutrální pozadí).
 
 <!-- TODO PICTURE: Stejný pohled ve světlém a tmavém režimu vedle sebe a na telefonu.
      Navržený soubor: docs/img/light-dark-phone.png -->

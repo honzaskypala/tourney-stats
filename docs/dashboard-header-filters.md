@@ -12,7 +12,8 @@
 - The sticky header (`.top`: game name, tabs, global filters; `--page`) has a faint tint of the game's colour so games
   are told apart at a glance (agreed with the user: only a slight tint, only the header – the statistics below stay neutral): `app.js` `GAME_TINT` (exact names only,
   not spin-offs) → `html[data-game]` in `style.css` – Underworlds crimson, AoS scarlet, Kill Team orange, 40k slate
-  blue, Magic brown-orange of the card back; 10 % (light) / 11 % (dark) over `--bg`.
+  blue, Magic brown-orange of the card back, Spearhead dark red, Warcry purple, Blood Bowl pitch green, Horus Heresy
+  gold, Middle-earth emerald, The Old World indigo (agreed with the user); 10 % (light) / 11 % (dark) over `--bg`.
 - Period filter ("Časové období" / "Period", hash `p`): "All", the latest edition (the day the newest edition was
   released, agreed with the user) – Warhammer Underworlds "2. edice" / "2nd Edition" (2024-11-16 = Embergard), Kill Team
   "KT24" (2024-10-05 = Hivestorm), Age of Sigmar "4. edice" / "4th Edition" (2024-07-13), Warhammer 40,000 "11. edice" /
