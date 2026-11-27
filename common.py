@@ -373,6 +373,20 @@ def faction_map_horus_heresy():
     return {name_key(b): (name_key(o), o) for o, bs in _HORUS_HERESY_NAMES.items() for b in bs}
 
 
+# The Old World: the Armies of Infamy are factions of their own (agreed with the user); official names of BCP's
+# spellings (official name → other names)
+_OLD_WORLD_NAMES = {
+    "Grand Cathay": ["Cathay"], "City-State of Nuln": ["City-State ofNuln"],
+    "Minotaur Blood Herd": ["Minotaur Brayherds"], "Sea Guard Garrison": ["SeaGuard Garrison"],
+    "Chracian Warhost": ["The Chracian Warhost"], "Spirits of the Forest": ["Wood Elf Realms - Spirits of the Forest"],
+}
+
+
+def faction_map_old_world():
+    """{name key → (official key, official name)} for The Old World (_OLD_WORLD_NAMES)."""
+    return {name_key(b): (name_key(o), o) for o, bs in _OLD_WORLD_NAMES.items() for b in bs}
+
+
 # Faction spelling shown instead of the most common one when that is a typo (key → name).
 FACTION_SPELLING = {"executioners": "Executioners", "kharadronoverlords": "Kharadron Overlords",
                     # Kill Team: the official KT 2024 names, not BCP's more common spellings (agreed with the user)

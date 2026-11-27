@@ -1,9 +1,9 @@
 # Formats
 
-**Formats**: Age of Sigmar, Warhammer 40,000 and Horus Heresy (`generate.is_points_game`, standard size
+**Formats**: Age of Sigmar, Warhammer 40,000, Horus Heresy and The Old World (`generate.is_points_game`, standard size
 `generate.points_default`) formats are the points limit, agreed with the user. Horus Heresy: 3000 pts the standard, 3500, 2500,
 2000, 1500, 1000, and **Zone Mortalis** as a format of its own that wins over the points when the event name says it
-(`formats._f(first=True)`); an event naming no limit counts as 3000 pts like AoS/40K below. Middle-earth: ranges ≤500,
+(`formats._f(first=True)`); an event naming no limit counts as 3000 pts like AoS/40K below. The Old World: 2000 pts the standard (most events naming a limit), 2500, 1500, 1250, 1000; no limit named = 2000 like AoS (agreed with the user). Middle-earth: ranges ≤500,
 501–700, 701–850, 851+ pts (`formats._pts_range`) – the size varies too much for one standard, no default (agreed with the user). AoS and 40K: 2000 pts (the standard; 40K also "Strike Force"), 1000 pts (40K also "Incursion"), 1500 pts, otherwise unknown (also
 "2k"/"1k", "2000 pt" in names; ChampionsHub `pointsLimit` "OTHER" = unknown; 40K "Onslaught" is also an organiser's name). An AoS event
 naming no limit counts as 2000 pts when it has ≥8 players or ≥3 rounds and the source names no other format

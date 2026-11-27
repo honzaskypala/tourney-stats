@@ -99,7 +99,11 @@ Guard, Solar Auxilia and merges the same army under its 2nd / 3rd edition or oth
 the Emperor (Custodes, Legio Custodes, Sisters of Silence), Imperialis Militia (& Cults) – `common.faction_map_horus_heresy`,
 agreed with the user. Warhammer 40,000's chapter aliases
 (Ultramarines… = Space Marines (Astartes), `common.FACTION_ALIASES_40K`) apply only to 40K – in Horus Heresy they are
-separate legions. Middle-earth: BCP gives only the alignment "Good" / "Evil", not the army – no faction (`bcp.load`
+separate legions. The Old World: the Armies of Infamy (Royal Clan, Bretonnian Exiles, Wolves of the Sea…) are factions
+of their own, as BCP lists them; New Recruit's book "Dwarfen Mountain Holds - Royal Clan" gives the last part, but its
+"Skaven - Renegades v2.0" lists are the army (`newrecruit.faction_name`); ChampionsHub knows only the armies; BCP's
+"Cathay", "City-State ofNuln", "Minotaur Brayherds", "SeaGuard Garrison" are shown under the official names –
+`common.faction_map_old_world`, agreed with the user. Middle-earth: BCP gives only the alignment "Good" / "Evil", not the army – no faction (`bcp.load`
 `alignment_only`; its events and players count, its games are not mirrors; the footer lists its results as left out
 of the faction statistics, `alignmentOnly`), armies from ChampionsHub and New Recruit;
 the dashboard's title is "Middle-earth SBG" (`generate.GAME_TITLE`) – agreed with the user. BCP uses the parent faction (without one, the name before ": " – AoS 3rd

@@ -60,6 +60,12 @@ def test_name_key():
                           ("Legio Custodes", "Talons of the Emperor"), ("Imperialis Militia & Cults", "Imperialis Militia")]:
         assert hh[common.name_key(bcp)] == (common.name_key(official), official), bcp
     assert common.norm("40k") == "40000"
+    # The Old World: Armies of Infamy stay factions of their own, BCP's spellings → official names
+    tow = common.faction_map_old_world()
+    for bcp, official in [("Cathay", "Grand Cathay"), ("City-State ofNuln", "City-State of Nuln"),
+                          ("Minotaur Brayherds", "Minotaur Blood Herd"), ("SeaGuard Garrison", "Sea Guard Garrison")]:
+        assert tow[common.name_key(bcp)] == (common.name_key(official), official), bcp
+    assert common.name_key("Royal Clan") not in tow
 
 
 def test_faction_map_40k():

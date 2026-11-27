@@ -44,9 +44,12 @@ def base_name(name):
 def faction_name(book, last=False):
     """Faction of an army list's book: "Blades of Khorne - Gorechosen Champions" → "Blades of Khorne".
     `last`: Warhammer 40,000 books are "group - army" ("Xenos - Orks", "Imperium - Adeptus Astartes - Ultramarines"),
-    Horus Heresy books "LA - IV: Iron Warriors", "IV - Iron Warriors", "LI - Solar Auxilia" (the legion number is dropped)."""
+    Horus Heresy books "LA - IV: Iron Warriors", "IV - Iron Warriors", "LI - Solar Auxilia" (the legion number is dropped),
+    The Old World books "army - Army of Infamy" ("Dwarfen Mountain Holds - Royal Clan"), but "Skaven - Renegades v2.0"
+    (an updated list of the army, not an army of its own) is the army."""
     name = re.sub(r"\s*\[[^\]]*\]\s*$", "", book or "")        # "[LEGENDS]"
-    name = name.split(" - ")[-1 if last else 0].strip()
+    parts = name.split(" - ")
+    name = parts[-1 if last and not re.match(r"renegades v?\d", parts[-1], re.I) else 0].strip()
     return re.sub(r"^[IVX]+:\s*", "", name) if last else name
 
 
@@ -130,7 +133,7 @@ class NewRecruit:
     def load(self, db, game, start, end, only=None):
         """`only`: a test of the event name – other events are left out before their details are read."""
         books = game.get("books") or {}
-        last = common.is_40k(game.get("name")) or common.norm(game.get("name")) == "horus heresy"
+        last = common.is_40k(game.get("name")) or common.norm(game.get("name")) in ("horus heresy", "warhammer the old world")
         rows = db.execute(
             "SELECT e.raw, d.raw FROM events e LEFT JOIN event_details d ON d.source = e.source AND d.event_id = e.id "
             "WHERE e.source = ? AND e.game_id = ? AND substr(e.start,1,10) BETWEEN ? AND ? ORDER BY e.start",

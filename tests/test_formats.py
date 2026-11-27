@@ -102,6 +102,18 @@ def test_horus_heresy():
     assert generate.points_default("Warhammer Underworlds") is None
 
 
+def test_old_world():
+    # points limits, 2000 the standard (agreed with the user)
+    tow = formats.for_game(common.norm("Warhammer: The Old World"))
+    d = "2025-06-01"
+    check(tow, [
+        ("Old World Skirmish 3 - 2k points", "", d, None, "2000"),
+        ("TOW 1250 pts RTT", "", d, None, "1250"),
+        ("Old World RTT", "Armies of 1,500 points", d, None, "1500"),
+    ])
+    assert generate.points_default("Warhammer The Old World") == "2000"
+
+
 def test_middle_earth_ranges():
     # the points limit varies a lot: ranges, no standard size (agreed with the user)
     me = formats.for_game(common.norm("Middle-earth Strategy Battle Game"))

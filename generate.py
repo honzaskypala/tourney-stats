@@ -62,10 +62,11 @@ def is_aos(name):
 
 def points_default(name):
     """The standard points limit (format key, formats.py) of a game whose formats are the points limit:
-    Age of Sigmar and Warhammer 40,000 2000, Horus Heresy 3000 (agreed with the user); None for other games."""
+    Age of Sigmar, Warhammer 40,000 and The Old World 2000, Horus Heresy 3000 (agreed with the user); None for other
+    games."""
     if is_aos(name) or common.is_40k(name):
         return "2000"
-    return {"horus heresy": "3000"}.get(common.norm(name))
+    return {"horus heresy": "3000", "warhammer the old world": "2000"}.get(common.norm(name))
 
 
 def is_points_game(name):
@@ -311,8 +312,8 @@ def load(db, found, start, end, game_formats, catalog=None, kill_team=False, cla
     `catalog` (wu_nemesis.Catalog, Warhammer Underworlds only) recognises the players' decklists;
     Kill Team (`kill_team`) detects Classified tournaments with `classified` (kt_classified.Classified or None).
     `faction_map` (common.faction_map_40k) renames sub-factions to their parent army or drops them, or
-    (common.faction_map_blood_bowl, faction_map_horus_heresy) renames Blood Bowl teams and Horus Heresy factions
-    to their official names."""
+    (common.faction_map_blood_bowl, faction_map_horus_heresy, faction_map_old_world) renames Blood Bowl teams,
+    Horus Heresy and The Old World factions to their official names."""
     today = dt.date.today().isoformat()
 
     def skip_reason(e):
@@ -824,7 +825,8 @@ def main():
     common.set_40k_aliases(common.is_40k(name))       # 40K's chapter aliases must not merge Horus Heresy legions
     faction_map = (common.faction_map_40k() if common.is_40k(name)
                    else common.faction_map_blood_bowl() if common.norm(name) == "blood bowl"
-                   else common.faction_map_horus_heresy() if common.norm(name) == "horus heresy" else None)
+                   else common.faction_map_horus_heresy() if common.norm(name) == "horus heresy"
+                   else common.faction_map_old_world() if common.norm(name) == "warhammer the old world" else None)
     host, host_match = resolve_host(db, name, selected)
     events, results, faction_label, skipped, dropped, faction_out, deck_stats = load(
         db, found, start, end, game_formats, catalog, kill_team, classified, other_game(name),

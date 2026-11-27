@@ -342,6 +342,12 @@ def test_new_recruit_horus_heresy_books():
                           ("Mechanicum", "Mechanicum")]:
         assert newrecruit.faction_name(book, last=True) == faction, book
     assert newrecruit.faction_name("Blades of Khorne - Gorechosen Champions") == "Blades of Khorne"
+    # The Old World: an Army of Infamy is a faction of its own, "Renegades v2.0" lists are the army (agreed with the user)
+    for book, faction in [("Dwarfen Mountain Holds - Royal Clan", "Royal Clan"), ("Skaven - Renegades v2.0", "Skaven"),
+                          ("Lizardmen - Renegades 2.0", "Lizardmen"), ("Realms of Man - Renegade Crowns", "Renegade Crowns"),
+                          ("Grand Cathay", "Grand Cathay")]:
+        assert newrecruit.faction_name(book, last=True) == faction, book
+    assert newrecruit.faction_name("Chaos - Renegades & Heretics", last=True) == "Renegades & Heretics"   # 40K army
 
 
 def test_new_recruit():

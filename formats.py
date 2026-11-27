@@ -178,6 +178,17 @@ GAMES = {
         ],
         "noise": [],
     },
+    # The Old World: the points limit – 2000 the standard (most events naming it; agreed with the user)
+    "warhammer the old world": {
+        "formats": [
+            _f("2000", "2000 pts", [r"2[ .,]?000" + _PTS, r"2k"]),
+            _f("2500", "2500 pts", [r"2[ .,]?500" + _PTS]),
+            _f("1500", "1500 pts", [r"1[ .,]?500" + _PTS]),
+            _f("1250", "1250 pts", [r"1[ .,]?250" + _PTS]),
+            _f("1000", "1000 pts", [r"1[ .,]?000" + _PTS, r"1k"]),
+        ],
+        "noise": [],
+    },
     # Middle-earth: the points limit varies a lot (800, 500, 600, 700, 650… none prevails), so ranges, no standard size
     # (agreed with the user)
     "middle earth": {
