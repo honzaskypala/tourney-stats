@@ -212,6 +212,23 @@ class BCP:
             if not next_key or len(page) < 500:
                 return out
 
+    def towns(self, db):
+        """(country, town, lat, lon) of every event in the database, all games (generate.address_towns): only the venue object
+        is parsed – the events take 300 MB and the NAS's SQLite has no JSON functions."""
+        decoder = json.JSONDecoder()
+        for (raw,) in db.execute("SELECT raw FROM events WHERE source = ?", (self.key,)):
+            at = raw.find('"location":')
+            if at < 0:
+                continue
+            try:
+                loc = decoder.raw_decode(raw, raw.index("{", at))[0] if raw[at + 11:].lstrip()[:1] == "{" else {}
+            except ValueError:
+                continue
+            town = countries.region_town(loc.get("state")) or loc.get("city")
+            if town:
+                point = loc.get("point") or {}
+                yield loc.get("country"), town, point.get("latitude"), point.get("longitude")
+
     def load(self, db, game, start, end, only=None):
         """`only`: a test of the event name – other events are left out before their details are read."""
         rows = db.execute("SELECT id, raw FROM events WHERE source = ? AND game_id = ? AND substr(start,1,10) BETWEEN ? AND ? "

@@ -14,7 +14,8 @@
   like the inset stacked from the bottom left, legend on the right; tall maps: a row at the top. Proportions: `aspectScale` = cos(latitude) and `layoutSize` in px
   computed from the chart size (four edges would stretch the map) – the map is re-rendered on resize/expand. Towns are `data.places` ([name, lat, lon]) + `events.place`
   (index or -1), built by `countries.places`: key = country + normalised town name, position = median of
-  the BCP venue coordinates of that town, else `countries.CITY_COORDS` (add towns the generator prints as
+  the BCP venue coordinates of that town, else of the whole database (`countries.KNOWN_COORDS`, filled only when the
+  run has New Recruit addresses), else `countries.CITY_COORDS` (add towns the generator prints as
   missing – except ambiguous names: ChampionsHub "PL Brzozówka" (address "Owocowa 95") is one of several Polish
   villages, it stays without coordinates – agreed with the user, do not offer it again); a "town" that is a region (`countries.NOT_TOWNS`: Shadeglass "Connecticut") or the event's own country
   (ChampionsHub "Polska") is no town – no made-up position; events with coordinates but no town take the nearest town ≤30 km, others are counted in the note.

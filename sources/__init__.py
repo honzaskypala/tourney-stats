@@ -16,6 +16,8 @@ Normalised event (a dict, the same for every source):
     nothing else is found, or None), date (YYYY-MM-DD), end (YYYY-MM-DD),
     city, raw_country, lat, lon, online, players (int or None), league (bool, the source
     says so), test (bool), fetched (bool, details downloaded), faction_label (str or None),
+    address (optional, New Recruit: the venue as free text, lines kept – the generator finds the town in it
+    with countries.text_town when `city` is empty),
     rounds_hint (optional, BCP: rounds played according to the event status – the generator takes
     the larger of it and the most games one player played; fewer than 2 rounds = a test event),
     results: [{fkey, fname, placing, field, w, t, l, dropped, mirrors, opp, decklist}]
@@ -29,12 +31,37 @@ Normalised event (a dict, the same for every source):
 To add a source, write a module like `bcp.py` or `championshub.py` and add it to SOURCES.
 """
 import json
+import statistics
 import sys
 
 import common
+import countries
 from . import bcp, championshub, newrecruit, shadeglass
 
 SOURCES = [bcp.SOURCE, championshub.SOURCE, shadeglass.SOURCE, newrecruit.SOURCE]
+
+
+SAMPLE = 9   # venues kept per town for its median position: little memory (the NAS has 256 MB)
+
+
+def known_towns(db):
+    """The towns the sources name in the whole database (every game), for New Recruit's free-text addresses
+    (generate.address_towns): ({ISO2: {countries._town_key names}}, {(ISO2, key): (lat, lon)} – the median of up to
+    SAMPLE venue positions of the town). The events are read one by one: ~1 MB of memory in all."""
+    known, points = {}, {}
+    for src in SOURCES:
+        for raw_country, town, lat, lon in (src.towns(db) if hasattr(src, "towns") else ()):
+            iso = countries.lookup(raw_country)
+            if not iso:
+                continue
+            key = countries._town_key(countries.local_town(town, iso))
+            known.setdefault(iso, set()).add(key)
+            if lat is not None and lon is not None:
+                p = points.setdefault((iso, key), [])
+                if len(p) < SAMPLE:
+                    p.append((lat, lon))
+    coords = {k: (statistics.median(x[0] for x in p), statistics.median(x[1] for x in p)) for k, p in points.items()}
+    return known, coords
 
 
 def by_key(keys):

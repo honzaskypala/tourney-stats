@@ -94,3 +94,47 @@ def test_places_czech_districts():
     places, _ = c.places(events)
     assert [places[e["place"]][0] for e in events] == ["Liberec", "Liberec", "Pardubice", "Pardubice", "Plzeň", "Plzeň",
                                                       "Frýdek-Místek", "Spokane", "Spokane Valley"], places
+
+
+def test_text_town():
+    """New Recruit's free-text venue address (the event's Location)."""
+    cz = {"hradec kralove", "olomouc", "praha", "plzen"}
+    assert c.text_town("Hradec Králové - Hnízdo snů\nAdresa: Úzká 208/5, 500 03 Hradec Králové 3", "CZ", cz) == "Hradec Králové"
+    assert c.text_town("Olomouc, Stupkova 952/18, místnost 448", "CZ", cz) == "Olomouc"
+    assert c.text_town("Bolter, Wrocław, ul. Podwale 6", "PL", {"wroclaw"}) == "Wrocław"   # ł = l
+    assert c.text_town("Olomouc, Stupkova 952/18", "CZ", set()) is None          # an unknown town is not guessed
+    # English names of towns with a local name (also every other source's towns: one Moscow on the map)
+    assert c.text_town("Клуб Dicepod - проспект Андропова, 8, Moscow", "RU", set()) == "Москва"
+    assert c.local_town("Moskva", "RU") == "Москва" and c.local_town("Moscow", "US") == "Moscow"
+    assert c.text_town("Moravská 867/5, 120 00 Vinohrady", "CZ", cz) == "Praha"        # a Prague postcode
+    assert c.text_town("Sportovní hala, Izraelská 3160, 100 00 Strašnice, Prague", "CZ", cz) == "Praha"
+    # the town after the postcode beats a town that names the street
+    assert c.text_town("Maison des Jeux, 7 Rue Toulouse Lautrec, 37000 Tours", "FR", {"toulouse", "tours"}) == "Tours"
+    assert c.text_town("Avenida de las Águilas 2B - 28044 Madrid", "ES", {"aguilas", "madrid"}) == "Madrid"
+    # without a postcode the known town written last; a lowercase word is no town
+    assert c.text_town("Libertalia Juegos\nC/ Badajoz 32, Móstoles", "ES", {"badajoz", "mostoles"}) == "Móstoles"
+    assert c.text_town("Briga Novarese (NO) via prato delle Gere 2", "IT", {"briga novarese", "prato"}) == "Briga Novarese"
+    assert c.text_town("Outpost 6030\nSouth Perth Community Centre", "AU", {"perth", "south perth"}) == "South Perth"
+    assert c.text_town("C/ Ángel del Alcázar 18, ALZIRA", "ES", {"alzira"}) == "Alzira"
+    assert c.text_town("Rey Pastor 48\nLeganes (Madrid)", "ES", {"leganes", "madrid"}) == "Leganes"   # the province
+    assert c.text_town("Rey Pastor 48\nLeganes (Madrid)", "ES", {"madrid"}) is None   # Leganes unknown: no Madrid
+    # an unknown town after the postcode; the country's name is no part of it
+    assert c.text_town("Salle Omnisport, Rue du Lac 117. 1815 Montreux", "CH", set()) == "Montreux"
+    assert c.text_town("Schützensaal\nMünchner Str. 5\n85221 Dachau\nDeutschland", "DE", set()) == "Dachau"
+    assert c.text_town("Putsesteenweg 17, 2800 Mechelen\nbelgium", "BE", set()) == "Mechelen"
+    assert c.text_town("Via Roma 1, 61121 Pesaro PU", "IT", set()) == "Pesaro"            # the province's code
+    assert c.text_town("Rua de Tomar 67, 2495-185 Santa Catarina da Serra, Leiria", "PT", set()) == "Santa Catarina da Serra"
+    # Dutch postcodes end with two letters
+    assert c.text_town("Dam 24\n2952 AB Alblasserdam\nNederland", "NL", set()) == "Alblasserdam"
+    assert c.text_town("Vughterstraat 56, 5211 GK 's-Hertogenbosch", "NL", set()) == "'s-Hertogenbosch"
+    assert c.text_town("Meesterweg 5, 6071 BN, Swalmen", "NL", set()) is None
+    # a number before a name is a house number outside the postcode-first countries
+    assert c.text_town("Nguyen Golden Hotel\n6815 W. Kellogg\nWichita, KS", "US", set()) is None
+    assert c.text_town("https://discord.gg/abc", "FR", {"paris"}) is None
+    assert c.text_town("Serveur Discord", "US", {"discord"}) is None
+    assert c.text_town("The Depot, 83a High Street, Billingshurst", "GB", {"street", "billingshurst"}) == "Billingshurst"
+    assert c.text_town("31 Fairview Blvd, St. Albert, AB T8N 3M5", "CA", {"fairview", "st albert"}) == "St. Albert"
+    assert c.text_town("Hall https://maps.google.com/place/Atlantic%20City/", "US", {"atlantic city"}) is None   # links
+    assert c.text_town("Firestorm Games, Sloper Road, Cardiff. CF11 8AB", "GB", set()) == "Cardiff"   # a UK postcode
+    assert c.text_town("Factorum\nDeveril Road Trading Estate\nBA12 7BZ", "GB", set()) == "Bath"     # its area only
+    assert c.text_town("Hall, Street 5", None, {"praha"}) is None

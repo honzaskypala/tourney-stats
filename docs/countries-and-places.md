@@ -15,4 +15,29 @@ the address), then `address_town` (last address part before the country, numbers
 county / street parts skipped; Google's English name of a town with a local name becomes that name, per
 country, `LOCAL_TOWNS`: "Pilsen" → "Plzeň" – the user wants the Czech name; a "Pilsen" in the USA stays).
 
+**New Recruit towns** (agreed with the user 2026-11-27): NR has no town field, only the venue `address` as free HTML
+text (the event's "Location", 879 of 1572 events in 2026-11). `newrecruit.load` passes it as lines of plain text
+(`address`); `generate.address_towns` resolves it **before dedupe** (the town takes part in duplicate detection and
+places) with `countries.text_town` and drops it. Known towns = the towns every source names for that country in the
+**whole database, all games** (`sources.known_towns`: each source's `towns(db)`; BCP parses only the `location`
+object – 300 MB of events, and the NAS's SQLite has no JSON functions; ~2.5 s locally, done only when the run has an
+NR address) + this run's towns + `CITY_COORDS` – the user's idea: Olomouc and Wrocław are in no other source of The
+Old World. Every part of the text is tried, not only comma-separated blocks (newlines, "500 03 Hradec Králové 3"). The same
+pass gives the towns' positions (median of up to 9 BCP venues per town, whole database) → `countries.KNOWN_COORDS`,
+used after the run's own venues and before `CITY_COORDS` – by the map and by dedupe (without it an NR event in
+Leganés merged with a similarly named BCP event in Málaga). Memory: ~4.5 MB peak, events read one by one. Order: (1) the town after a postcode in `POSTCODE_FIRST` countries (continental
+Europe – in the US/UK/AU a number before a name is a house number) when it is known ("Rue Toulouse Lautrec, 37000
+Tours" → Tours); a Czech postcode 1xx xx is Praha (the address names the district: "120 00 Vinohrady"); Dutch
+postcodes end with two letters ("5211 GK 's-Hertogenbosch"); (2) the known town written last, capitalised ("C/
+Badajoz 32, Móstoles" → Móstoles; "via prato" is no Prato; "South Perth" beats "Perth"; a town in brackets is the province, never the town:
+"Leganes (Madrid)" → Leganes, or nothing when Leganés is unknown – a Madrid there merged the event with a Madrid one); (3) the unknown town after
+the postcode ("1815 Montreux" – printed as a town without coordinates); (4) in GB `uk_town`. Trailing lowercase
+words, a province code and the country's name are cut off ("85221 Dachau Deutschland", "61121 Pesaro PU"); an all-caps town is title-cased ("ALZIRA").
+Links are dropped; a street word ("High Street" – Street is a town in Somerset) and Discord / online / Warhall are no
+town. `LOCAL_TOWNS` (English or transliterated names → the local one: Pilsen → Plzeň, Moscow / Moskva → Москва)
+applies to every event's town of every source (`countries.local_town` in `generate.address_towns`) – BCP alone had
+three Moscows on the map. Online events and events without a known country get no town. Known imperfections: a known town in the venue's
+name beats an unknown town after the postcode ("Hotel Melle-Osnabrück, 49324 Melle" → Osnabrück); a province after
+the town wins ("Alzira Valencia" → Valencia).
+
 

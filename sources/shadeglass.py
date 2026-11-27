@@ -151,6 +151,13 @@ class Shadeglass:
             db.execute("INSERT OR REPLACE INTO event_details VALUES (?,?,?,?,?)",
                        (self.key, e["EntityGuid"], e.get("ModifiedDate"), json.dumps(d or {}), common.now_iso()))
 
+    def towns(self, db):
+        """(country, town, lat, lon) of every event in the database, all games (generate.address_towns)."""
+        for (raw,) in db.execute("SELECT raw FROM events WHERE source = ?", (self.key,)):
+            prefix, _, city = (json.loads(raw).get("City") or "").partition(" - ")
+            if city.strip() and not any(w in prefix.lower() for w in ONLINE_CITY):
+                yield prefix.strip(), city.strip(), None, None
+
     def load(self, db, game, start, end):
         names = {f.get("Code"): (f.get("Name") or "").strip() for f in game.get("factions") or []}
         decks = {d.get("EntityGuid"): d.get("Name") for d in game.get("decks") or [] if d.get("EntityGuid")}

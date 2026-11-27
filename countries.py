@@ -303,9 +303,15 @@ CITY_REGIONS = {
 }
 
 
-# English names in Google's formatted addresses (BCP) of towns that have their own local name – only in that
-# country ("Pilsen" is also a part of Chicago)
-LOCAL_TOWNS = {("CZ", "pilsen"): "Plzeň", ("CZ", "prague"): "Praha"}
+# English or transliterated names of towns that have their own local name – only in that country ("Pilsen" is also
+# a part of Chicago); applied to every event's town (generate.address_towns): one town on the map, not three Moscows
+LOCAL_TOWNS = {("CZ", "pilsen"): "Plzeň", ("CZ", "prague"): "Praha",
+               ("RU", "moscow"): "Москва", ("RU", "moskva"): "Москва"}   # BCP: Москва 269×, Moskva 74×, Moscow 4×
+
+
+def local_town(town, iso):
+    """The local name of a town written in English or transliterated ("Moscow" → Москва), otherwise the town."""
+    return LOCAL_TOWNS.get((iso, _norm(town or "")), town)
 
 
 # parts of an address that are a street or a county, not a town
@@ -334,11 +340,75 @@ def region_town(state):
     return CITY_REGIONS.get(_norm(state or ""))
 
 
+# countries where the postcode stands before the town ("500 03 Hradec Králové"); elsewhere (US, UK, Canada,
+# Australia…) a number before a name is a house number ("6815 W. Kellogg")
+POSTCODE_FIRST = set("AT BE BG CH CZ DE DK EE ES FI FR GR HR HU IS IT LT LU LV NL NO PL PT RO RS SE SI SK".split())
+_POSTCODE_TOWN = re.compile(r"(?<![\w/.-])(\d{4} ?[A-Z]{2}(?!\w)|\d{4}-\d{3}|\d{2}-\d{3}|\d{3} \d{2}|\d{4,5}(?! ?[A-Z]{2}(?!\w)))"
+                            r"[ \t]+((?:['’]s-)?[^\W\d][^\W\d'’.-]*(?:[ \t'’-]+[^\W\d][^\W\d'’.-]*){0,3})")
+_WORD = re.compile(r"[^\W\d_]+")
+_NOT_TOWN_WORDS = {"discord", "online", "warhall"}   # town names in some source, but not in a venue address
+
+
+def text_town(text, iso, known):
+    """Town of a free-text venue address (New Recruit): the town after a postcode where the postcode comes first
+    ("Rue Toulouse Lautrec, 37000 Tours" → Tours) when it is a known town; otherwise the known town written last
+    ("C/ Badajoz 32, Móstoles" → Móstoles; the longer one of "South Perth" / "Perth"), capitalised ("via prato" is
+    no Prato; "Leganes (Madrid)": a town in brackets is the province, never the town); otherwise the town after
+    the postcode even when unknown ("1815 Montreux"); a UK postcode's town.
+    A Czech postcode 1xx xx is Praha (the address names the district); "ALZIRA" is written "Alzira".
+    `known` = _town_key names of the country's towns (other events, CITY_COORDS). None when nothing is found."""
+    text = re.sub(r"\S*(?:https?://|www\.)\S*", " ", text or "")      # links ("…/Atlantic%20City/…")
+    if not text.strip() or not iso:
+        return None
+    after_postcode = []
+    if iso in POSTCODE_FIRST:
+        for m in _POSTCODE_TOWN.finditer(text):
+            if iso == "CZ" and m.group(1).startswith("1"):     # "120 00 Vinohrady": postcodes 1xx xx are Prague
+                after_postcode.append("Praha")
+                continue
+            words = m.group(2).split()
+            while words and (words[-1].islower() or lookup(words[-1]) == iso      # "… da", "… Germany"
+                             or (len(words) > 1 and len(words[-1]) == 2 and words[-1].isupper())):   # "Pesaro PU"
+                words.pop()
+            if words and not words[0].islower():
+                town = " ".join(words)
+                after_postcode.append(town.title() if town.isupper() else town)
+    for town in after_postcode:
+        if _town_key(town) in known:
+            return LOCAL_TOWNS.get((iso, _norm(town)), town)
+    words = list(_WORD.finditer(text))
+    keys = [_town_key(w.group()) for w in words]
+    parens = [m.span() for m in re.finditer(r"\([^()]*\)", text)]
+    best = None   # (end, length, town)
+    for i, w in enumerate(words):
+        if w.group()[0].islower() or any(a <= w.start() < b for a, b in parens):
+            continue
+        for n in range(1, 5):
+            if i + n > len(words) or (n > 1 and not re.fullmatch(r"[\s'’.-]+", text[words[i + n - 2].end():words[i + n - 1].start()])):
+                break
+            key = " ".join(keys[i:i + n])
+            if len(key) > 2 and not _STREET.match(key) and key not in _NOT_TOWN_WORDS and (key in known or (iso, key) in LOCAL_TOWNS) and (iso, key) not in NOT_TOWNS \
+                    and lookup(key) != iso:
+                town = LOCAL_TOWNS.get((iso, key), text[w.start():words[i + n - 1].end()])
+                town = town.title() if town.isupper() else town     # "ALZIRA"
+                if best is None or (words[i + n - 1].end(), n) > best[:2]:
+                    best = (words[i + n - 1].end(), n, town)
+    if best:
+        return best[2]
+    if after_postcode:
+        return after_postcode[0]
+    if iso == "GB":
+        town = uk_town(text.replace("\n", ", "))
+        return town.strip(" .") if town else None       # "Sloper Road, Cardiff. CF11 8AB"
+    return None
+
+
 # ---------------------------------------------------------------- city coordinates (city map of a country)
 
 # Towns the sources name without coordinates (ChampionsHub, Shadeglass, New Recruit) and no BCP event in the
 # same data locates: (ISO2, normalised town) → (lat, lon). The generator prints the towns still missing.
 CITY_COORDS = {
+    ("CZ", "olomouc"): (49.594, 17.251), ("CZ", "plzen"): (49.747, 13.378),
     ("PL", "gliwice"): (50.294, 18.666), ("PL", "trojmiasto"): (54.44, 18.56), ("PL", "krakow"): (50.062, 19.937),
     ("PL", "pila"): (53.151, 16.738), ("PL", "szczecin"): (53.428, 14.553), ("PL", "jelenia gora"): (50.904, 15.719),
     ("PL", "bydgoszcz"): (53.123, 18.008), ("PL", "lublin"): (51.246, 22.568), ("PL", "bielsko biala"): (49.822, 19.044),
@@ -368,6 +438,10 @@ CITY_COORDS = {
 # "Towns" that are whole regions (Shadeglass "USA - Connecticut"): not drawn on the city map, which would
 # need a made-up position. A town named like its own country (ChampionsHub "Polska") is skipped as well.
 NOT_TOWNS = {("US", "connecticut")}
+
+# (ISO2, town key) → (lat, lon): the median of the BCP venues of a town in the whole database (every game), filled by
+# the generator (sources.known_towns) when New Recruit addresses need it – after the run's own venues, before CITY_COORDS
+KNOWN_COORDS = {}
 
 
 def _town_key(s):
@@ -428,7 +502,7 @@ def places(events):
         if key not in spell:
             continue
         if key not in index:
-            pos = medians.get(key) or CITY_COORDS.get(key)
+            pos = medians.get(key) or KNOWN_COORDS.get(key) or CITY_COORDS.get(key)
             if not pos:
                 missing[(e["iso"], e["city"])] += 1
                 continue
@@ -457,7 +531,7 @@ def _town_medians(events, key):
 def event_positions(events):
     """Where each event took place as far as the data tells, for telling apart events with similar names:
     [(lat, lon) or None] in the order of `events` – the venue (BCP), else its town (the median of the venues
-    in that town in the same data, else CITY_COORDS); None for online events and unknown places."""
+    in that town in the same data, else in the whole database – KNOWN_COORDS, else CITY_COORDS); None for online events and unknown places."""
     def town(e):
         iso = lookup(e["raw_country"])
         return (iso, _town_key(e["city"])) if iso and e["city"] else None
@@ -469,5 +543,5 @@ def event_positions(events):
         elif e["lat"] is not None:
             out.append((e["lat"], e["lon"]))
         else:
-            out.append(medians.get(town(e)) or CITY_COORDS.get(town(e)))
+            out.append(medians.get(town(e)) or KNOWN_COORDS.get(town(e)) or CITY_COORDS.get(town(e)))
     return out

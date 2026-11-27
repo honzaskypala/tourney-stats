@@ -335,6 +335,12 @@ Khorne / Nurgle / Tzeentch, Adeptus Titanicus…) count as no faction (`_UNSURE_
   postcode and numbers: "Dvorská 258, Hradec Králové 503 11, Česko" → Hradec Králové; a part that is the region, a
   county or a street is skipped). In the UK a postcode alone is enough: its area gives the town (NG7 2WS →
   Nottingham), but a town in the address wins ("…, Addlestone KT15 2GB, UK" → Addlestone, not Kingston upon Thames).
+  New Recruit has no town field, only the venue as free text ("Location"): the town is the one after the postcode
+  where the postcode comes first ("…, 37000 Tours"; a Czech postcode 1xx xx = Praha) if it is known (from any source
+  and game in the database), otherwise the known town written last ("Olomouc, Stupkova 952/18" → Olomouc),
+  otherwise the town after the postcode anyway ("1815 Montreux"). Addresses that are only a Discord or map link
+  give no town. Their positions on the map also come from the venues of the whole database. English or transliterated names of towns with a local name become that name for every source
+  (Pilsen → Plzeň, Moscow / Moskva → Москва).
 
 ## Game formats
 

@@ -379,6 +379,13 @@ def test_new_recruit():
            "country": {"name": "Afghanistan", "code": "AF"}}, details)
     [e] = newrecruit.SOURCE.load(db, game, "2025-06-08", "2025-06-08")
     assert e["raw_country"] is None
+    # the venue (Location) as lines of plain text – the generator finds the town in it (countries.text_town)
+    store(db, "newrecruit", "N3", "kill-team", "2025-06-15T08:00:00Z",
+          {"_id": "N3", "name": "NR 3", "start": "2025-06-15T08:00:00Z", "country": {"code": "CZ"},
+           "address": "<p>Hradec Králové - Hnízdo snů</p><p>Adresa: Úzká 208/5,&nbsp;500 03 Hradec Králové 3</p><p><br></p>"},
+          details)
+    [e] = newrecruit.SOURCE.load(db, game, "2025-06-15", "2025-06-15")
+    assert e["city"] == "" and e["address"] == "Hradec Králové - Hnízdo snů\nAdresa: Úzká 208/5, 500 03 Hradec Králové 3", e["address"]
 
 
 # ---------------------------------------------------------------- ChampionsHub
@@ -463,3 +470,19 @@ def test_client_retries_cloudflare_errors():
     finally:
         urllib.request.urlopen = old
     assert len(calls) == 2
+
+
+def test_known_towns():
+    """Towns of the whole database (every game) for New Recruit's free-text addresses (generate.address_towns)."""
+    import sources
+    db = database()
+    store(db, "bcp", "B1", "40k", "2025-01-01", {"name": "x", "location": {"city": "Olomouc", "country": "CZ",
+                                                                          "point": {"latitude": 49.6, "longitude": 17.25}}})
+    store(db, "bcp", "B2", "aos", "2025-01-01", {"name": "y", "location": {"state": "Hlavní město Praha", "city": "Praha 14",
+                                                                          "country": "Czechia"}})
+    store(db, "bcp", "B3", "aos", "2025-01-01", {"name": "z", "location": None})
+    store(db, "championshub", "C1", "kt", "2025-01-01", {"city": {"name": "Wrocław", "country": "PL"}, "country": "PL"})
+    store(db, "shadeglass", "S1", "wu", "2025-01-01", {"City": "POL - Kraków"})
+    store(db, "shadeglass", "S2", "wu", "2025-01-01", {"City": "Online - Discord"})
+    assert sources.known_towns(db) == ({"CZ": {"olomouc", "praha"}, "PL": {"wroclaw", "krakow"}},
+                                       {("CZ", "olomouc"): (49.6, 17.25)})

@@ -328,6 +328,13 @@ Lamenters, holé Khorne / Nurgle / Tzeentch, Adeptus Titanicus…), se berou jak
   „Dvorská 258, Hradec Králové 503 11, Česko“ → Hradec Králové; část, která je kraj, hrabství nebo ulice, se
   přeskočí). Ve Velké Británii stačí i samotné PSČ – podle jeho oblasti (NG7 2WS → Nottingham), město uvedené
   v adrese má ale přednost („…, Addlestone KT15 2GB, UK“ → Addlestone).
+  New Recruit pole pro město nemá, jen místo konání jako volný text („Location“): město je to za PSČ, kde se PSČ
+  píše před městem („…, 37000 Tours“; české PSČ 1xx xx = Praha), pokud ho známe (z kteréhokoli zdroje a hry v databázi), jinak
+  známé město uvedené v textu jako poslední („Olomouc, Stupkova 952/18“ → Olomouc), jinak i neznámé město za PSČ
+  („1815 Montreux“). Adresa, která je jen odkaz na Discord nebo mapu, město nedá.
+  Polohu na mapě takových měst berou z míst konání v celé databázi.
+  Anglický nebo přepsaný název města s místním názvem se u všech zdrojů mění na místní (Pilsen → Plzeň,
+  Moscow / Moskva → Москва).
 
 ## Formáty hry
 

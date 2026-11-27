@@ -378,3 +378,29 @@ def test_fill_texts_puts_english_into_the_html():
     with open(os.path.join(generate.TEMPLATE, "index.html"), encoding="utf-8") as fh:
         filled = generate.fill_texts(fh.read(), generate.english_texts(), "Faction")
     assert not re.search(r'data-i18n="\w+"[^>]*></', filled)                 # every text of the template filled
+
+
+def test_address_towns():
+    # New Recruit's free-text address: the towns named by the other events of the same country are known
+    bcp = event("bcp", "A", city="Olomouc")
+    nr = dict(event("newrecruit", "B"), address="Olomouc, Stupkova 952/18, místnost 448")
+    unknown = dict(event("newrecruit", "C", country="PL"), address="Stupkova 952/18, Olomouc")   # another country
+    generate.address_towns([bcp, nr, unknown])
+    assert nr["city"] == "Olomouc" and unknown["city"] == "" and "address" not in nr and "address" not in unknown
+    moscow = event("bcp", "D", country="RU", city="Moskva")       # every source's town gets its local name
+    generate.address_towns([moscow])
+    assert moscow["city"] == "Москва"
+
+
+def test_known_coords_keep_events_apart():
+    # a town placed only by the whole database's venues (countries.KNOWN_COORDS) keeps similar names apart:
+    # New Recruit "Arca Negra The Old World (21 Septiembre)" in Leganés ≠ BCP "The Old world 2d6 Septiembre" in Málaga
+    import countries
+    malaga = dict(event("bcp", "The Old world 2d6 Septiembre", country="ES", city="Málaga"), lat=36.71, lon=-4.45)
+    leganes = event("newrecruit", "Arca Negra The Old World (21 Septiembre)", country="ES", city="Leganés")
+    assert len(generate.dedupe([malaga, leganes])[0]) == 1           # Leganés without a position: merged
+    countries.KNOWN_COORDS[("ES", "leganes")] = (40.33, -3.74)
+    try:
+        assert len(generate.dedupe([malaga, leganes])[0]) == 2
+    finally:
+        del countries.KNOWN_COORDS[("ES", "leganes")]

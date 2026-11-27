@@ -294,6 +294,32 @@ def dedupe(events):
     return sorted(keep, key=lambda e: e["date"]), dropped
 
 
+def address_towns(events, db=None):
+    """Towns before the duplicates are looked for: the local name of every town ("Moscow" → Москва,
+    countries.local_town); an event that has only a free-text address (New Recruit) gets countries.text_town with
+    the towns named in the whole database (sources.known_towns, every game – Olomouc is in no other source of The
+    Old World), in this run and in CITY_COORDS; their positions in the whole database go to countries.KNOWN_COORDS
+    (a Leganés event must not merge with one in Málaga)."""
+    known = collections.defaultdict(set)
+    if db is not None and any(e.get("address") for e in events):
+        db_towns, db_coords = sources.known_towns(db)
+        for iso, towns in db_towns.items():
+            known[iso] |= towns
+        countries.KNOWN_COORDS.update(db_coords)      # positions of these towns for dedupe and the map
+    for iso, town in countries.CITY_COORDS:
+        known[iso].add(town)
+    for e in events:
+        if e["city"]:
+            iso = countries.lookup(e["raw_country"])
+            e["city"] = countries.local_town(e["city"], iso)
+            known[iso].add(countries._town_key(e["city"]))
+    for e in events:
+        address = e.pop("address", None)
+        if address:
+            iso = countries.lookup(e["raw_country"])
+            e["city"] = countries.text_town(address, iso, known[iso]) or ""
+
+
 def deck_format(e):
     """'nemesis' when the event's decklists show a Nemesis event (see DECKS_*), otherwise None."""
     lists = [r["nem"] for r in e["results"] if r.get("nem")]
@@ -358,6 +384,8 @@ def load(db, found, start, end, game_formats, catalog=None, kill_team=False, cla
             fmt = default_format
         out = {k: e[k] for k in ("source", "url", "name", "date", "city", "raw_country", "lat", "lon", "online",
                                  "players", "fetched")}
+        if e.get("address") and not e["city"] and not e["online"]:
+            out["address"] = e["address"]
         out.update(format=fmt, from_decks=from_decks, has_results=any(r["placing"] for r in e["results"]), gt=is_gt(e),
                    gt_unknown=(e["players"] or len(e["results"])) >= GT_MIN_PLAYERS and not rounds_known(e),
                    mirrors=sum(r.get("mirrors") or 0 for r in e["results"]), alignment_only=bool(e.get("alignment_only")),
@@ -386,6 +414,7 @@ def load(db, found, start, end, game_formats, catalog=None, kill_team=False, cla
                     kept.append(dict(compact(e), host=from_host))
                     if not from_host:
                         faction_label = faction_label or e["faction_label"]
+    address_towns(kept, db)
     kept, dropped = dedupe(kept)
     if dropped:
         skipped["duplicate"] += len(dropped)

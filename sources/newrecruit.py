@@ -57,6 +57,12 @@ def _text(s):
     return html.unescape(re.sub(r"<[^>]+>", " ", s or ""))
 
 
+def _lines(s):
+    """Plain text of an HTML field with its paragraphs and line breaks kept as lines (the venue address)."""
+    s = re.sub(r"(?i)</p>|<br\s*/?>", "\n", s or "")
+    return "\n".join(" ".join(line.split()) for line in _text(s).splitlines() if line.strip())
+
+
 class NewRecruit:
     key = "newrecruit"
     label = "New Recruit"
@@ -199,7 +205,7 @@ class NewRecruit:
                 "name": (e.get("name") or "").strip(), "description": _text(d.get("description")),
                 "format_hint": points, "format_fallback": None,
                 "date": e["start"][:10], "end": (d.get("end") or e["start"])[:10],
-                "city": "", "raw_country": country.get("code") or country.get("name"),
+                "city": "", "address": _lines(e.get("address") or d.get("address")) or None, "raw_country": country.get("code") or country.get("name"),
                 "lat": None, "lon": None, "online": bool(e.get("online")),
                 "players": (len(participants) or e.get("confirmed_participants")) if det_raw else e.get("confirmed_participants"),
                 "league": False, "test": False, "fetched": det_raw is not None,
