@@ -335,6 +335,11 @@ def address_town(address, iso, state=None):
     return None
 
 
+def postcode_key(postcode):
+    """A postcode without spaces, upper case ("602 00" → "60200"); "" for none."""
+    return re.sub(r"\s+", "", postcode or "").upper()
+
+
 def region_town(state):
     """Town of a region that is a single city ("Hlavní město Praha" → Praha), otherwise None."""
     return CITY_REGIONS.get(_norm(state or ""))

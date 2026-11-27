@@ -18,6 +18,8 @@ Normalised event (a dict, the same for every source):
     says so), test (bool), fetched (bool, details downloaded), faction_label (str or None),
     address (optional, New Recruit: the venue as free text, lines kept – the generator finds the town in it
     with countries.text_town when `city` is empty),
+    postcode (optional, BCP: the venue's postcode when `city` is empty – the generator takes the town of the other
+    events of the country with that postcode, known_towns),
     rounds_hint (optional, BCP: rounds played according to the event status – the generator takes
     the larger of it and the most games one player played; fewer than 2 rounds = a test event),
     results: [{fkey, fname, placing, field, w, t, l, dropped, mirrors, opp, decklist}]
@@ -44,24 +46,32 @@ SOURCES = [bcp.SOURCE, championshub.SOURCE, shadeglass.SOURCE, newrecruit.SOURCE
 SAMPLE = 9   # venues kept per town for its median position: little memory (the NAS has 256 MB)
 
 
-def known_towns(db):
-    """The towns the sources name in the whole database (every game), for New Recruit's free-text addresses
-    (generate.address_towns): ({ISO2: {countries._town_key names}}, {(ISO2, key): (lat, lon)} – the median of up to
-    SAMPLE venue positions of the town). The events are read one by one: ~1 MB of memory in all."""
-    known, points = {}, {}
+def known_towns(db, postcodes=()):
+    """The towns the sources name in the whole database (every game), for New Recruit's free-text addresses and
+    BCP venues with only a postcode (generate.address_towns): ({ISO2: {countries._town_key names}},
+    {(ISO2, key): (lat, lon)} – the median of up to SAMPLE venue positions of the town,
+    {(ISO2, postcode key): town} – the most common town of the events with that postcode, alphabetically first on a tie,
+    only for the wanted `postcodes` (ISO2, countries.postcode_key)). The events are read one by one: ~1 MB of memory."""
+    known, points, by_postcode = {}, {}, {}
+    wanted = set(postcodes)
     for src in SOURCES:
-        for raw_country, town, lat, lon in (src.towns(db) if hasattr(src, "towns") else ()):
+        for raw_country, town, lat, lon, postcode in (src.towns(db) if hasattr(src, "towns") else ()):
             iso = countries.lookup(raw_country)
             if not iso:
                 continue
-            key = countries._town_key(countries.local_town(town, iso))
+            town = countries.local_town(town, iso)
+            key = countries._town_key(town)
             known.setdefault(iso, set()).add(key)
+            if (iso, countries.postcode_key(postcode)) in wanted:
+                count = by_postcode.setdefault((iso, countries.postcode_key(postcode)), {})
+                count[town] = count.get(town, 0) + 1
             if lat is not None and lon is not None:
                 p = points.setdefault((iso, key), [])
                 if len(p) < SAMPLE:
                     p.append((lat, lon))
     coords = {k: (statistics.median(x[0] for x in p), statistics.median(x[1] for x in p)) for k, p in points.items()}
-    return known, coords
+    best = {k: min(c, key=lambda town: (-c[town], town)) for k, c in by_postcode.items()}
+    return known, coords, best
 
 
 def by_key(keys):

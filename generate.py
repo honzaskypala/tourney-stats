@@ -296,16 +296,25 @@ def dedupe(events):
 
 def address_towns(events, db=None):
     """Towns before the duplicates are looked for: the local name of every town ("Moscow" → Москва,
-    countries.local_town); an event that has only a free-text address (New Recruit) gets countries.text_town with
+    countries.local_town); an event that has only a postcode (BCP) gets the most common town of the database's
+    events of its country with that postcode (sources.known_towns: "602 00" → Brno-střed), otherwise none;
+    an event that has only a free-text address (New Recruit) gets countries.text_town with
     the towns named in the whole database (sources.known_towns, every game – Olomouc is in no other source of The
     Old World), in this run and in CITY_COORDS; their positions in the whole database go to countries.KNOWN_COORDS
     (a Leganés event must not merge with one in Málaga)."""
     known = collections.defaultdict(set)
-    if db is not None and any(e.get("address") for e in events):
-        db_towns, db_coords = sources.known_towns(db)
+    postcodes = {}
+    for e in events:
+        if e.get("postcode"):
+            postcodes[id(e)] = (countries.lookup(e["raw_country"]), countries.postcode_key(e.pop("postcode")))
+    if db is not None and (postcodes or any(e.get("address") for e in events)):
+        db_towns, db_coords, postcode_towns = sources.known_towns(db, postcodes.values())
         for iso, towns in db_towns.items():
             known[iso] |= towns
         countries.KNOWN_COORDS.update(db_coords)      # positions of these towns for dedupe and the map
+        for e in events:
+            if id(e) in postcodes:
+                e["city"] = postcode_towns.get(postcodes[id(e)], "")
     for iso, town in countries.CITY_COORDS:
         known[iso].add(town)
     for e in events:
@@ -386,6 +395,8 @@ def load(db, found, start, end, game_formats, catalog=None, kill_team=False, cla
                                  "players", "fetched")}
         if e.get("address") and not e["city"] and not e["online"]:
             out["address"] = e["address"]
+        if e.get("postcode") and not e["city"] and not e["online"]:
+            out["postcode"] = e["postcode"]
         out.update(format=fmt, from_decks=from_decks, has_results=any(r["placing"] for r in e["results"]), gt=is_gt(e),
                    gt_unknown=(e["players"] or len(e["results"])) >= GT_MIN_PLAYERS and not rounds_known(e),
                    mirrors=sum(r.get("mirrors") or 0 for r in e["results"]), alignment_only=bool(e.get("alignment_only")),

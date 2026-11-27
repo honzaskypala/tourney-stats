@@ -485,4 +485,28 @@ def test_known_towns():
     store(db, "shadeglass", "S1", "wu", "2025-01-01", {"City": "POL - Kraków"})
     store(db, "shadeglass", "S2", "wu", "2025-01-01", {"City": "Online - Discord"})
     assert sources.known_towns(db) == ({"CZ": {"olomouc", "praha"}, "PL": {"wroclaw", "krakow"}},
-                                       {("CZ", "olomouc"): (49.6, 17.25)})
+                                       {("CZ", "olomouc"): (49.6, 17.25)}, {})
+
+
+def test_postcode_towns():
+    """A BCP venue with a postcode but neither a town nor an address ("Kotlářská 51a, 602 00, Jihomoravský kraj,
+    Česko") gets the most common town of the database's events of that country with that postcode."""
+    import generate
+    import sources
+    db = database()
+    for i, (town, country, postcode) in enumerate([("Brno-střed", "Česko", "602 00"), ("Brno-střed", "CZ", "60200"),
+                                                    ("Brno-střed-Veveří", "CZ", "602 00"), ("Ostrava", "CZ", "702 00"),
+                                                    ("Kassel", "DE", "60200")]):
+        store(db, "bcp", "B%d" % i, "40k", "2025-01-01",
+              {"name": "x", "location": {"city": town, "country": country, "zip": postcode}})
+    store(db, "bcp", "B9", "40k", "2025-01-01",          # a town only in the address counts too (bcp.venue_town)
+          {"name": "x", "location": {"country": "Česko", "zip": "602 00",
+                                     "formatted_address": "Kotlářská 51a, 602 00 Brno-střed, Česko"}})
+    assert sources.known_towns(db, [("CZ", "60200")])[2] == {("CZ", "60200"): "Brno-střed"}
+
+    def venue(country, postcode):
+        return {"source": "bcp", "city": "", "raw_country": country, "postcode": postcode, "online": False}
+    brno, unknown, german = venue("Česko", "602 00"), venue("CZ", "11000"), venue("DE", "602 00")
+    generate.address_towns([brno, unknown, german], db)
+    assert brno["city"] == "Brno-střed" and unknown["city"] == "" and german["city"] == "Kassel"   # the country's postcode
+    assert "postcode" not in brno

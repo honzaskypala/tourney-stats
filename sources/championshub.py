@@ -132,12 +132,12 @@ class ChampionsHub:
                         json.dumps({"event": _stable(detail), "submission": subs}), common.now_iso()))
 
     def towns(self, db):
-        """(country, town, lat, lon) of every event in the database, all games (generate.address_towns)."""
+        """(country, town, lat, lon, postcode) of every event in the database, all games (generate.address_towns)."""
         for (raw,) in db.execute("SELECT raw FROM events WHERE source = ?", (self.key,)):
             e = json.loads(raw)
             city = e.get("city") or {}
             if city.get("name"):
-                yield e.get("country") or city.get("country"), city["name"], None, None
+                yield e.get("country") or city.get("country"), city["name"], None, None, None
 
     def load(self, db, game, start, end, only=None):
         """`only`: a test of the event name – other events are left out before their details are read."""

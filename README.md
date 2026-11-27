@@ -335,6 +335,8 @@ Khorne / Nurgle / Tzeentch, Adeptus Titanicus…) count as no faction (`_UNSURE_
   postcode and numbers: "Dvorská 258, Hradec Králové 503 11, Česko" → Hradec Králové; a part that is the region, a
   county or a street is skipped). In the UK a postcode alone is enough: its area gives the town (NG7 2WS →
   Nottingham), but a town in the address wins ("…, Addlestone KT15 2GB, UK" → Addlestone, not Kingston upon Thames).
+  A BCP venue with only a postcode (no town, no address) gets the town most other events of that country with the same
+  postcode name, from any game in the database ("602 00", Česko → Brno); with no such event it stays without a town.
   New Recruit has no town field, only the venue as free text ("Location"): the town is the one after the postcode
   where the postcode comes first ("…, 37000 Tours"; a Czech postcode 1xx xx = Praha) if it is known (from any source
   and game in the database), otherwise the known town written last ("Olomouc, Stupkova 952/18" → Olomouc),

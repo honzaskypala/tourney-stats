@@ -14,6 +14,14 @@ is one city, "Hlavní město Praha" → "Praha" – the user wants just "Praha";
 the address), then `address_town` (last address part before the country, numbers removed, region /
 county / street parts skipped; Google's English name of a town with a local name becomes that name, per
 country, `LOCAL_TOWNS`: "Pilsen" → "Plzeň" – the user wants the Czech name; a "Pilsen" in the USA stays).
+**BCP postcode only** (agreed with the user 2026-11-27): a venue with a `zip` but no town and no formatted address
+(BCP "MESBG: Old Toby's Hole": Kotlářská 51a, 602 00, Jihomoravský kraj, Česko) passes `postcode`;
+`generate.address_towns` gives it the most common town of the database's BCP events (all games) of the same country
+with the same postcode (`sources.known_towns`, spaces ignored, alphabetically first on a tie; "602 00" → Brno-střed,
+merged on the map into Brno). No such event → no town. Not a postcode table (GeoNames) – the user chose the database
+only (2026-11: ~1 170 of 1 924 such BCP events resolved). BCP's `towns(db)` gives the same town as `load` (`bcp.venue_town`: region,
+town field, UK postcode, address) – with only the town field "602 00" found no town, and New Recruit now also knows
+towns named only in BCP addresses (The Old World: "…Walsall, Willenhall, WV12 5QU" → Willenhall, was Walsall).
 
 **New Recruit towns** (agreed with the user 2026-11-27): NR has no town field, only the venue `address` as free HTML
 text (the event's "Location", 879 of 1572 events in 2026-11). `newrecruit.load` passes it as lines of plain text

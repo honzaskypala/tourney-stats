@@ -39,6 +39,18 @@ NO_LISTS = "decklists cannot be downloaded from BCP"
 GROUPS_40K = {"imperium", "chaos", "xenos", "forcesofthehivemind"}
 
 
+def venue_town(loc):
+    """Town of a BCP venue: a region that is one city wins – the town field may name a district ("Praha 14");
+    many venues have no town: it is taken from the address (UK: also from the postcode). "" when none."""
+    city = countries.region_town(loc.get("state")) or loc.get("city") or ""
+    iso = countries.lookup(loc.get("country"))
+    if not city and iso == "GB":
+        city = countries.uk_town(loc.get("formatted_address"), loc.get("zip")) or ""
+    if not city:
+        city = countries.address_town(loc.get("formatted_address"), iso, loc.get("state")) or ""
+    return city
+
+
 class ListsUnavailable(Exception):
     """Army lists cannot be read (no token, refused token, or an account without premium)."""
 
@@ -213,7 +225,7 @@ class BCP:
                 return out
 
     def towns(self, db):
-        """(country, town, lat, lon) of every event in the database, all games (generate.address_towns): only the venue object
+        """(country, town, lat, lon, postcode) of every event in the database, all games (generate.address_towns): only the venue object
         is parsed – the events take 300 MB and the NAS's SQLite has no JSON functions."""
         decoder = json.JSONDecoder()
         for (raw,) in db.execute("SELECT raw FROM events WHERE source = ?", (self.key,)):
@@ -224,10 +236,10 @@ class BCP:
                 loc = decoder.raw_decode(raw, raw.index("{", at))[0] if raw[at + 11:].lstrip()[:1] == "{" else {}
             except ValueError:
                 continue
-            town = countries.region_town(loc.get("state")) or loc.get("city")
+            town = venue_town(loc)
             if town:
                 point = loc.get("point") or {}
-                yield loc.get("country"), town, point.get("latitude"), point.get("longitude")
+                yield loc.get("country"), town, point.get("latitude"), point.get("longitude"), loc.get("zip")
 
     def load(self, db, game, start, end, only=None):
         """`only`: a test of the event name – other events are left out before their details are read."""
@@ -322,19 +334,13 @@ class BCP:
             # rounds played by the event status: the current round of an unfinished event may not be over
             status = e.get("status") or {}
             current = status.get("currentRound") or 0
-            # a region that is one city wins – the town field may name a district ("Praha 14");
-            # many venues have no town: take it from the address (UK: also from the postcode)
-            city = countries.region_town(loc.get("state")) or loc.get("city") or ""
-            iso = countries.lookup(loc.get("country"))
-            if not city and iso == "GB":
-                city = countries.uk_town(loc.get("formatted_address"), loc.get("zip")) or ""
-            if not city:
-                city = countries.address_town(loc.get("formatted_address"), iso, loc.get("state")) or ""
+            # without a town the generator takes the town of other events with the same postcode (`postcode`)
+            city = venue_town(loc)
             yield {
                 "source": self.key, "id": e["id"], "url": f"https://www.bestcoastpairings.com/event/{e['id']}",
                 "name": (e.get("name") or "").strip(), "description": e.get("description") or "", "format_hint": None,
                 "date": dates["start"][:10], "end": (dates.get("end") or dates["start"])[:10],
-                "city": city, "raw_country": loc.get("country"),
+                "city": city, "raw_country": loc.get("country"), "postcode": loc.get("zip") if not city else None,
                 "lat": point.get("latitude"), "lon": point.get("longitude"), "online": bool(e.get("isOnlineEvent")),
                 "players": n_players, "league": bool((e.get("format") or {}).get("leagueEvent")),
                 "rounds_hint": current if status.get("ended") else max(current - 1, 0),
