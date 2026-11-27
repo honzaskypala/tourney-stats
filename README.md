@@ -369,7 +369,7 @@ does not hide them, so you can see that a country plays only one format.
 
 | Game | Notes |
 |---|---|
-| Warhammer 40,000 | as Age of Sigmar: 2000 pts (also "Strike Force"), 1000 pts (also "Incursion"), 1500 pts, otherwise unknown; an event naming no limit counts as 2000 when it has at least 8 players or 3 rounds. **Combat Patrol** and **Boarding Actions** events are separate games and left out, as are Age of Sigmar, Warcry, Trench Crusade and The Old World events entered as 40K. |
+| Warhammer 40,000 | the points limit: 2000 pts (the standard, also "Strike Force"), 1000 pts (also "Incursion"), 1500 pts, otherwise unknown; an event naming no limit counts as 2000 when it has at least 8 players or 3 rounds. **Combat Patrol** and **Boarding Actions** events are separate games and left out, as are Age of Sigmar, Warcry, Trench Crusade and The Old World events entered as 40K. |
 | Age of Sigmar | the points limit: 2000 pts (the standard), 1000 pts, 1500 pts, otherwise unknown; an event naming no limit counts as 2000 when it has at least 8 players or 3 rounds. **Spearhead** events are a separate game and left out of AoS. |
 | Horus Heresy | the points limit: 3000 pts (the standard), 3500, 2500, 2000, 1500, 1000 pts, otherwise unknown; an event naming no limit counts as 3000 when it has at least 8 players or 3 rounds. **Zone Mortalis** (battles in confined corridors) is a format of its own and wins when the event name says it. |
 | The Old World | the points limit: 2000 pts (the standard), 2500, 1500, 1250, 1000 pts, otherwise unknown; an event naming no limit counts as 2000 when it has at least 8 players or 3 rounds. |
