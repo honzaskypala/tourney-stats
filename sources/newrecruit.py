@@ -28,8 +28,9 @@ SITE = "https://www.newrecruit.eu"
 CLOSED = 3
 
 # "Age of Sigmar 4.0", "Warhammer 40,000 11th Edition", "Kill Team (2021)", "Horus Heresy 3rd Edition"
-# an edition at the end of a game's name: "4.0", "11th Edition", "(2022)", "v2", "v2 - War of the Rohirrim" (Middle-earth)
-_EDITION = re.compile(r"\s+(?:\d+\.\d+|\d+(?:st|nd|rd|th)\s+edition|\(\d{4}\)|v\d+(?:\.\d+)?(?:\s+-\s+.+)?)\s*$", re.I)
+# an edition at the end of a game's name: "4.0", "11th Edition", "3rd season" (Blood Bowl), "(2022)", "v2",
+# "v2 - War of the Rohirrim" (Middle-earth)
+_EDITION = re.compile(r"\s+(?:\d+\.\d+|\d+(?:st|nd|rd|th)\s+(?:edition|season)|\(\d{4}\)|v\d+(?:\.\d+)?(?:\s+-\s+.+)?)\s*$", re.I)
 
 
 def base_name(name):
