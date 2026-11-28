@@ -7,8 +7,12 @@ without `fetched_at`, read in batches; WU cards; the KT Classified list without 
 `games/`, `template/`; the dashboards.json arguments; state in `data/generated/<slug>.json`, `--force`; `generate.py` itself
 always generates). Stored raw data must therefore be deterministic: ChampionsHub returns `event.admins` in any
 order, `championshub._stable` sorts them – check a new source with two crawls of the same days. **Pipeline** (agreed with the user): `daily.pipeline` crawls the next dashboards on a background thread while the previous one is fingerprinted, generated and uploaded – never two crawls (2 s API limit) or two `generate.py` (one CPU core, 256 MB RAM) at once; `crawl_waits` makes a crawl wait for earlier dashboards that read its game. `--serial` turns it off (e.g. if the NAS swaps). The crawler's console output (`Relay`) is kept in a temporary file in `logs/` (not `/tmp`, RAM on the NAS) while the previous dashboard is built, shown when its dashboard's turn comes and then passed straight through (the first crawl at once); `run` logs each child's peak memory (`os.wait4`). Then `publish.py` uploads changed files (SHA-256 state with the host and `remote` in `data/published/`) over FTP
-(explicit TLS when offered; `publish.SHARED` files – the libraries and `favicon.ico` – go to the parent of `remote`,
-`common/` and the domain root, with `index.html` rewritten to `../common/…` by `publish.web_index`). `web/.htaccess` (uploaded by hand to the web root)
+(explicit TLS when offered; `publish.SHARED` files – the libraries, `favicon.ico`, `robots.txt` and `sitemap.xml` –
+go to the parent of `remote`, `common/` and the domain root, with `index.html` rewritten to `../common/…` by
+`publish.web_index`). `robots.txt` and `sitemap.xml` exist only in the upload (`links.web_root_files` via
+`web_overrides`, agreed with the user: every crawler incl. AI bots allowed; `<lastmod>` = `about.json` "end" of each
+dashboard's local folder, omitted without one – a `manual` dashboard published from another machine may thus upload
+a sitemap with other dates, the next daily upload puts its own back). `web/.htaccess` (uploaded by hand to the web root)
 redirects the root (302, agreed with the user) to the dashboard in the cookie `last_dashboard` (set by `app.js` on http(s)
 only), else to Warhammer 40,000; its list of directories must be extended for every new dashboard with lftp, login in `secrets/hosting.json` (never print it). Cron runs `cron/run-daily.sh`
 (`git pull` + `daily.py`; not in git, template `cron/run-daily.sh-example`). The user's production machine, paths and

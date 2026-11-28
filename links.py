@@ -234,8 +234,8 @@ def write_description(out, root=DASHBOARDS):
 def web_overrides(slug, folder, config, root=DASHBOARDS):
     """{file: bytes} that replace the local files of dashboard `slug` (in `folder`) when it is uploaded to the web
     hosting: dashboards.js with the public URLs of the other dashboards of dashboards.json (`config`, see load_config)
-    and the dashboard's footer, and the index.html that points to it (its ?v=) with the dashboard's description. Empty when the folder has no
-    index.html."""
+    and the dashboard's footer, the index.html that points to it (its ?v=) with the dashboard's description, and
+    robots.txt + sitemap.xml for the web root (web_root_files). Empty when the folder has no index.html."""
     index = os.path.join(folder, "index.html")
     if not os.path.isfile(index):
         return {}
@@ -243,4 +243,32 @@ def web_overrides(slug, folder, config, root=DASHBOARDS):
     with open(index, encoding="utf-8") as fh:
         page = set_description(set_version(fh.read(), js), description_for(config, slug), read_about(folder),
                                url_for(config, slug))
-    return {FILE: js, "index.html": page.encode("utf-8")}
+    out = {FILE: js, "index.html": page.encode("utf-8")}
+    out.update(web_root_files(slug, config, root))
+    return out
+
+
+def _parent(remote):
+    """'/www/underworlds' → '/www': the hosting directory the dashboard's own directory is in."""
+    return remote.rstrip("/").rpartition("/")[0] or "/"
+
+
+def web_root_files(slug, config, root=DASHBOARDS):
+    """{file: bytes} for the web root – the directory the dashboard `slug` is in on the hosting (its "remote"'s parent,
+    where publish.py puts favicon.ico): robots.txt (every crawler allowed, the sitemap) and sitemap.xml with the "url"
+    of every dashboard of dashboards.json in that directory, <lastmod> = the "end" of its local about.json (the day it
+    was generated; left out without a local copy). Empty when the dashboard has no "url"."""
+    entry = next((d for d in config["dashboards"] if d.get("slug") == slug), {})
+    if not entry.get("url") or not entry.get("remote"):
+        return {}
+    site = re.match(r"[a-z]+://[^/]+", entry["url"]).group(0)
+    urls = []
+    for d in config["dashboards"]:
+        if d.get("url") and d.get("remote") and _parent(d["remote"]) == _parent(entry["remote"]):
+            end = read_about(os.path.join(root, d["slug"])).get("end") or ""
+            lastmod = "<lastmod>%s</lastmod>" % end if re.match(r"\d{4}-\d\d-\d\d$", end) else ""
+            urls.append("  <url><loc>%s</loc>%s</url>\n" % (html.escape(d["url"]), lastmod))
+    sitemap = ('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+               + "".join(urls) + "</urlset>\n")
+    robots = "User-agent: *\nAllow: /\n\nSitemap: %s/sitemap.xml\n" % site
+    return {"robots.txt": robots.encode("utf-8"), "sitemap.xml": sitemap.encode("utf-8")}

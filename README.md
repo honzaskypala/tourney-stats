@@ -532,6 +532,10 @@ uploads it with `publish.py`.
 - `web/.htaccess` (uploaded by hand into the web root) redirects the root with 302 to the last visited dashboard –
   the dashboard stores its directory in the cookie `last_dashboard` – or, without a valid cookie, to Warhammer 40,000.
   A new dashboard's directory must be added to its list.
+- `robots.txt` (every crawler allowed, a link to the sitemap) and `sitemap.xml` (the `url` of every dashboard in
+  `dashboards.json` with the same parent directory, `<lastmod>` = the day it was last generated, from its local
+  `about.json`) are made from `dashboards.json` at every upload and go to the web root like `favicon.ico` – only when
+  they changed. A dashboard without `url` has neither. The parent of `remote` must be the web root of the domain.
 
 - **Other dashboards**: beside the game's name every dashboard has a drop-down with the other dashboards. A folder in
   `dashboards/` lists the others there (`about.json` + `dashboards.js` in every folder, rewritten by `generate.py`;

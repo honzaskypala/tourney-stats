@@ -257,3 +257,27 @@ def test_description_in_local_and_web_index():
         with open(os.path.join(root, "a", "index.html"), encoding="utf-8") as fh:
             text = fh.read()
             assert 'content="Own line"' in text and '<link rel="canonical" href="http://a.example/">' in text
+
+
+def test_robots_and_sitemap_for_the_web_root():
+    config = {"dashboards": [
+        {"slug": "a", "remote": "/www/a", "url": "https://stats.example/a/"},
+        {"slug": "b", "remote": "/www/bee", "url": "https://stats.example/bee/"},
+        {"slug": "c", "remote": "/elsewhere/c", "url": "https://other.example/c/"},   # another web root
+        {"slug": "d", "remote": "/www/d"}]}                                            # no public URL
+    with tempfile.TemporaryDirectory() as root:
+        links.write_about(_mkdir(root, "a"), "Game A", "2020-01-01", "2026-11-27")
+        links.write_about(_mkdir(root, "b"), "Game B", "2020-01-01", None)              # no end: no lastmod
+        files = links.web_root_files("a", config, root)
+        assert files["robots.txt"] == b"User-agent: *\nAllow: /\n\nSitemap: https://stats.example/sitemap.xml\n"
+        assert files["sitemap.xml"].decode("utf-8") == (
+            '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+            '  <url><loc>https://stats.example/a/</loc><lastmod>2026-11-27</lastmod></url>\n'
+            '  <url><loc>https://stats.example/bee/</loc></url>\n</urlset>\n')
+        assert links.web_root_files("d", config, root) == {} and links.web_root_files("x", config, root) == {}
+        assert b"other.example/c/" in links.web_root_files("c", config, root)["sitemap.xml"]
+
+
+def _mkdir(root, key):
+    os.makedirs(os.path.join(root, key))
+    return os.path.join(root, key)

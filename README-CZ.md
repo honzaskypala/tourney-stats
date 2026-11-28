@@ -522,6 +522,10 @@ detaily, třeba decklisty), přegeneruje dashboard (od `start` do dneška) do `d
 - `web/.htaccess` (nahrává se ručně do kořene webu) přesměruje kořen (302) na naposledy navštívený dashboard – ten si
   svůj adresář ukládá do cookie `last_dashboard` – a bez platné cookie na Warhammer 40,000. Adresář nového dashboardu
   je potřeba doplnit do jeho seznamu.
+- `robots.txt` (povolí všechny roboty, odkaz na sitemap) a `sitemap.xml` (`url` všech dashboardů z `dashboards.json`
+  se stejným nadřazeným adresářem, `<lastmod>` = den posledního vygenerování podle jeho lokálního `about.json`) se
+  vytvoří z `dashboards.json` při každém uploadu a nahrají se do kořene webu jako `favicon.ico` – jen když se změnily.
+  Dashboard bez `url` je nemá. Nadřazený adresář `remote` musí být kořen webu domény.
 
 - **Další dashboardy**: vedle názvu hry má každý dashboard rozbalovací nabídku s ostatními dashboardy. Složka
   v `dashboards/` v ní nabízí ostatní složky (`about.json` + `dashboards.js` v každé složce, přepisuje je

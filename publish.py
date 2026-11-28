@@ -8,7 +8,8 @@ no longer exist deleted. Uses lftp; the connection is encrypted with explicit TL
 (certificates from SSL_CERT_FILE when set).
 
 The files shared by all dashboards (SHARED) go beside the dashboard's "remote" directory, into its parent: the
-libraries to common/, favicon.ico to the parent itself (the root of the domain). The uploaded index.html points to
+libraries to common/, favicon.ico, robots.txt and sitemap.xml (links.web_root_files) to the parent itself (the root
+of the domain). The uploaded index.html points to
 them by relative paths (../common/echarts.min.js). They are remembered in data/published/_shared.json and uploaded
 only when they changed – once for all dashboards. The local folder stays a complete offline dashboard.
 
@@ -37,7 +38,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 HOSTING = os.path.join(HERE, "secrets", "hosting.json")
 STATE_DIR = os.path.join(HERE, "data", "published")
 # file of the dashboard folder → its path relative to the parent of the dashboard's remote directory
-SHARED = {"echarts.min.js": "common/echarts.min.js", "world.js": "common/world.js", "favicon.ico": "favicon.ico"}
+# (robots.txt and sitemap.xml are not in the local folder: they come in `overrides`, see links.web_root_files)
+SHARED = {"echarts.min.js": "common/echarts.min.js", "world.js": "common/world.js", "favicon.ico": "favicon.ico",
+          "robots.txt": "robots.txt", "sitemap.xml": "sitemap.xml"}
 SHARED_STATE = "_shared"
 
 

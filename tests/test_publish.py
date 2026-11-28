@@ -85,3 +85,25 @@ def test_publish_uploads_shared_files_once_and_again_on_new_host():
             assert len(_puts(run.scripts[-1])) == 5
         finally:
             publish.HOSTING, publish.STATE_DIR, publish.subprocess.run = saved
+
+
+def test_publish_puts_robots_and_sitemap_into_the_root_only_when_changed():
+    saved = publish.HOSTING, publish.STATE_DIR, publish.subprocess.run
+    with tempfile.TemporaryDirectory() as root:
+        try:
+            publish.HOSTING = os.path.join(root, "hosting.json")
+            publish.STATE_DIR = os.path.join(root, "published")
+            publish.subprocess.run = run = _Run()
+            with open(publish.HOSTING, "w") as fh:
+                json.dump({"host": "ftp.one", "user": "u", "password": "p"}, fh)
+            a, b = _dashboard(root, "a"), _dashboard(root, "b")
+            files = {"robots.txt": b"robots", "sitemap.xml": b"<urlset/>"}
+            publish.publish("a", a, "/www/a", overrides=files)
+            assert {"robots.txt", "sitemap.xml"} <= set(_puts(run.scripts[-1]))   # beside favicon.ico, not in a/
+            publish.publish("b", b, "/www/b", overrides=files)
+            assert _puts(run.scripts[-1]) == ["b/data.js", "b/index.html"]      # the same: not again
+            publish.publish("a", a, "/www/a", overrides=dict(files, **{"sitemap.xml": b"<urlset>new</urlset>"}))
+            assert _puts(run.scripts[-1]) == ["sitemap.xml"]
+            assert not os.path.exists(os.path.join(a, "robots.txt"))           # the local folder stays as it was
+        finally:
+            publish.HOSTING, publish.STATE_DIR, publish.subprocess.run = saved
