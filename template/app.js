@@ -582,6 +582,8 @@
       const players = withP.reduce((a, i) => a + E.players[i], 0);
       return { key: k, events: ev.length, players, avg: withP.length ? players / withP.length : null };
     }).filter((r) => r.events) : [];
+    // most events first (table, legend, stack from the bottom), unknown last; colours stay with the format
+    rows.sort((a, b) => (a.key < 0) - (b.key < 0) || b.events - a.events);
     panel.hidden = !D.formats.length;
     if (panel.hidden) return;
     const total = idx.length, max = Math.max(1, ...rows.map((r) => r.events));

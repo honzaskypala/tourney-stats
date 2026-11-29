@@ -12,9 +12,17 @@ naming no limit counts as 2000 pts when it has ≥8 players or ≥3 rounds and t
 enter it as AoS): events with "Spearhead…" in the name (also misspelt "Spear Head", "Spaerhead", "Spearhed", "Sperhead",
 "Speahead", and GW's own names: Spanish "Punta de lanza", French "Fer de Lance", German "Speerspitze", Japanese "スピアヘッド";
 Italian keeps "Spearhead") are excluded from AoS as `otherGame`
-(`generate.OTHER_GAME_BY_GAME`, AoS only; the Spearhead dashboard takes them in, `docs/data-rules.md`); likewise Warhammer 40,000 **Combat Patrol** and **Boarding Actions** (with
-Spanish/Italian/French/German names), Age of Sigmar events entered as 40K ("AoS", "Age of Sigmar" in the name) and **Warcry**, **Trench Crusade** and
-**The Old World** events ("Old World" in the name, not the shop "Old World Games") are excluded from 40K (agreed with the user). Underworlds Championship and Relic exist only before the 2nd edition (2024-11-16).
+(`generate.OTHER_GAME_BY_GAME`, AoS only; the Spearhead dashboard takes them in, `docs/data-rules.md`); likewise Warhammer 40,000
+**Boarding Actions** (with Spanish/Italian names, also "Boarding Patrol"), Age of Sigmar events entered as 40K ("AoS", "Age of Sigmar" in the name) and **Warcry**, **Trench Crusade** and
+**The Old World** events ("Old World" in the name, not the shop "Old World Games") are excluded from 40K (agreed with the user). Warhammer 40,000 **Combat Patrol** (small games: since the 10th edition
+of 2023 fixed armies of one box, no points; in the 9th a 500 pts battle size) is a 40K format of its own at any date, its
+results count in faction statistics (agreed with the user 2026-11-29): in the event name it wins over the points and over
+the source's format field (ChampionsHub enters some with its default "2000"; `first=True` formats are checked before the
+hint); also misspelt "Comat/Combt Patrol", Spanish "Patrulla de combate", Italian "Pattuglia da combattimento", French
+"Patrouille de combat", German "Kampfpatrouille", Japanese "コンバットパトロール", and a plain "Patrol(s)"/"Patrolling",
+Spanish "Patrulla(s)", Portuguese "Patrulha"; a bare "CP" is none ("Flipside CP 2K" is the shop in Clifton Park, "Where's
+my CP?" the command points). In the description it counts only explicitly ("Formato Combat Patrol") – many ordinary
+events mention a Combat Patrol side event there. Underworlds Championship and Relic exist only before the 2nd edition (2024-11-16).
 "Rivals" as a word is noise in "Rivals decks" and in Spanish "rival" (opponent), "Championship" in
 "World/Store/National Championship". ChampionsHub `pointsLimit` ("Nemezis", "2000") is a trusted
 hint; Shadeglass `PlayFormat` 6 = Nemesis and 2 = Rivals are trusted, 1 = Championship is probably

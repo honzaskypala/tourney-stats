@@ -70,6 +70,33 @@ def test_warhammer_40k_points():
     ])
 
 
+def test_warhammer_40k_combat_patrol():
+    # Combat Patrol is a 40K format at any date; in the name it wins over the points and over the source's format
+    # field; a plain "Patrol" counts in the name, a bare "CP" does not; in the description only explicitly
+    # (agreed with the user 2026-11-29)
+    check(WH40K, [
+        ("Amcorp 40K Combat Patrol Roulette", "", SECOND_ED, None, "combatpatrol"),
+        ("WH40K : COMBAT PATROL w Xjoy", "", SECOND_ED, "2000", "combatpatrol"),        # ChampionsHub's default
+        ("Combat Patrol 1000 pts", "", SECOND_ED, None, "combatpatrol"),
+        ("Adepticon 40k Comat Patrol Primer", "", "2018-02-24", None, "combatpatrol"),
+        ("Król Koloseum v1 - małe szybkie gry w formacie (prawie) Combt Patrol.", "", SECOND_ED, None, "combatpatrol"),
+        ("Torneo Patrulla de Combate", "", SECOND_ED, None, "combatpatrol"),
+        ("Kampfpatrouille Turnier", "", SECOND_ED, None, "combatpatrol"),
+        ("ウォーハンマー40,000：コンバットパトロールイベント", "", SECOND_ED, None, "combatpatrol"),
+        ("Torneo Patrullas 27/4", "", SECOND_ED, None, "combatpatrol"),
+        ("DIA DE PATRULHA 2ED", "", SECOND_ED, None, "combatpatrol"),
+        ("BIG GAME: Clash of Patrols", "", SECOND_ED, None, "combatpatrol"),
+        ("Patrolling for Combat!", "", SECOND_ED, None, "combatpatrol"),
+        ("Crit Hit Patrol Tournament!", "1000pts Single Patrol detachment", "2022-05-14", None, "combatpatrol"),
+        ("Flipside CP 2K RTT 4/26", "", SECOND_ED, None, "2000"),                 # CP = the shop in Clifton Park
+        ("Where's my CP? RTT @ Saltire Games", "", SECOND_ED, None, None),          # command points
+        ("I Torneo 40k Noctis", "- Formato Combat Patrol - 3 Rondas", SECOND_ED, None, "combatpatrol"),
+        ("Gitgud Online RTT", "2000 points. Combat Patrol side event on Sunday", SECOND_ED, None, "2000"),
+        ("Monthly 40k", "bring your combat patrol box", SECOND_ED, None, None),     # a bare mention: no
+        ("Store RTT", "Infernus Squad and Sternguard patrol", SECOND_ED, None, None),
+    ])
+
+
 def test_age_of_sigmar_points():
     aos = formats.for_game("age of sigmar")
     assert formats.for_game("warhammer age of sigmar") is not None          # ChampionsHub's name of the game

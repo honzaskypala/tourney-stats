@@ -3,14 +3,16 @@
 Each supported game lists its formats with regular expressions for the format
 name, including language variants and common misspellings. Detection order:
 
-0. the source's own format field (`hint`, e.g. ChampionsHub "Nemezis" or "2000") names
+0. the event name mentions a format marked `first` (Combat Patrol, Battle March,
+   Zone Mortalis) → that format;
+1. the source's own format field (`hint`, e.g. ChampionsHub "Nemezis" or "2000") names
    exactly one format → that format;
-1. the event name mentions exactly one format → that format;
-2. the description mentions exactly one format in an explicit context
+2. the event name mentions exactly one format → that format;
+3. the description mentions exactly one format in an explicit context
    ("Format: Nemesis", "formato Némesis", "Nemesis format", …) → that format;
-3. the description mentions exactly one format anywhere (only for formats whose
+4. the description mentions exactly one format anywhere (only for formats whose
    name is not an ordinary word, see `bare`) → that format;
-4. otherwise the format is unknown (None).
+5. otherwise the format is unknown (None).
 
 Text matching a game's `noise` patterns is removed first – e.g. Underworlds
 "Rivals decks" are card decks used in every format, and Spanish "rival" means
@@ -70,10 +72,20 @@ GAMES = {
             r"german|french|uk|us|canadian|australian)\s+championship\w*",
         ],
     },
-    # Warhammer 40,000 like Age of Sigmar: the points limit (agreed with the user); Combat Patrol and Boarding
-    # Actions are other games (generate.OTHER_GAME_BY_GAME)
+    # Warhammer 40,000 like Age of Sigmar: the points limit (agreed with the user); Boarding Actions is another game
+    # (generate.OTHER_GAME_BY_GAME). Combat Patrol (small games, since the 10th edition of 2023 fixed armies of one
+    # box; in the 9th a battle size of 500 pts) a format of its own at any date: named in the event name it wins over
+    # the points; also misspelt "Comat/Combt Patrol", Spanish "Patrulla de combate", Italian "Pattuglia da
+    # combattimento", French "Patrouille de combat", German "Kampfpatrouille", Japanese "コンバットパトロール", and a
+    # plain "Patrol(s)" / Spanish "Patrulla(s)" / Portuguese "Patrulha"; a bare "CP" is no Combat Patrol ("Flipside CP"
+    # is the shop in Clifton Park, "Where's my CP?" the command points); in the description only explicitly ("Format:
+    # Combat Patrol"), as many ordinary events mention a Combat Patrol side event there (agreed with the user 2026-11-29)
     "warhammer 40 000": {
         "formats": [
+            _f("combatpatrol", "Combat Patrol", [r"com\w{0,3}t\s?patrol\w*", r"patrulla\w*\s+de\s+combate",
+                                                 r"pattuglia\w*\s+da\s+combattimento", r"patrouille\w*\s+de\s+combat",
+                                                 r"kampfpatrouille\w*", r"コンバット\s?パトロール\w*",
+                                                 r"patrol\w*", r"patrull?[ah]\w*", r"patrouille\w*"], bare=False, first=True),
             _f("2000", "2000 pts", [r"2[ .,]?000" + _PTS, r"2k", r"strike\s?force"]),
             _f("1000", "1000 pts", [r"1[ .,]?000" + _PTS, r"1k", r"incursi[oó]n\w*"]),
             _f("1500", "1500 pts", [r"1[ .,]?500" + _PTS]),
@@ -248,6 +260,12 @@ def detect(game_def, name, description, date, hint=None):
 
     name, desc = clean(name), clean(description)
 
+    # a format named in the event name that wins over the others wins over the source's format field too
+    # (ChampionsHub enters "Combat Patrol" events with its default points limit "2000")
+    for f in formats:
+        if f["first"] and f["re"].search(name):
+            return f["key"]
+
     if hint:
         hint = str(hint).strip()
         if re.fullmatch(r"\d[\d .,]*", hint):   # a bare points limit, e.g. "2000"
@@ -256,9 +274,6 @@ def detect(game_def, name, description, date, hint=None):
         if len(found) == 1:
             return found.pop()
 
-    for f in formats:
-        if f["first"] and f["re"].search(name):
-            return f["key"]
     found = {f["key"] for f in formats if f["re"].search(name)}
     if len(found) == 1:
         return found.pop()

@@ -50,14 +50,16 @@ def test_other_game_names():
     for name in ("Grot Gang Age Of Sigmar RTT", "Lanzarote Vulcan II", "Soggy Hobgrot GT", "Spa Headquarters GT"):
         assert not aos.search(name), name
     assert not kt.search("Spearhead Strike")                                   # only for Age of Sigmar
-    # Warhammer 40,000: Combat Patrol and Boarding Actions are their own small games (agreed with the user)
+    # Warhammer 40,000: Boarding Actions (also "Boarding Patrol") is its own small game (agreed with the user)
     wh = generate.other_game("Warhammer 40,000")
-    for name in ("Combat Patrol - New", "Amcorp 40K Combat Patrol Roulette", "Boarding Actions: Landing Party 1 @Chimère",
-                 "TORNEO ABORDAJES MORADA", "Torneo Patrulla de Combate", "Kampfpatrouille Turnier",
+    for name in ("Boarding Actions: Landing Party 1 @Chimère", "TORNEO ABORDAJES MORADA",
+                 "Boarding Patrol Tournament at Titan Games and Hobbies",
                  "2. AoS Skirmish im Outer Rim", "ELBCOAST CUP 16 AGE OF SIGMAR", "Warhammer aos mayo 26",
                  "Easter Warcry Event", "Warcry", "Trench Crusade May 2024", "Old World Event "):
         assert wh.search(name), name
-    for name in ("Onslaught 2K", "40K Mox Boarding House RTT", "BgM  11th Ed Strikeforce", "Spearhead Assault 40k",
+    # Combat Patrol is a 40K format (formats.py), no other game (agreed with the user 2026-11-29)
+    for name in ("Combat Patrol - New", "Amcorp 40K Combat Patrol Roulette", "Torneo Patrulla de Combate",
+                 "Kampfpatrouille Turnier", "Onslaught 2K", "40K Mox Boarding House RTT", "BgM  11th Ed Strikeforce", "Spearhead Assault 40k",
                  "Chaos Reigns RTT", "OWG September RTT", "40K RTT at Old World Games", "Hobby Trench WH40K RTT - JULY"):
         assert not wh.search(name), name
     assert not aos.search("Combat Patrol") and not kt.search("Combat Patrol")

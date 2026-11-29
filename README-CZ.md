@@ -358,11 +358,12 @@ rozpoznávají jen u turnajů před vydáním nové edice (Underworlds Champions
 
 Statistika formátů (panel v Přehledu a na záložce Turnaje, sloupec Formát v seznamu turnajů a v Excelu) se zobrazí
 jen tehdy, když kompletní data obsahují aspoň dva různé rozpoznané formáty. Filtr regionu ani období ji neskryje,
-takže je vidět i to, že se v některé zemi hraje jen jeden formát.
+takže je vidět i to, že se v některé zemi hraje jen jeden formát. Formáty jsou v tabulce i v legendě grafu seřazené
+podle počtu turnajů ve vybraném regionu a období sestupně, neznámý formát je vždy poslední.
 
 | Hra | Poznámky |
 |---|---|
-| Warhammer 40,000 | velikost armády: 2000 pts (standard, i „Strike Force“), 1000 pts (i „Incursion“), 1500 pts, jinak neznámý; turnaj, který velikost neuvádí, se bere jako 2000, když má aspoň 8 hráčů nebo 3 kola. Turnaje **Combat Patrol** a **Boarding Actions** jsou samostatné hry a nepočítají se, stejně jako turnaje Age of Sigmar, Warcry, Trench Crusade a The Old World zapsané jako 40K. |
+| Warhammer 40,000 | velikost armády: 2000 pts (standard, i „Strike Force“), 1000 pts (i „Incursion“), 1500 pts, jinak neznámý; turnaj, který velikost neuvádí, se bere jako 2000, když má aspoň 8 hráčů nebo 3 kola. **Combat Patrol** (malé hry; od 10. edice pevné armády z jednoho boxu, v 9. edici velikost hry 500 bodů) je samostatný formát a má přednost, když ho uvádí název turnaje (i „Patrol“, „Patrulla“, „Patrulha“ a jeho překlady; ne samotné „CP“), nebo když ho popis výslovně uvádí jako formát; jeho výsledky se do statistik frakcí počítají jako u ostatních formátů. Turnaje **Boarding Actions** (i „Boarding Patrol“) jsou samostatná hra a nepočítají se, stejně jako turnaje Age of Sigmar, Warcry, Trench Crusade a The Old World zapsané jako 40K. |
 | Age of Sigmar | velikost armády: 2000 pts (standard), 1000 pts, 1500 pts, jinak neznámý; turnaj, který velikost neuvádí, se bere jako 2000, když má aspoň 8 hráčů nebo 3 kola. Turnaje **Spearhead** jsou samostatná hra a do AoS se nepočítají. |
 | Horus Heresy | velikost armády: 3000 pts (standard), 3500, 2500, 2000, 1500, 1000 pts, jinak neznámý; turnaj, který velikost neuvádí, se bere jako 3000, když má aspoň 8 hráčů nebo 3 kola. **Zone Mortalis** (boje v uzavřených chodbách) je samostatný formát a má přednost, když ho uvádí název turnaje. |
 | The Old World | velikost armády: 2000 pts (standard), 2500, 1500, 1250, 1000 pts, jinak neznámý; turnaj, který velikost neuvádí, se bere jako 2000, když má aspoň 8 hráčů nebo 3 kola. **Battle March** (malé hry na 500–750 bodů s vlastními pravidly pro armádu, stejné frakce) je samostatný formát (od 18. 10. 2025, kdy vyšla jeho první pravidla v Arcane Journal: The War of Settra's Fury) a má přednost, když ho uvádí název turnaje; jeho výsledky se do statistik frakcí počítají jako u ostatních formátů. |

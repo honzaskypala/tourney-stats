@@ -6,6 +6,9 @@
   with at least 5 events that have a player count (`AVG_MIN_EVENTS_PER_MONTH` in `app.js`; for the games with very
   few events every month with an event, `meta.avgMinEvents`, `generate.FEW_EVENTS` – Warcry, Blood Bowl, agreed with the user); other months are gaps.
   Without it, a month with 1–2 big events (e.g. March 2016 in 40K: 2 events, average 46) made a spike at the start.
+- Format panels list the formats by their number of events in the current region/period, most first, unknown last
+  (table, legend and stack from the bottom; agreed with the user 2026-11-29); a format keeps its colour (by its index
+  in `data.formats`), so colours do not move with the order.
 - Stacked monthly bars (formats, GT, continents) separate their parts with a panel-coloured border of 2 / 1 / 0 px
   by the bar width (`stackBorder`, `fitStackBorders`, again on slider zoom and resize): with 100+ months the 2 px
   borders covered the narrow bars completely and the chart looked empty on an iPad.

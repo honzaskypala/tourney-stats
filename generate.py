@@ -91,9 +91,9 @@ def is_full_event(e):
 SPEARHEAD = re.compile(r"\bsp(?:ea|ae|e|a)r\s*-?\s*h(?:ea|ae|e)d\w*|\bspeahead\w*|\bpunta\s+de\s+lanza\b"
                        r"|\bfer\s+de\s+lance\b|\bspeerspitze\w*|スピアヘッド", re.IGNORECASE)
 OTHER_GAME_BY_GAME = [(is_aos, SPEARHEAD),
-                      # Warhammer 40,000 Combat Patrol and Boarding Actions: own small games (agreed with the user)
-                      (common.is_40k, re.compile(r"\bcombat\s?patrol|\bpatrulla\w*\s+de\s+combate|\bpattuglia\w*\s+da\s+combattimento"
-                                                 r"|\bpatrouille\w*\s+de\s+combat|\bkampfpatrouille|\bboarding\s+actions?"
+                      # Warhammer 40,000 Boarding Actions (also "Boarding Patrol", its 500 pts games): its own small
+                      # game (agreed with the user); Combat Patrol is a 40K format (formats.py)
+                      (common.is_40k, re.compile(r"\bboarding\s+(?:actions?|patrols?)"
                                                  r"|\babordaje\w*|\babbordaggio"
                                                  # Age of Sigmar events entered as 40K on BCP ("ELBCOAST CUP 16 AGE OF SIGMAR")
                                                  r"|\baos\b|\bage\s+of\s+sigmar"
