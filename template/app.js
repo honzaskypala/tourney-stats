@@ -450,8 +450,16 @@
     const counts = sourceCounts(idx);
     chart("src-donut").setOption({
       animation: false,
-      tooltip: { ...tooltip(), trigger: "item", formatter: (p) => `${esc(p.name)}<br>${nf.format(p.value)} (${nf1.format(p.percent)} %)` },
-      series: [{ type: "pie", radius: ["48%", "92%"], label: { show: false }, labelLine: { show: false },
+      // the tooltip goes beside the small donut, not over it: to the left when the viewport has room, else to the right
+      tooltip: { ...tooltip(), trigger: "item", confine: false,
+        position: (pt, params, dom, rect, size) => {
+          const [w, h] = size.contentSize, gap = 8;
+          const x = $("src-donut").getBoundingClientRect().left - w - gap >= 0 ? -w - gap : size.viewSize[0] + gap;
+          return [x, (size.viewSize[1] - h) / 2];
+        },
+        formatter: (p) => `${esc(p.name)}<br>${nf.format(p.value)} (${nf1.format(p.percent)} %)` },
+      // the hovered slice grows by 3 px only and the outer radius leaves room for it in the 52 px canvas (no clipping)
+      series: [{ type: "pie", radius: ["48%", "88%"], label: { show: false }, labelLine: { show: false }, emphasis: { scaleSize: 3 },
         itemStyle: { borderColor: C.panel, borderWidth: 2 },
         data: D.sources.map((s, i) => ({ name: s, value: counts[i], itemStyle: { color: srcColor(i) } })).filter((x) => x.value) }],
     }, true);
