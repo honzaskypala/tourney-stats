@@ -153,6 +153,8 @@ class BCP:
             d = client.request(f"{API}/oauth/token", body={"refresh_token": tok, "grant_type": "refresh_token"}, headers=HEADERS)
         except urllib.error.HTTPError as e:
             raise ListsUnavailable("the BCP token was refused (expired or invalid) – get a new one, see sources/bcp.py") from e
+        except common.ServerError as e:
+            raise ListsUnavailable(f"the token could not be exchanged – {e}") from e
         if not (d or {}).get("accessToken"):
             raise ListsUnavailable("the BCP token was refused (expired or invalid) – get a new one, see sources/bcp.py")
         return d["accessToken"]
@@ -194,14 +196,18 @@ class BCP:
         for eid, missing in todo.items():
             lists = {} if refresh else dict(stored.get(eid, {}))
             for lid in missing:
-                got = self._list(client, lid, token)
-                if got is False:                      # the access token may have expired – try a fresh one once
-                    token = self._access_token(client)
-                    got = self._list(client, lid, token)
-                    if got is False:
-                        raise ListsUnavailable("the BCP account cannot read army lists (a premium subscription is needed)")
-                lists[lid] = got
                 done += 1
+                try:
+                    got = self._list(client, lid, token)
+                    if got is False:                      # the access token may have expired – try a fresh one once
+                        token = self._access_token(client)
+                        got = self._list(client, lid, token)
+                except (common.ServerError, urllib.error.HTTPError) as err:
+                    common.skipped(tag, f"list {lid}", f"of event {eid}", err)   # not stored: the next run tries again
+                    continue
+                if got is False:
+                    raise ListsUnavailable("the BCP account cannot read army lists (a premium subscription is needed)")
+                lists[lid] = got
             db.execute("INSERT OR REPLACE INTO event_extra VALUES (?,?,?,?,?,?)",
                        (self.key, eid, "lists", str(len(lists)), json.dumps(lists), common.now_iso()))
             db.commit()

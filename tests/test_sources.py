@@ -176,6 +176,53 @@ def test_bcp_crawl_skips_server_error():
     assert err.getvalue().count("WARNING: [Best Coast Pairings] skipped BAD") == 2, err.getvalue()
 
 
+def test_bcp_lists_skip_server_error():
+    """An army list BCP keeps failing on (HTTP 500 after all retries, or e.g. 410 for a deleted list) is skipped with a
+    warning, not stored (the next run tries again); the other lists are downloaded. A token exchange that keeps
+    failing makes the lists unavailable (a warning), not the BCP crawl failed."""
+    import contextlib
+    import io
+
+    class Client:
+        delay = 0
+
+        def __init__(self, token_down=False):
+            self.token_down = token_down
+
+        def request(self, url, **kw):
+            if url.endswith("/oauth/token"):
+                if self.token_down:
+                    raise common.ServerError("Server is not responding: " + url)
+                return {"accessToken": "A"}
+            if url.endswith("/BAD"):
+                raise common.ServerError("Server is not responding: " + url)
+            if url.endswith("/GONE"):
+                raise urllib.error.HTTPError(url, 410, "Gone", {}, None)
+            return {"armyListText": "list " + url.rsplit("/", 1)[1]}
+
+    old = os.environ.get("BCP_TOKEN")
+    os.environ["BCP_TOKEN"] = "R"
+    try:
+        db, err = database(), io.StringIO()
+        store(db, "bcp", "E1", "uw", "2025-06-01", {"name": "E1"},
+              {"active": [{"listId": "L1"}, {"listId": "BAD"}, {"listId": "GONE"}, {"listId": "L2"}]})
+        with contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
+            bcp.SOURCE._crawl_lists(db, Client(), [{"id": "E1"}], False)
+        lists = json.loads(db.execute("SELECT raw FROM event_extra WHERE kind = 'lists'").fetchone()[0])
+        assert sorted(lists) == ["L1", "L2"]
+        assert "skipped list BAD of event E1" in err.getvalue() and "skipped list GONE" in err.getvalue()
+        try:
+            bcp.SOURCE._access_token(Client(token_down=True))
+            assert False, "ListsUnavailable expected"
+        except bcp.ListsUnavailable:
+            pass
+    finally:
+        if old is None:
+            del os.environ["BCP_TOKEN"]
+        else:
+            os.environ["BCP_TOKEN"] = old
+
+
 class SkipClient:
     """Fake API of New Recruit, ChampionsHub and Shadeglass: two events, "BAD" fails after all retries."""
     delay = 0
