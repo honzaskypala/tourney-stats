@@ -502,7 +502,8 @@ detaily, třeba decklisty), přegeneruje dashboard (od `start` do dneška) do `d
   se vypíše a dál jde rovnou; log uvádí špičkovou paměť každého crawlu a generování.
 - Dashboard se **přegeneruje, jen když se od minulého generování změnilo něco, z čeho vzniká**: data hry v databázi
   (turnaje, detaily, párování – znovu stažený stejný obsah není změna), seznam Classified týmů Kill Teamu, kód
-  (`*.py`, `sources/`, `games/`, `template/`) nebo jeho položka v `dashboards.json`; otisk těchto částí je
+  (`*.py`, `sources/`, `games/`, `template/`), jeho položka v `dashboards.json` nebo nejnovější už proběhlý turnaj
+  (ohlášený turnaj se počítá od svého dne); otisk těchto částí je
   v `data/generated/<slug>.json`. Jinak dashboard zůstane přesně takový, jaký je (i s datem v patičce), a nic se
   nenahrává; `--force` ho přegeneruje vždy.
 - `"manual": true` označí dashboard, který se aktualizuje ručně jinde (např. velká hra na jiném stroji): `daily.py` ho

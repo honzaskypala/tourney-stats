@@ -512,7 +512,8 @@ uploads it with `publish.py`.
   memory of every crawl and generation.
 - A dashboard is **regenerated only when something it is made of changed** since its last generation: the game's
   data in the database (events, details, pairings – a re-download with the same content is no change), the Kill
-  Team Classified list, the code (`*.py`, `sources/`, `games/`, `template/`) or its entry in `dashboards.json`; a fingerprint
+  Team Classified list, the code (`*.py`, `sources/`, `games/`, `template/`), its entry in `dashboards.json` or the newest
+  event that has already taken place (an announced event counts from its day on); a fingerprint
   of these is kept in `data/generated/<slug>.json`. Otherwise the dashboard stays exactly as it is (the date in its
   footer too) and nothing is uploaded; `--force` regenerates anyway.
 - `"manual": true` marks a dashboard that is updated by hand somewhere else (e.g. a big game on another machine):

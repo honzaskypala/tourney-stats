@@ -126,27 +126,36 @@ def fingerprint(d, db=None):
     db = db or common.open_db(os.path.join(HERE, common.DEFAULT_DB), create=False)
     try:
         name, found = sources.resolve(db, d["game"], sources.SOURCES)   # no API: only games the crawler knows
-        parts = {}
-        if kt_classified.applies(name):
-            # the generator downloads it too (hashing the data below keeps the two calls 2 s apart);
-            # read here first so that a new Classified list regenerates the dashboard
-            info = kt_classified.load(common.Client(delay=2)) or {}
-            parts["classified"] = _hash({k: v for k, v in info.items() if k != "checked"}).hexdigest()
+        parts = _game_parts(db, name)
         parts["data"] = data_hash(db, found)
         host, _ = generate.resolve_host(db, name, sources.SOURCES)
         if host:      # Spearhead events entered as Age of Sigmar (generate.HOST_GAMES)
             parts["host"] = data_hash(db, host)
-        if wu_nemesis.applies(name):
-            # new rules documents change the rolling periods offered (wu_news.py)
-            info = wu_news.load(common.Client(delay=2)) or {}
-            parts["news"] = _hash({k: v for k, v in info.items() if k != "checked"}).hexdigest()
-            parts["cards"] = _hash(*[list(r) for r in db.execute(
-                "SELECT edition, code, name, type, deck, warband FROM cards ORDER BY edition, code")]).hexdigest()
+        # an announced event that has taken place since counts now (generate.py leaves out future events) – the
+        # day of the newest past event changes then, even when the data did not
+        parts["past"] = max(day or "" for day in (newest_past_event(db, found), newest_past_event(db, host)))
     finally:
         if close:
             db.close()
     parts["code"] = code_hash()
     parts["arguments"] = _hash(d["game"], d["start"], d.get("excel", True)).hexdigest()
+    return parts
+
+
+def _game_parts(db, name):
+    """The game's own parts of the fingerprint: the Kill Team Classified list, Underworlds news and cards."""
+    parts = {}
+    if kt_classified.applies(name):
+        # the generator downloads it too (hashing the data below keeps the two calls 2 s apart);
+        # read here first so that a new Classified list regenerates the dashboard
+        info = kt_classified.load(common.Client(delay=2)) or {}
+        parts["classified"] = _hash({k: v for k, v in info.items() if k != "checked"}).hexdigest()
+    if wu_nemesis.applies(name):
+        # new rules documents change the rolling periods offered (wu_news.py)
+        info = wu_news.load(common.Client(delay=2)) or {}
+        parts["news"] = _hash({k: v for k, v in info.items() if k != "checked"}).hexdigest()
+        parts["cards"] = _hash(*[list(r) for r in db.execute(
+            "SELECT edition, code, name, type, deck, warband FROM cards ORDER BY edition, code")]).hexdigest()
     return parts
 
 
@@ -170,6 +179,15 @@ def crawl_start(db, found, floor, days, today=None):
     """First day to download again: `days` before the newest stored event of this game (`found`: {source key: game}
     from sources.resolve), so a pause of the daily job leaves no gap. Events after today (announced) are ignored;
     without any stored event it is `floor` (the dashboard's start), never earlier than that."""
+    newest = newest_past_event(db, found, today)
+    if newest is None:
+        return floor
+    return max(common.parse_date(newest) - dt.timedelta(days=days), common.parse_date(floor)).isoformat()
+
+
+def newest_past_event(db, found, today=None):
+    """The day of the newest stored event of the game (`found`: {source key: game}) that is not after today; None
+    without one."""
     today = today or dt.date.today()
     newest = None
     for key in found:
@@ -178,9 +196,7 @@ def crawl_start(db, found, floor, days, today=None):
                          (key, str(found[key]["id"]), today.isoformat())).fetchone()
         if row[0] and (newest is None or row[0] > newest):
             newest = row[0]
-    if newest is None:
-        return floor
-    return max(common.parse_date(newest) - dt.timedelta(days=days), common.parse_date(floor)).isoformat()
+    return newest
 
 
 class Relay:

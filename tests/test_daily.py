@@ -18,6 +18,21 @@ def test_fingerprint_host_game():
     assert daily.fingerprint({"game": "spearhead", "start": "2024-07-13"}, db)["host"] != spearhead["host"]
 
 
+def test_fingerprint_past_event():
+    # an announced event that has taken place since changes the fingerprint even when the stored data did not
+    # (generate.py leaves out future events): the day of the newest past event is part of it
+    import datetime as dt
+    db = database()
+    db.execute("INSERT INTO games VALUES ('bcp','W','Warcry',?,'')", (json.dumps({"id": "W", "name": "Warcry"}),))
+    store(db, "bcp", "P", "W", "2026-11-07", {"name": "Past"})
+    store(db, "bcp", "F", "W", "2026-11-20", {"name": "Announced"})
+    found = {"bcp": {"id": "W"}}
+    assert daily.newest_past_event(db, found, dt.date(2026, 11, 19)) == "2026-11-07"
+    assert daily.newest_past_event(db, found, dt.date(2026, 11, 20)) == "2026-11-20"
+    assert daily.newest_past_event(db, {}, dt.date(2026, 11, 20)) is None
+    assert daily.fingerprint({"game": "Warcry", "start": "2019-01-01"}, db)["past"] == "2026-11-20"
+
+
 def test_data_hash():
     db = database()
     store(db, "bcp", "B1", "uw", "2026-11-07", {"name": "Danger World"}, {"players": [1, 2]},
