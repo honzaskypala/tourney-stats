@@ -105,19 +105,11 @@ def resolve(db, query, sources, client=None):
     """
     found, canonical, hints = {}, None, []
     for src in sources:
-        cat = games(db, src, client)
-        for attempt in ([canonical, query] if canonical else [query]):
-            # once one source has identified the game, other sources must match it closely
-            fuzzy = canonical is None
-            game, cands = common.find_game(attempt, cat, fuzzy=fuzzy)
-            if not game and client is not None and canonical is None:
-                cat = games(db, src, client, refresh=True)   # maybe a new game – refresh the catalogue
-                game, cands = common.find_game(attempt, cat, fuzzy=fuzzy)
-            if game:
-                found[src.key] = game
-                canonical = canonical or game["name"]
-                break
-            hints += [(src.label, g["name"]) for g in cands or []]
+        game, cands = _match(db, src, query, canonical, client)
+        if game:
+            found[src.key] = game
+            canonical = canonical or game["name"]
+        hints += [(src.label, name) for name in cands]
     # a source that did not recognise the query may still know the game under its full name
     for src in sources:
         if canonical and src.key not in found:
@@ -130,3 +122,21 @@ def resolve(db, query, sources, client=None):
             msg += " Did you mean:\n" + "\n".join(f"  - {name} ({label})" for label, name in hints[:10])
         sys.exit(msg)
     return canonical, found
+
+
+def _match(db, src, query, canonical, client):
+    """(the game of source `src` matching `canonical` (once known) or the query, or None; the names of the candidates
+    of the attempts that found none)."""
+    cat = games(db, src, client)
+    names = []
+    for attempt in ([canonical, query] if canonical else [query]):
+        # once one source has identified the game, other sources must match it closely
+        fuzzy = canonical is None
+        game, cands = common.find_game(attempt, cat, fuzzy=fuzzy)
+        if not game and client is not None and canonical is None:
+            cat = games(db, src, client, refresh=True)   # maybe a new game – refresh the catalogue
+            game, cands = common.find_game(attempt, cat, fuzzy=fuzzy)
+        if game:
+            return game, names
+        names += [g["name"] for g in cands or []]
+    return None, names

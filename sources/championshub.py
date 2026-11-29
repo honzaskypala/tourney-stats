@@ -95,8 +95,12 @@ class ChampionsHub:
         return [{"id": k, "name": v} for k, v in FALLBACK_GAMES.items()]
 
     def crawl(self, db, client, game, start, end, refresh):
+        events = self._crawl_events(db, client, game["id"], start, end)
+        self._crawl_details(db, client, game["id"], events, refresh)
+
+    def _crawl_events(self, db, client, gid, start, end):
+        """The finished events of the game in the period, stored in the database."""
         tag = f"[{self.label}]"
-        gid = game["id"]
         print(f"{tag} downloading the list of finished events {start} – {end}…")
         t = common.now_iso()
         events, skip, take = [], 0, 100
@@ -118,7 +122,11 @@ class ChampionsHub:
             skip += take
         db.commit()
         print(f"{tag}   found {len(events)} events")
+        return events
 
+    def _crawl_details(self, db, client, gid, events, refresh):
+        """The details and players of every event (not a league) not stored yet or changed since."""
+        tag = f"[{self.label}]"
         stored = dict(db.execute("SELECT event_id, version FROM event_details WHERE source = ?", (self.key,)))
         todo = [e for e in events if e.get("type") != "LEAGUE"
                 and (refresh or stored.get(e["id"]) != f"{e.get('status')}:{e.get('submissionsCount')}")]
@@ -152,23 +160,8 @@ class ChampionsHub:
             if not date or not (start <= date <= end) or only and not only(e.get("name") or ""):
                 continue
             det = json.loads(det_raw) if det_raw else {}
-            detail = det.get("event") or {}
             people = [p for p in ((det.get("submission") or {}).get("people") or []) if p.get("status") == "APPROVED"]
-            placed = [p for p in people if (p.get("finalResult") or {}).get("place")]
-            results = []
-            for p in people:
-                fr = p.get("finalResult") or {}
-                fname = ((p.get("army") or {}).get("name") or "").strip()
-                if fname.startswith("Grand Alliance "):     # Underworlds "Grand Alliance Order": no warband
-                    fname = ""
-                meta = p.get("metadata") or {}
-                results.append({"fkey": common.name_key(fname) or None, "fname": fname,
-                                "placing": fr.get("place") or 0, "field": len(placed),
-                                # byes are already left out of wins/draws/losses (they show as "_" in "path")
-                                "w": fr.get("wins") or 0, "t": fr.get("draws") or 0, "l": fr.get("loss") or 0,
-                                "dropped": False, "mirrors": 0,
-                                # Underworlds: the two Nemesis decks chosen in the registration form
-                                "decklist": _decklist(meta)})
+            detail = det.get("event") or {}
             city = e.get("city") or {}
             yield {
                 "source": self.key, "id": e["id"], "url": f"{SITE}{game['id']}/events/{e['id']}",
@@ -180,8 +173,28 @@ class ChampionsHub:
                 "lat": None, "lon": None, "online": False,
                 "players": len(people) if det_raw else e.get("submissionsCount"),
                 "league": e.get("type") == "LEAGUE", "test": False, "fetched": det_raw is not None,
-                "faction_label": None, "results": results,
+                "faction_label": None, "results": _results(people),
             }
+
+
+def _results(people):
+    """The results of the approved players."""
+    placed = [p for p in people if (p.get("finalResult") or {}).get("place")]
+    results = []
+    for p in people:
+        fr = p.get("finalResult") or {}
+        fname = ((p.get("army") or {}).get("name") or "").strip()
+        if fname.startswith("Grand Alliance "):     # Underworlds "Grand Alliance Order": no warband
+            fname = ""
+        meta = p.get("metadata") or {}
+        results.append({"fkey": common.name_key(fname) or None, "fname": fname,
+                        "placing": fr.get("place") or 0, "field": len(placed),
+                        # byes are already left out of wins/draws/losses (they show as "_" in "path")
+                        "w": fr.get("wins") or 0, "t": fr.get("draws") or 0, "l": fr.get("loss") or 0,
+                        "dropped": False, "mirrors": 0,
+                        # Underworlds: the two Nemesis decks chosen in the registration form
+                        "decklist": _decklist(meta)})
+    return results
 
 
 SOURCE = ChampionsHub()

@@ -115,15 +115,8 @@ class Shadeglass:
         return [GAME]   # Warhammer Underworlds only; any other game skips this source
 
     def crawl(self, db, client, game, start, end, refresh):
-        tag = f"[{self.label}]"
         self._token(client)
-        print(f"{tag} downloading the list of events…")
-        events = self._api(client, "ApiTournament/List", {"CityGuid": None, "PlayFormat": None})
-        if not events and self._renew(client, "not accepted"):
-            events = self._api(client, "ApiTournament/List", {"CityGuid": None, "PlayFormat": None})
-        if not events:
-            # logged-out users get an empty list, so an empty answer means the token is not accepted
-            raise common.SourceUnavailable("the event list is empty – the access token is probably expired")
+        events = self._event_list(client)
         factions = self._api(client, "ApiFaction/List", {}) or []
         decks = self._api(client, "ApiDeck/List", {"Deck": True}) or []
         db.execute("INSERT OR REPLACE INTO games VALUES (?,?,?,?,?)",
@@ -138,8 +131,23 @@ class Shadeglass:
                 db.execute("INSERT OR REPLACE INTO events VALUES (?,?,?,?,?,?,?)",
                            (self.key, e["EntityGuid"], game["id"], e.get("StartDate"), e.get("ModifiedDate"), json.dumps(e), t))
         db.commit()
-        print(f"{tag}   found {len(selected)} events in the period (of {len(events)})")
+        print(f"[{self.label}]   found {len(selected)} events in the period (of {len(events)})")
+        self._crawl_details(db, client, selected, refresh)
 
+    def _event_list(self, client):
+        """All Shadeglass events (it has no date filter); SourceUnavailable when the token is not accepted."""
+        print(f"[{self.label}] downloading the list of events…")
+        events = self._api(client, "ApiTournament/List", {"CityGuid": None, "PlayFormat": None})
+        if not events and self._renew(client, "not accepted"):
+            events = self._api(client, "ApiTournament/List", {"CityGuid": None, "PlayFormat": None})
+        if not events:
+            # logged-out users get an empty list, so an empty answer means the token is not accepted
+            raise common.SourceUnavailable("the event list is empty – the access token is probably expired")
+        return events
+
+    def _crawl_details(self, db, client, selected, refresh):
+        """The details of every finished event not stored yet or changed since."""
+        tag = f"[{self.label}]"
         stored = dict(db.execute("SELECT event_id, version FROM event_details WHERE source = ?", (self.key,)))
         # (some old events have no ModifiedDate – they must still be downloaded once)
         todo = [e for e in selected if e.get("Status") == FINISHED
@@ -172,62 +180,81 @@ class Shadeglass:
                 continue
             det = json.loads(det_raw) if det_raw else {}
             players = [p for p in det.get("Players") or [] if p.get("name")]
-            # Shadeglass does not store the final placing: rank by tournament points, then by the
-            # event's tie-breaker (2 = opponents' results, otherwise glory difference)
-            if det.get("TieBreaker") == 2:
-                rank_key = lambda p: (p.get("points") or 0, p.get("oponentsPoints") or 0, p.get("glory") or 0)  # noqa: E731
-            else:
-                rank_key = lambda p: (p.get("points") or 0, p.get("glory") or 0, p.get("oponentsPoints") or 0)  # noqa: E731
-            ranked = sorted(players, key=rank_key, reverse=True)
-            results = []
-            fnames = {}
-            for p in ranked:
-                band = (p.get("band") or "").strip()
-                fname = names.get(band) or band
-                if fname.casefold() in ("unknown", "nieznana", "nieznany", "none", "-"):
-                    fname = ""   # Shadeglass's placeholder for "warband not entered"
-                fnames[p.get("uid")] = fname
-            # W/D/L from the round pairings, not from the players' totals: the totals count a bye
-            # as a win, and pairings also show mirror matches (same warband on both sides), which
-            # are left out. A match is decided by the games it consists of (Winner1–3: A, B, R = draw).
-            games_in_round = det.get("NumberGamesInRound") or 1
-            rec = {uid: [0, 0, 0, 0] for uid in fnames}       # wins, draws, losses, mirrors
-            for rnd in det.get("Rounds") or []:
-                for pair in rnd.get("pairs") or []:
-                    marks = [pair.get(f"Winner{i}") for i in (1, 2, 3)][:games_in_round]
-                    if pair.get("A") not in rec or pair.get("B") not in rec or not any(m in ("A", "B", "R") for m in marks):
-                        continue
-                    fa, fb = fnames[pair["A"]], fnames[pair["B"]]
-                    if fa and common.name_key(fa) == common.name_key(fb):
-                        rec[pair["A"]][3] += 1
-                        rec[pair["B"]][3] += 1
-                        continue
-                    a, b = marks.count("A"), marks.count("B")
-                    rec[pair["A"]][0 if a > b else 2 if a < b else 1] += 1
-                    rec[pair["B"]][0 if b > a else 2 if b < a else 1] += 1
-            for place, p in enumerate(ranked, 1):
-                fname = fnames[p.get("uid")]
-                w, t, l, mirrors = rec.get(p.get("uid"), [0, 0, 0, 0])
-                chosen = [decks[g] for g in (p.get("DeckA"), p.get("DeckB")) if g in decks]
-                results.append({"fkey": common.name_key(fname) or None, "fname": fname,
-                                "placing": place, "field": len(ranked), "w": w, "t": t, "l": l,
-                                "dropped": bool(p.get("dnf")), "mirrors": mirrors,
-                                "decklist": {"decks": chosen, "text": p.get("deckUrl") or ""}
-                                if chosen or p.get("deckUrl") else None})
-            prefix, _, city = (e.get("City") or "").partition(" - ")
-            online = bool(e.get("IsOnline")) or any(w in prefix.lower() for w in ONLINE_CITY)
-            pf = e.get("PlayFormat")
-            yield {
-                "source": self.key, "id": e["EntityGuid"], "url": f"{SITE}/Tournament/{e['EntityGuid']}",
-                "name": (e.get("Name") or "").strip(), "description": det.get("Description") or e.get("Description") or "",
-                "format_hint": FORMAT_HINT.get(pf), "format_fallback": FORMAT_FALLBACK.get(pf),
-                "date": e["StartDate"][:10], "end": (e.get("EndDate") or e["StartDate"])[:10],
-                "city": city.strip() if city else "", "raw_country": None if online else prefix.strip(),
-                "lat": None, "lon": None, "online": online,
-                "players": len(players) if det_raw else None,
-                "league": False, "test": False, "fetched": det_raw is not None,
-                "faction_label": None, "results": results,
-            }
+            yield self._event(e, det, _results(det, players, names, decks), len(players) if det_raw else None,
+                              det_raw is not None)
+
+    def _event(self, e, det, results, players, fetched):
+        """The normalised event (see sources/__init__.py)."""
+        prefix, _, city = (e.get("City") or "").partition(" - ")
+        online = bool(e.get("IsOnline")) or any(w in prefix.lower() for w in ONLINE_CITY)
+        pf = e.get("PlayFormat")
+        return {
+            "source": self.key, "id": e["EntityGuid"], "url": f"{SITE}/Tournament/{e['EntityGuid']}",
+            "name": (e.get("Name") or "").strip(), "description": det.get("Description") or e.get("Description") or "",
+            "format_hint": FORMAT_HINT.get(pf), "format_fallback": FORMAT_FALLBACK.get(pf),
+            "date": e["StartDate"][:10], "end": (e.get("EndDate") or e["StartDate"])[:10],
+            "city": city.strip() if city else "", "raw_country": None if online else prefix.strip(),
+            "lat": None, "lon": None, "online": online,
+            "players": players,
+            "league": False, "test": False, "fetched": fetched,
+            "faction_label": None, "results": results,
+        }
+
+
+def _results(det, players, names, decks):
+    """The players' results (`names`: {warband code: name}, `decks`: {deck id: name})."""
+    ranked = _ranked(det, players)
+    fnames = {}
+    for p in ranked:
+        band = (p.get("band") or "").strip()
+        fname = names.get(band) or band
+        if fname.casefold() in ("unknown", "nieznana", "nieznany", "none", "-"):
+            fname = ""   # Shadeglass's placeholder for "warband not entered"
+        fnames[p.get("uid")] = fname
+    rec = _tally(det, fnames)
+    results = []
+    for place, p in enumerate(ranked, 1):
+        fname = fnames[p.get("uid")]
+        w, t, l, mirrors = rec.get(p.get("uid"), [0, 0, 0, 0])
+        chosen = [decks[g] for g in (p.get("DeckA"), p.get("DeckB")) if g in decks]
+        results.append({"fkey": common.name_key(fname) or None, "fname": fname,
+                        "placing": place, "field": len(ranked), "w": w, "t": t, "l": l,
+                        "dropped": bool(p.get("dnf")), "mirrors": mirrors,
+                        "decklist": {"decks": chosen, "text": p.get("deckUrl") or ""}
+                        if chosen or p.get("deckUrl") else None})
+    return results
+
+
+def _ranked(det, players):
+    """Shadeglass does not store the final placing: rank by tournament points, then by the event's tie-breaker
+    (2 = opponents' results, otherwise glory difference)."""
+    if det.get("TieBreaker") == 2:
+        rank_key = lambda p: (p.get("points") or 0, p.get("oponentsPoints") or 0, p.get("glory") or 0)  # noqa: E731
+    else:
+        rank_key = lambda p: (p.get("points") or 0, p.get("glory") or 0, p.get("oponentsPoints") or 0)  # noqa: E731
+    return sorted(players, key=rank_key, reverse=True)
+
+
+def _tally(det, fnames):
+    """{player: [wins, draws, losses, mirrors]}. W/D/L from the round pairings, not from the players' totals: the
+    totals count a bye as a win, and pairings also show mirror matches (same warband on both sides), which are left
+    out. A match is decided by the games it consists of (Winner1–3: A, B, R = draw)."""
+    games_in_round = det.get("NumberGamesInRound") or 1
+    rec = {uid: [0, 0, 0, 0] for uid in fnames}
+    for rnd in det.get("Rounds") or []:
+        for pair in rnd.get("pairs") or []:
+            marks = [pair.get(f"Winner{i}") for i in (1, 2, 3)][:games_in_round]
+            if pair.get("A") not in rec or pair.get("B") not in rec or not any(m in ("A", "B", "R") for m in marks):
+                continue
+            fa, fb = fnames[pair["A"]], fnames[pair["B"]]
+            if fa and common.name_key(fa) == common.name_key(fb):
+                rec[pair["A"]][3] += 1
+                rec[pair["B"]][3] += 1
+                continue
+            a, b = marks.count("A"), marks.count("B")
+            rec[pair["A"]][0 if a > b else 2 if a < b else 1] += 1
+            rec[pair["B"]][0 if b > a else 2 if b < a else 1] += 1
+    return rec
 
 
 SOURCE = Shadeglass()

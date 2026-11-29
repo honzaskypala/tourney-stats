@@ -85,30 +85,38 @@ class NewRecruit:
         return list(groups.values())
 
     def crawl(self, db, client, game, start, end, refresh):
-        tag = f"[{self.label}]"
         t = common.now_iso()
         events = []
         for system in game["systems"]:
-            print(f"{tag} downloading closed tournaments of {system['name']} {start} – {end}…")
-            page = 1
-            while True:
-                items = self._rpc(client, "tournamentList", CLOSED, system["id"], False, page, False, "",
-                                  None, None, None, None) or []
-                for e in items:
-                    date = (e.get("start") or "")[:10]
-                    if start.isoformat() <= date <= end.isoformat():
-                        events.append(e)
-                        db.execute("INSERT OR REPLACE INTO events VALUES (?,?,?,?,?,?,?)",
-                                   (self.key, e["_id"], game["id"], e.get("start"),
-                                    f"{e.get('status')}:{e.get('confirmed_participants')}", json.dumps(e), t))
-                # newest first – stop once a whole page is older than the range
-                oldest = min(((e.get("start") or "9999")[:10] for e in items), default="")   # no date: not a stop
-                if not items or oldest < start.isoformat():
-                    break
-                page += 1
+            events += self._system_events(db, client, game, system, start, end, t)
         db.commit()
-        print(f"{tag}   found {len(events)} events")
+        print(f"[{self.label}]   found {len(events)} events")
+        self._crawl_details(db, client, game, events, refresh)
 
+    def _system_events(self, db, client, game, system, start, end, t):
+        """The closed tournaments of one game system (an edition) in the period, stored in the database."""
+        print(f"[{self.label}] downloading closed tournaments of {system['name']} {start} – {end}…")
+        events = []
+        page = 1
+        while True:
+            items = self._rpc(client, "tournamentList", CLOSED, system["id"], False, page, False, "",
+                              None, None, None, None) or []
+            for e in items:
+                date = (e.get("start") or "")[:10]
+                if start.isoformat() <= date <= end.isoformat():
+                    events.append(e)
+                    db.execute("INSERT OR REPLACE INTO events VALUES (?,?,?,?,?,?,?)",
+                               (self.key, e["_id"], game["id"], e.get("start"),
+                                f"{e.get('status')}:{e.get('confirmed_participants')}", json.dumps(e), t))
+            # newest first – stop once a whole page is older than the range
+            oldest = min(((e.get("start") or "9999")[:10] for e in items), default="")   # no date: not a stop
+            if not items or oldest < start.isoformat():
+                return events
+            page += 1
+
+    def _crawl_details(self, db, client, game, events, refresh):
+        """The details of every event not stored yet or changed since."""
+        tag = f"[{self.label}]"
         # Underworlds lists are kept with their text (the decklist, see wu_nemesis.py); the version
         # suffix makes events downloaded before that get their lists again
         with_text = wu_nemesis.applies(game["name"])
@@ -150,74 +158,100 @@ class NewRecruit:
         """`only`: a test of the event name – other events are left out before their details are read."""
         books = game.get("books") or {}
         last = common.is_40k(game.get("name")) or common.norm(game.get("name")) in ("horus heresy", "warhammer the old world")
+
+        def faction_of(book):
+            return faction_name(books.get(book), last)
         rows = common.event_rows(db, self.key, game["id"], start, end)   # in batches: all raw JSON at once did not fit a small server
         for ev_raw, det_raw in rows:
             e = json.loads(ev_raw)
             if only and not only(e.get("name") or ""):
                 continue
             det = json.loads(det_raw) if det_raw else {}
-            d = det.get("tourny") or {}
-            army = {x["list_key"]: faction_name(books.get(str(x.get("id_book"))), last) for x in det.get("lists") or []}
-            list_text = {x["list_key"]: x["text"] for x in det.get("lists") or [] if x.get("text")}
-            participants = {p["_id"]: p for p in d.get("participant_list") or []}
-            # per-participant record from the match reports
-            rec = {pid: {"w": 0, "t": 0, "l": 0, "pts": 0, "mirrors": 0, "books": [], "opp": []} for pid in participants}
-            walkovers = {m["_id"] for m in d.get("matches") or [] if m.get("walkover")}
-            dropped = {pid for rnd in d.get("rounds") or [] for pid in rnd.get("dropouts") or []}
-            for rep in det.get("reports") or []:
-                ps, sc = rep["players"], rep["score"]
-                if rep.get("ignore") or rep.get("id_match") in walkovers or len(ps) != 2 or len(sc) != 2 or None in sc:
-                    continue
-                factions = [faction_name(books.get(str(p.get("id_book"))), last) for p in ps]
-                mirror = bool(factions[0]) and factions[0] == factions[1]
-                for i, p in enumerate(ps):
-                    r = rec.get(p.get("id_participant"))
-                    if r is None:
-                        continue
-                    mine, theirs = sc[i], sc[1 - i]
-                    r["pts"] += mine
-                    if p.get("id_book"):
-                        r["books"].append(str(p["id_book"]))
-                    if mirror:
-                        r["mirrors"] += 1
-                    else:
-                        outcome = "w" if mine > theirs else "l" if mine < theirs else "t"
-                        r[outcome] += 1
-                        r["opp"].append((common.name_key(factions[1 - i]) or None, outcome))
-            rankings = {r["id_participant"]: r for r in (d.get("rankings") or {}).values() if r.get("id_participant") in participants}
-            played = [pid for pid, r in rec.items() if r["w"] + r["t"] + r["l"] + r["mirrors"]] or list(rankings)
-            if rankings:
-                order = sorted(played, key=lambda pid: (rankings.get(pid) or {}).get("rank") or 10**6)
-            else:
-                order = sorted(played, key=lambda pid: (rec[pid]["w"] + rec[pid]["t"] / 2, rec[pid]["pts"]), reverse=True)
-            results = []
-            for place, pid in enumerate(order, 1):
-                p, r = participants[pid], rec[pid]
-                book = max(set(r["books"]), key=r["books"].count) if r["books"] else None
-                key = next((l.get("list_key") for l in p.get("lists") or [] if l.get("list_key")), None)
-                fname = (faction_name(books.get(book), last) if book else "") or army.get(key) or ""
-                if not (r["w"] + r["t"] + r["l"] + r["mirrors"]) and pid in rankings:   # no reports – use the rankings' W/L
-                    r = {"w": rankings[pid].get("wins") or 0, "t": 0, "l": rankings[pid].get("losses") or 0, "mirrors": 0, "opp": None}
-                results.append({"fkey": common.name_key(fname) or None, "fname": fname,
-                                "placing": (rankings.get(pid) or {}).get("rank") or place, "field": len(order),
-                                "w": r["w"], "t": r["t"], "l": r["l"],
-                                "dropped": pid in dropped, "mirrors": r["mirrors"], "opp": r["opp"],
-                                "decklist": {"text": list_text[key]} if key in list_text else None})
-            points = next((str(c["value"]) for c in d.get("cost_limits") or [] if c.get("typeId") == "points" and (c.get("value") or 0) > 0), None)
-            country = e.get("country") or d.get("country") or {}
-            if country.get("name") == "Afghanistan":
-                country = {}   # the first item of the form = not filled in (seen on German events)
-            yield {
-                "source": self.key, "id": e["_id"], "url": f"{SITE}/app/tournydetails/rankings?id={e['_id']}",
-                "name": (e.get("name") or "").strip(), "description": _text(d.get("description")),
-                "format_hint": points, "format_fallback": None,
-                "date": e["start"][:10], "end": (d.get("end") or e["start"])[:10],
-                "city": "", "address": _lines(e.get("address") or d.get("address")) or None, "raw_country": country.get("code") or country.get("name"),
-                "lat": None, "lon": None, "online": bool(e.get("online")),
-                "players": (len(participants) or e.get("confirmed_participants")) if det_raw else e.get("confirmed_participants"),
-                "league": False, "test": False, "fetched": det_raw is not None,
-                "faction_label": None, "results": results,
-            }
+            yield self._event(e, det, _results(det, faction_of), det_raw is not None)
+
+    def _event(self, e, det, results, fetched):
+        """The normalised event (see sources/__init__.py)."""
+        d = det.get("tourny") or {}
+        points = next((str(c["value"]) for c in d.get("cost_limits") or [] if c.get("typeId") == "points" and (c.get("value") or 0) > 0), None)
+        country = e.get("country") or d.get("country") or {}
+        if country.get("name") == "Afghanistan":
+            country = {}   # the first item of the form = not filled in (seen on German events)
+        participants = d.get("participant_list") or []
+        return {
+            "source": self.key, "id": e["_id"], "url": f"{SITE}/app/tournydetails/rankings?id={e['_id']}",
+            "name": (e.get("name") or "").strip(), "description": _text(d.get("description")),
+            "format_hint": points, "format_fallback": None,
+            "date": e["start"][:10], "end": (d.get("end") or e["start"])[:10],
+            "city": "", "address": _lines(e.get("address") or d.get("address")) or None, "raw_country": country.get("code") or country.get("name"),
+            "lat": None, "lon": None, "online": bool(e.get("online")),
+            "players": (len({p["_id"] for p in participants}) or e.get("confirmed_participants")) if fetched else e.get("confirmed_participants"),
+            "league": False, "test": False, "fetched": fetched,
+            "faction_label": None, "results": results,
+        }
+
+
+def _results(det, faction_of):
+    """The players' results of an event's details (`faction_of(book id)`: the faction of an army book)."""
+    d = det.get("tourny") or {}
+    army = {x["list_key"]: faction_of(str(x.get("id_book"))) for x in det.get("lists") or []}
+    list_text = {x["list_key"]: x["text"] for x in det.get("lists") or [] if x.get("text")}
+    participants = {p["_id"]: p for p in d.get("participant_list") or []}
+    rec = _records(participants, d, det.get("reports") or [], faction_of)
+    rankings = {r["id_participant"]: r for r in (d.get("rankings") or {}).values() if r.get("id_participant") in participants}
+    order = _standings(rec, rankings)
+    dropped = {pid for rnd in d.get("rounds") or [] for pid in rnd.get("dropouts") or []}
+    results = []
+    for place, pid in enumerate(order, 1):
+        p, r = participants[pid], rec[pid]
+        book = max(set(r["books"]), key=r["books"].count) if r["books"] else None
+        key = next((l.get("list_key") for l in p.get("lists") or [] if l.get("list_key")), None)
+        fname = (faction_of(book) if book else "") or army.get(key) or ""
+        if not (r["w"] + r["t"] + r["l"] + r["mirrors"]) and pid in rankings:   # no reports – use the rankings' W/L
+            r = {"w": rankings[pid].get("wins") or 0, "t": 0, "l": rankings[pid].get("losses") or 0, "mirrors": 0, "opp": None}
+        results.append({"fkey": common.name_key(fname) or None, "fname": fname,
+                        "placing": (rankings.get(pid) or {}).get("rank") or place, "field": len(order),
+                        "w": r["w"], "t": r["t"], "l": r["l"],
+                        "dropped": pid in dropped, "mirrors": r["mirrors"], "opp": r["opp"],
+                        "decklist": {"text": list_text[key]} if key in list_text else None})
+    return results
+
+
+def _records(participants, d, reports, faction_of):
+    """Per participant, the record from the match reports: w, t, l, pts (total score), mirrors, books, opp."""
+    rec = {pid: {"w": 0, "t": 0, "l": 0, "pts": 0, "mirrors": 0, "books": [], "opp": []} for pid in participants}
+    walkovers = {m["_id"] for m in d.get("matches") or [] if m.get("walkover")}
+    for rep in reports:
+        ps, sc = rep["players"], rep["score"]
+        if rep.get("ignore") or rep.get("id_match") in walkovers or len(ps) != 2 or len(sc) != 2 or None in sc:
+            continue
+        factions = [faction_of(str(p.get("id_book"))) for p in ps]
+        mirror = bool(factions[0]) and factions[0] == factions[1]
+        for i, p in enumerate(ps):
+            r = rec.get(p.get("id_participant"))
+            if r is not None:
+                _count_game(r, p, sc[i], sc[1 - i], mirror, factions[1 - i])
+    return rec
+
+
+def _count_game(r, p, mine, theirs, mirror, their_faction):
+    """One game of player `p` (score `mine` against `theirs`) in their record `r`."""
+    r["pts"] += mine
+    if p.get("id_book"):
+        r["books"].append(str(p["id_book"]))
+    if mirror:
+        r["mirrors"] += 1
+    else:
+        outcome = "w" if mine > theirs else "l" if mine < theirs else "t"
+        r[outcome] += 1
+        r["opp"].append((common.name_key(their_faction) or None, outcome))
+
+
+def _standings(rec, rankings):
+    """The players who played, in their final order: by the rankings, or without them by wins + draws / 2, then score."""
+    played = [pid for pid, r in rec.items() if r["w"] + r["t"] + r["l"] + r["mirrors"]] or list(rankings)
+    if rankings:
+        return sorted(played, key=lambda pid: (rankings.get(pid) or {}).get("rank") or 10**6)
+    return sorted(played, key=lambda pid: (rec[pid]["w"] + rec[pid]["t"] / 2, rec[pid]["pts"]), reverse=True)
 
 
 SOURCE = NewRecruit()
