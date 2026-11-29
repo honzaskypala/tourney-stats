@@ -173,7 +173,7 @@ def test_events_without_downloaded_results_are_counted():
     import sqlite3
     db = sqlite3.connect(":memory:")
     db.executescript(generate.common.SCHEMA)
-    players = [{"id": p, "placing": i, "faction": {"name": "Orks"}} for i, p in enumerate(("p", "q"), 1)]
+    players = [{"id": p, "placing": i, "manualPlacing": True, "faction": {"name": "Orks"}} for i, p in enumerate(("p", "q"), 1)]
     for eid, details in (("E1", {"active": players}), ("E2", None)):
         raw = {"id": eid, "name": "Cup " + eid, "dates": {"start": "2025-06-01T09:00:00Z"},
                "location": {"country": "CZ", "city": "Brno"}, "playerCounts": {"total": 8}, "status": {"currentRound": 4, "ended": True}}

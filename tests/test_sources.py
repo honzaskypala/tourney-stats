@@ -64,6 +64,25 @@ def test_bcp_pairings():
     assert all(x["opp"] is None for x in e["results"]) and wtl(e["results"][0]) == (1, 0, 0, 0)
 
 
+def test_bcp_automatic_placings_without_games():
+    # BCP "asdfa" (Warcry, 2026-09-04): 2 players placed 1st and 2nd by BCP itself, round 1 of 3, no game played,
+    # all scores 0 – no standings, so the generator drops it as "fewer than 2 rounds played"
+    zero = [{"name": "Wins", "value": 0}]
+    event = {"id": "E1", "name": "asdfa", "dates": {"start": "2026-09-04T14:00:00Z"}, "location": {},
+             "status": {"currentRound": 1, "ended": False}, "gameSystem": {"id": "G"}}
+
+    def load(**kw):
+        db = database()
+        players = [bcp_player("p1", "Orks", 1, metrics=zero, games=[], **kw), bcp_player("p2", "Necrons", 2, metrics=zero, games=[])]
+        store(db, "bcp", "E1", "G", "2026-09-04T14:00:00Z", event, {"active": players})
+        [e] = bcp.SOURCE.load(db, {"id": "G", "name": "Warcry"}, "2026-09-04", "2026-09-04")
+        return sorted(r["placing"] for r in e["results"])
+
+    assert load() == [0, 0]
+    assert load(manualPlacing=True) == [1, 2]                          # set by hand: final standings only, kept
+    assert load(total_metrics=[{"name": "Wins", "value": 2}]) == [1, 2]   # a score entered
+
+
 def test_bcp_40k_own_faction():
     # Warhammer 40,000: BCP's parent faction is only a group ("Space Marines (Astartes)" for Dark Angels and Blood
     # Angels, "Imperium", "Chaos") – the player's own faction counts, so this game is no mirror match

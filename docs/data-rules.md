@@ -21,7 +21,9 @@
   `currentRound − 1`; team and old BCP events have no per-player games). Events with placings (the
   organiser may have entered only the final standings) and events whose details are not downloaded
   are kept – but ≥2 players all placed equal are no placings (BCP and ChampionsHub put everyone 1st in an event
-  that never started, e.g. the empty second copy of BCP "Thunderworlds Clash! - July", 2026-07-23). E.g. BCP "Not Real" (2018, 8 players, round 1, never ended);
+  that never started, e.g. the empty second copy of BCP "Thunderworlds Clash! - July", 2026-07-23), and neither are BCP placings
+  computed by BCP itself with no game, no non-zero score and no `manualPlacing` (BCP "asdfa", Warcry 2026-09-04:
+  2 players, round 1, 0 games). E.g. BCP "Not Real" (2018, 8 players, round 1, never ended);
 - duplicates – the same event in another source (see below).
 Events with hidden placings stay in event counts but have no faction results. Events whose details are not
 downloaded yet also stay (events, attendance); they are not an exclusion reason but reported separately

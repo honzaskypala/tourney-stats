@@ -330,6 +330,14 @@ class BCP:
                                 "w": w, "t": t, "l": l, "dropped": bool(p.get("dropped")), "mirrors": mirrors,
                                 "opp": opp.get(p.get("id")) if rec is not None and want_opp else None,
                                 "decklist": {"text": lists[p["listId"]]["text"]} if (lists.get(p.get("listId")) or {}).get("text") else None})
+            # placings BCP computed by itself from nothing (no game, no score, none set by hand) are no standings:
+            # the event then counts as not played (BCP "asdfa", Warcry 2026-09-04: 2 players, 1 round, 0 games)
+            if not any(r["w"] + r["t"] + r["l"] + r["mirrors"] for r in results) and not any(
+                    p.get("manualPlacing") or p.get("total_games") or p.get("games")
+                    or any(m.get("value") for m in (p.get("total_metrics") or []) + (p.get("metrics") or []))
+                    for p in players or []):
+                for r in results:
+                    r["placing"], r["field"] = 0, 0
             dates = e.get("dates") or {}
             # rounds played by the event status: the current round of an unfinished event may not be over
             status = e.get("status") or {}
