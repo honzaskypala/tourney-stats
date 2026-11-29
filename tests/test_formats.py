@@ -114,6 +114,27 @@ def test_old_world():
     assert generate.points_default("Warhammer The Old World") == "2000"
 
 
+def test_old_world_battle_march():
+    # Battle March is a format of its own; in the name it wins over the points (agreed with the user)
+    tow = formats.for_game(common.norm("Warhammer: The Old World"))
+    d = "2026-06-01"
+    check(tow, [
+        ("Warhammer: The Old World – Battle March — 750 Point Tournament", "", d, None, "battlemarch"),
+        ("Battlemarch w Gildii Chorzów vol.2  szybkie bitwy 750 p", "", d, "750", "battlemarch"),
+        ("Rubikon league vol. 3 - Battlemarch 1000 pts", "", d, None, "battlemarch"),
+        ("Torneo Old World Battle Macht", "", d, None, "battlemarch"),
+        ("Liga Marcha por la Batalla- TOW", "", d, None, "battlemarch"),
+        ("The Old World: March to Battle", "Muster a 600-point army", d, None, "battlemarch"),
+        ("MMG TOW 750pt RTT - Sept 2026", "A chilled 750pt Battle March RTT", d, None, "battlemarch"),
+        ("Escalada Bélica", "Battle March a 500 puntos, Batalla Total a 1500 puntos", d, None, None),   # two formats
+        ("March Old World Tournament", "2000 points", d, None, "2000"),       # the month is no Battle March
+        ("Old World RTT", "No war machines or battle machines", d, None, None),
+        # first rules in Arcane Journal: The War of Settra's Fury, 2025-10-18 (agreed with the user)
+        ("Battle March 1500 pts", "", "2025-10-17", None, "1500"),
+        ("Battle March Triad Edition Online Cup", "", "2025-10-23", None, "battlemarch"),
+    ])
+
+
 def test_middle_earth_ranges():
     # the points limit varies a lot: ranges, no standard size (agreed with the user)
     me = formats.for_game(common.norm("Middle-earth Strategy Battle Game"))

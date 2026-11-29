@@ -48,6 +48,8 @@ def _pts_range(lo, hi):
 # Warhammer Underworlds 2nd edition (Embergard) was released on 2024-11-16 and kept
 # only Rivals and Nemesis; Championship and Relic exist only in the 1st edition.
 WHU_2ND_EDITION = "2024-11-16"
+# The Old World Battle March: first rules in Arcane Journal: The War of Settra's Fury
+TOW_BATTLE_MARCH = "2025-10-18"
 
 GAMES = {
     "warhammer underworlds": {
@@ -178,9 +180,15 @@ GAMES = {
         ],
         "noise": [],
     },
-    # The Old World: the points limit – 2000 the standard (most events naming it; agreed with the user)
+    # The Old World: the points limit – 2000 the standard (most events naming it; agreed with the user); Battle March
+    # (small games of 500–750 pts by its own army rules, the same factions) a format of its own: named in the event name
+    # it wins over the points; also "Battlemarch", misspelt "Battle Mach(t)", Spanish "Marcha a/por la batalla",
+    # Warhammer World's "March to Battle"; first published in Arcane Journal: The War of Settra's Fury on 2025-10-18
+    # (the General's Companion of 2026-07-18 is its second version) (agreed with the user)
     "warhammer the old world": {
         "formats": [
+            _f("battlemarch", "Battle March", [r"battle\s*-?\s*(?:march\w*|macht?)", r"marcha\s+(?:a|por)\s+la\s+batalla",
+                                               r"march\s+to\s+battle"], since=TOW_BATTLE_MARCH, first=True),
             _f("2000", "2000 pts", [r"2[ .,]?000" + _PTS, r"2k"]),
             _f("2500", "2500 pts", [r"2[ .,]?500" + _PTS]),
             _f("1500", "1500 pts", [r"1[ .,]?500" + _PTS]),

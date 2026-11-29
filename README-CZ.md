@@ -365,7 +365,7 @@ takže je vidět i to, že se v některé zemi hraje jen jeden formát.
 | Warhammer 40,000 | velikost armády: 2000 pts (standard, i „Strike Force“), 1000 pts (i „Incursion“), 1500 pts, jinak neznámý; turnaj, který velikost neuvádí, se bere jako 2000, když má aspoň 8 hráčů nebo 3 kola. Turnaje **Combat Patrol** a **Boarding Actions** jsou samostatné hry a nepočítají se, stejně jako turnaje Age of Sigmar, Warcry, Trench Crusade a The Old World zapsané jako 40K. |
 | Age of Sigmar | velikost armády: 2000 pts (standard), 1000 pts, 1500 pts, jinak neznámý; turnaj, který velikost neuvádí, se bere jako 2000, když má aspoň 8 hráčů nebo 3 kola. Turnaje **Spearhead** jsou samostatná hra a do AoS se nepočítají. |
 | Horus Heresy | velikost armády: 3000 pts (standard), 3500, 2500, 2000, 1500, 1000 pts, jinak neznámý; turnaj, který velikost neuvádí, se bere jako 3000, když má aspoň 8 hráčů nebo 3 kola. **Zone Mortalis** (boje v uzavřených chodbách) je samostatný formát a má přednost, když ho uvádí název turnaje. |
-| The Old World | velikost armády: 2000 pts (standard), 2500, 1500, 1250, 1000 pts, jinak neznámý; turnaj, který velikost neuvádí, se bere jako 2000, když má aspoň 8 hráčů nebo 3 kola. |
+| The Old World | velikost armády: 2000 pts (standard), 2500, 1500, 1250, 1000 pts, jinak neznámý; turnaj, který velikost neuvádí, se bere jako 2000, když má aspoň 8 hráčů nebo 3 kola. **Battle March** (malé hry na 500–750 bodů s vlastními pravidly pro armádu, stejné frakce) je samostatný formát (od 18. 10. 2025, kdy vyšla jeho první pravidla v Arcane Journal: The War of Settra's Fury) a má přednost, když ho uvádí název turnaje; jeho výsledky se do statistik frakcí počítají jako u ostatních formátů. |
 | Middle-earth SBG | rozsahy bodů – ≤500, 501–700, 701–850, 851+ pts, jinak neznámý; velikost se hodně liší (800, 500, 600, 700, 650…), takže žádný standard ani výchozí velikost. |
 | Kill Team | Classified / Declassified (viz [Kill Team Classified](#kill-team-classified)) |
 | Warhammer Underworlds | Nemesis, Rivals…; u turnajů s neznámým formátem rozhodují decklisty (viz [Nemesis decky](#nemesis-decky-warhammer-underworlds)) |
@@ -598,7 +598,7 @@ zůstane).
 | `games/wu_nemesis.py` | Katalog karet Warhammer Underworlds (UnderworldsDB) a rozpoznávání decklistů |
 | `games/kt_classified.py` | Seznam Classified týmů Kill Teamu z Warhammer Community |
 | `daily.py`, `publish.py`, `dashboards.json-example`, `cron/run-daily.sh-example` | Denní aktualizace a upload na webhosting |
-| `template/` | HTML, CSS, JS dashboardu, překlady (`i18n.js`), lokální kopie knihovny Apache ECharts 5.6.0 a `world.js` (hranice zemí pro mapu světa) |
+| `template/` | HTML, CSS, JS dashboardu, překlady (`i18n.js`), lokální kopie knihovny Apache ECharts 5.6.0 (jedna úprava: zoom dvěma prsty, viz `docs/dashboard-map.md`) a `world.js` (hranice zemí pro mapu světa) |
 | `tests/` | Regresní testy pravidel pro data |
 
 ### Rozšíření

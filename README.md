@@ -372,7 +372,7 @@ does not hide them, so you can see that a country plays only one format.
 | Warhammer 40,000 | the points limit: 2000 pts (the standard, also "Strike Force"), 1000 pts (also "Incursion"), 1500 pts, otherwise unknown; an event naming no limit counts as 2000 when it has at least 8 players or 3 rounds. **Combat Patrol** and **Boarding Actions** events are separate games and left out, as are Age of Sigmar, Warcry, Trench Crusade and The Old World events entered as 40K. |
 | Age of Sigmar | the points limit: 2000 pts (the standard), 1000 pts, 1500 pts, otherwise unknown; an event naming no limit counts as 2000 when it has at least 8 players or 3 rounds. **Spearhead** events are a separate game and left out of AoS. |
 | Horus Heresy | the points limit: 3000 pts (the standard), 3500, 2500, 2000, 1500, 1000 pts, otherwise unknown; an event naming no limit counts as 3000 when it has at least 8 players or 3 rounds. **Zone Mortalis** (battles in confined corridors) is a format of its own and wins when the event name says it. |
-| The Old World | the points limit: 2000 pts (the standard), 2500, 1500, 1250, 1000 pts, otherwise unknown; an event naming no limit counts as 2000 when it has at least 8 players or 3 rounds. |
+| The Old World | the points limit: 2000 pts (the standard), 2500, 1500, 1250, 1000 pts, otherwise unknown; an event naming no limit counts as 2000 when it has at least 8 players or 3 rounds. **Battle March** (small games of 500–750 pts with their own army rules, the same factions) is a format of its own (since 18 October 2025, when its first rules came out in Arcane Journal: The War of Settra's Fury) and wins when the event name says it; its results count in faction statistics like the other formats. |
 | Middle-earth SBG | points ranges – ≤500, 501–700, 701–850, 851+ pts, otherwise unknown; the size varies a lot (800, 500, 600, 700, 650…), so there is no standard and no default. |
 | Kill Team | Classified / Declassified (see [Kill Team Classified](#kill-team-classified)) |
 | Warhammer Underworlds | Nemesis, Rivals…; decklists decide events with an unknown format (see [Nemesis decks](#nemesis-decks-warhammer-underworlds)) |
@@ -611,7 +611,7 @@ file is kept).
 | `games/wu_nemesis.py` | Warhammer Underworlds card catalogue (UnderworldsDB) and decklist recognition |
 | `games/kt_classified.py` | Kill Team Classified list from Warhammer Community |
 | `daily.py`, `publish.py`, `dashboards.json-example`, `cron/run-daily.sh-example` | Daily update and upload to the web hosting |
-| `template/` | Dashboard HTML, CSS, JS, translations (`i18n.js`), a local copy of Apache ECharts 5.6.0 and `world.js` (country outlines for the world map) |
+| `template/` | Dashboard HTML, CSS, JS, translations (`i18n.js`), a local copy of Apache ECharts 5.6.0 (one change: pinch zoom, see `docs/dashboard-map.md`) and `world.js` (country outlines for the world map) |
 | `tests/` | Regression tests of the data rules |
 
 ### Extending

@@ -21,7 +21,9 @@
   (ChampionsHub "Polska") is no town – no made-up position; events with coordinates but no town take the nearest town ≤30 km, others are counted in the note.
   Zoom buttons + / − in the map's top right corner (`.map-zoom`, like Google Maps; ×1.5 around the current centre,
   not below zoom 1 = the map as first drawn; a tall map's inset row leaves room for them; the main map's circles
-  have z 2, under the inset frames); on touch screens also pinch with two fingers (`roam: true`, same `scaleLimit`) – a plain
+  have z 2, under the inset frames); on touch screens also pinch with two fingers (`roam: true`, same `scaleLimit`; the zoom follows the distance of the
+  fingers – ECharts 5.6 zoomed ×1.1 on every touch move, so `template/echarts.min.js` is patched in `_pinchHandler`:
+  `scale:t.pinchScale` instead of `scale:t.pinchScale>1?1.1:1/1.1`; redo it after updating ECharts) – a plain
   mouse wheel is stopped in the capture phase on `#ev-map` before ECharts gets it, so it still scrolls the page; with Ctrl / Cmd
   (and a Mac trackpad pinch = wheel + Ctrl) it zooms the map and `preventDefault` stops the browser's page zoom; the map note
   says so (`mapWheelZoom`) only without a touch screen (`maxTouchPoints`, `any-pointer: coarse`), naming only this platform's key
