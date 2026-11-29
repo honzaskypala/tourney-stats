@@ -175,6 +175,22 @@ def test_pipeline_crawl_fails():
     assert got == {0: None, 1: "data 1"}
 
 
+def test_pipeline_build_fails():
+    # a build that raised (e.g. "database is locked", lftp missing): the next dashboards are still built
+    import contextlib
+    import io
+
+    def build(item, crawled):
+        if item == 0:
+            raise OSError("database is locked")
+        return True
+
+    with contextlib.redirect_stderr(io.StringIO()) as err:
+        got = daily.pipeline([0, 1], lambda item, relay: True, build, [[], []])
+    assert "database is locked" in err.getvalue()
+    assert got == [False, True]
+
+
 def test_relay():
     # a crawl's output is kept until its dashboard's turn comes, then shown in order and passed straight through
     import contextlib

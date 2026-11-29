@@ -298,7 +298,7 @@ def pipeline(items, crawl, build, waits, announce=None):
     item's crawl ended: the next dashboard is downloaded while the previous one is generated, but never two crawls
     (the API limit) or two builds (one CPU core, little RAM) at once. waits: crawl_waits(). The crawl's output (its
     Relay) is shown when this thread starts waiting for it, after announce(item). A crawl that raised gives None to
-    build. Returns the builds' results."""
+    build; a build that raised gives False and the next dashboards still run. Returns the builds' results."""
     relays = [Relay() for _ in items]
     crawled = [None] * len(items)
     crawl_done = [threading.Event() for _ in items]
@@ -324,6 +324,9 @@ def pipeline(items, crawl, build, waits, announce=None):
         crawl_done[j].wait()
         try:
             results.append(build(item, crawled[j]))
+        except Exception:  # noqa: BLE001 – one failing dashboard must not stop the others
+            traceback.print_exc()
+            results.append(False)
         finally:
             build_done[j].set()
     return results
