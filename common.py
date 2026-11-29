@@ -110,6 +110,9 @@ class Client:
             # HTTPException: a response cut short (IncompleteRead)
             except (urllib.error.URLError, OSError, http.client.HTTPException) as e:
                 err = e
+            if attempt == 4:      # the last attempt: no point in waiting
+                print(f"  ! {err}", file=sys.stderr)
+                break
             backoff = self.delay * 2 ** (attempt + 1)
             print(f"  ! {err} – retrying in {backoff:.0f} s", file=sys.stderr)
             time.sleep(backoff)

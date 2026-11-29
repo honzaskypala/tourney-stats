@@ -581,6 +581,29 @@ def test_client_retries_cloudflare_errors():
     assert len(calls) == 2
 
 
+def test_client_no_wait_after_last_attempt():
+    # a server that keeps failing: 5 attempts, a wait only between them (not after the last), then ServerError
+    import contextlib
+    import io
+    import urllib.request
+    sleeps = []
+
+    def urlopen(req, timeout=None):
+        raise urllib.error.HTTPError(req.full_url, 503, "", {}, None)
+
+    old_open, old_sleep = urllib.request.urlopen, common.time.sleep
+    urllib.request.urlopen, common.time.sleep = urlopen, sleeps.append
+    try:
+        with contextlib.redirect_stderr(io.StringIO()):
+            common.Client(delay=2).request("https://example.invalid/x")
+        assert False, "ServerError expected"
+    except common.ServerError:
+        pass
+    finally:
+        urllib.request.urlopen, common.time.sleep = old_open, old_sleep
+    assert [s for s in sleeps if s >= 4] == [4, 8, 16, 32], sleeps
+
+
 def test_known_towns():
     """Towns of the whole database (every game) for New Recruit's free-text addresses (generate.address_towns)."""
     import sources
