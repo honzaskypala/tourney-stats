@@ -582,7 +582,7 @@ python3 publish.py SLUG [--all]       # upload by hand; --all = every file
 
 1. **Crawl** (`crawl.py`): the game name is resolved in every source, each source's events in the period are
    listed and their details downloaded – only new or changed ones – through a shared HTTP client with rate limiting
-   and retries. A BCP event the server keeps failing on is skipped with a warning (the next run tries it again). The
+   and retries. An event the server keeps failing on (any source) is skipped with a warning (the next run tries it again). The
    source's original JSON is stored in SQLite, so the generator can change without re-crawling.
 2. **Load**: each source converts its raw data into a common event format (name, date, country, players, format
    hints, results with faction, placing and W/D/L).

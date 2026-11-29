@@ -115,27 +115,36 @@ class NewRecruit:
         version = lambda e: f"{e.get('status')}:{e.get('confirmed_participants')}" + (":text" if with_text else "")  # noqa: E731
         stored = dict(db.execute("SELECT event_id, version FROM event_details WHERE source = ?", (self.key,)))
         todo = [e for e in events if refresh or stored.get(e["_id"]) != version(e)]
+        label = lambda e: f"{(e.get('start') or '')[:10]}  {(e.get('name') or '')[:60]}"  # noqa: E731
         for e in common.progress(db, client, tag, "results", todo, f"already up to date: {len(events) - len(todo)}",
-                                 lambda e: f"{(e.get('start') or '')[:10]}  {(e.get('name') or '')[:60]}", calls=3):
-            d = self._rpc(client, "tourny_get", e["_id"]) or {}
-            keys = [l["list_key"] for p in d.get("participant_list") or [] for l in p.get("lists") or [] if l.get("list_key")]
-            lists = []
-            for k in range(0, len(keys), 50):
-                lists += [x for x in self._rpc(client, "get_list_bulk", keys[k:k + 50], False) or [] if x]
-            # the lists' full text is not needed – keep only what identifies the army (and the decklist text)
-            lists = [{"list_key": x.get("list_key"), "id_book": x.get("id_book"), "id_system": x.get("id_system"),
-                      **({"text": x.get("text") or ""} if with_text else {})} for x in lists]
-            ids = [m["id_report"] for m in d.get("matches") or [] if m.get("id_report")]
-            reports = []
-            for k in range(0, len(ids), 300):
-                reports += [x for x in self._rpc(client, "report_get_bulk", ids[k:k + 300]) or [] if x]
-            reports = [{"round": r.get("round"), "ignore": r.get("ignore_stats"), "id_match": r.get("id_match"),
-                        "players": [{"id_participant": p.get("id_participant"), "id_book": p.get("id_book")} for p in r.get("players") or []],
-                        "score": [(sc or {}).get("pts") for sc in r.get("score") or []]} for r in reports]
-            d.pop("rules", None)
+                                 label, calls=3):
+            try:
+                details = self._details(client, e["_id"], with_text)
+            except common.ServerError as err:
+                common.skipped(tag, e["_id"], label(e), err)
+                continue
             db.execute("INSERT OR REPLACE INTO event_details VALUES (?,?,?,?,?)",
-                       (self.key, e["_id"], version(e),
-                        json.dumps({"tourny": d, "lists": lists, "reports": reports}), common.now_iso()))
+                       (self.key, e["_id"], version(e), json.dumps(details), common.now_iso()))
+
+    def _details(self, client, event_id, with_text):
+        """An event's details with its lists and match reports, reduced to what the statistics need."""
+        d = self._rpc(client, "tourny_get", event_id) or {}
+        keys = [l["list_key"] for p in d.get("participant_list") or [] for l in p.get("lists") or [] if l.get("list_key")]
+        lists = []
+        for k in range(0, len(keys), 50):
+            lists += [x for x in self._rpc(client, "get_list_bulk", keys[k:k + 50], False) or [] if x]
+        # the lists' full text is not needed – keep only what identifies the army (and the decklist text)
+        lists = [{"list_key": x.get("list_key"), "id_book": x.get("id_book"), "id_system": x.get("id_system"),
+                  **({"text": x.get("text") or ""} if with_text else {})} for x in lists]
+        ids = [m["id_report"] for m in d.get("matches") or [] if m.get("id_report")]
+        reports = []
+        for k in range(0, len(ids), 300):
+            reports += [x for x in self._rpc(client, "report_get_bulk", ids[k:k + 300]) or [] if x]
+        reports = [{"round": r.get("round"), "ignore": r.get("ignore_stats"), "id_match": r.get("id_match"),
+                    "players": [{"id_participant": p.get("id_participant"), "id_book": p.get("id_book")} for p in r.get("players") or []],
+                    "score": [(sc or {}).get("pts") for sc in r.get("score") or []]} for r in reports]
+        d.pop("rules", None)
+        return {"tourny": d, "lists": lists, "reports": reports}
 
     def load(self, db, game, start, end, only=None):
         """`only`: a test of the event name – other events are left out before their details are read."""

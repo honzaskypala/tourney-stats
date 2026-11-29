@@ -125,6 +125,12 @@ class Client:
         raise ServerError(f"Server is not responding: {url}")
 
 
+def skipped(tag, event_id, label, err):
+    """Warning for one event the server keeps failing on (ServerError): it must not stop the crawl; it is not
+    stored, so the next run tries again."""
+    print(f"WARNING: {tag} skipped {event_id} {label} – {err}", file=sys.stderr)
+
+
 def progress(db, client, tag, what, todo, note, label, calls=1):
     """Yield the events in `todo` one by one for the caller to download, with the usual output:
     "<tag> downloading <what>: N events (<note>), estimated <time>" first (`calls` API calls per event),

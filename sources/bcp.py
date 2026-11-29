@@ -107,8 +107,7 @@ class BCP:
         label = lambda e: f"{e['dates']['start'][:10]}  {e['name'][:60]}"  # noqa: E731
 
         def skipped(e, err):
-            # one event the server keeps failing on must not stop the crawl; not stored, so the next run tries again
-            print(f"WARNING: {tag} skipped {e['id']} {label(e)} – {err}", file=sys.stderr)
+            common.skipped(tag, e["id"], label(e), err)
         for e in common.progress(db, client, tag, "results", todo,
                                  f"already up to date or in the future: {len(events) - len(todo)}", label):
             try:

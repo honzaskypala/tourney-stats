@@ -122,11 +122,15 @@ class ChampionsHub:
         stored = dict(db.execute("SELECT event_id, version FROM event_details WHERE source = ?", (self.key,)))
         todo = [e for e in events if e.get("type") != "LEAGUE"
                 and (refresh or stored.get(e["id"]) != f"{e.get('status')}:{e.get('submissionsCount')}")]
+        label = lambda e: f"{_local_date(e.get('startsAt'), e.get('country'))}  {e['name'][:60]}"  # noqa: E731
         for e in common.progress(db, client, tag, "results", todo,
-                                 f"already up to date or leagues: {len(events) - len(todo)}",
-                                 lambda e: f"{_local_date(e.get('startsAt'), e.get('country'))}  {e['name'][:60]}", calls=2):
-            detail = self._api(client, f"event-management/{e['id']}", gid)
-            subs = self._api(client, f"submission/{e['id']}", gid)
+                                 f"already up to date or leagues: {len(events) - len(todo)}", label, calls=2):
+            try:
+                detail = self._api(client, f"event-management/{e['id']}", gid)
+                subs = self._api(client, f"submission/{e['id']}", gid)
+            except common.ServerError as err:
+                common.skipped(tag, e["id"], label(e), err)
+                continue
             db.execute("INSERT OR REPLACE INTO event_details VALUES (?,?,?,?,?)",
                        (self.key, e["id"], f"{e.get('status')}:{e.get('submissionsCount')}",
                         json.dumps({"event": _stable(detail), "submission": subs}), common.now_iso()))

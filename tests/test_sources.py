@@ -176,6 +176,49 @@ def test_bcp_crawl_skips_server_error():
     assert err.getvalue().count("WARNING: [Best Coast Pairings] skipped BAD") == 2, err.getvalue()
 
 
+class SkipClient:
+    """Fake API of New Recruit, ChampionsHub and Shadeglass: two events, "BAD" fails after all retries."""
+    delay = 0
+
+    def request(self, url, *, body=None, **kw):
+        params = (body or {}).get("params") or []
+        if "BAD" in url or "BAD" in params or (body or {}).get("EntityGuid") == "BAD":
+            raise common.ServerError("Server is not responding: " + url)
+        if "m=tournamentList" in url:      # New Recruit: one page of events, then an empty one
+            return [{"_id": i, "name": i, "start": "2025-06-01T09:00:00Z"} for i in ("BAD", "OK")] if params[3] == 1 else []
+        if url.endswith("event-management/list"):
+            return {"data": [{"id": i, "name": i, "startsAt": "2025-06-01T09:00:00Z", "country": "PL"}
+                             for i in ("BAD", "OK")], "hasMore": False}
+        if url.endswith("ApiTournament/List"):
+            return [{"EntityGuid": i, "Name": i, "StartDate": "2025-06-01T09:00:00", "Status": shadeglass.FINISHED}
+                    for i in ("BAD", "OK")]
+        return {} if "m=" in url or "championshub" in url else []
+
+
+def test_crawl_skips_server_error():
+    """New Recruit, ChampionsHub and Shadeglass like BCP: an event the server keeps failing on is skipped with a
+    warning, not stored (the next run tries again), and the crawl goes on with the other events."""
+    import contextlib
+    import io
+    day = common.parse_date("2025-06-01")
+    for src, game in ((newrecruit.SOURCE, {"id": "g", "name": "Necromunda", "systems": [{"id": 1, "name": "N"}]}),
+                      (championshub.SOURCE, {"id": "wh40k", "name": "Warhammer 40,000"}),
+                      (shadeglass.SOURCE, shadeglass.GAME)):
+        db, err = database(), io.StringIO()
+        old = os.environ.get("SHADEGLASS_TOKEN")
+        os.environ["SHADEGLASS_TOKEN"] = "T"       # Shadeglass: a token whose expiry cannot be read is used as is
+        try:
+            with contextlib.redirect_stderr(err):
+                src.crawl(db, SkipClient(), game, day, day, False)
+        finally:
+            if old is None:
+                del os.environ["SHADEGLASS_TOKEN"]
+            else:
+                os.environ["SHADEGLASS_TOKEN"] = old
+        assert [r[0] for r in db.execute("SELECT event_id FROM event_details")] == ["OK"], src.key
+        assert err.getvalue().count(f"WARNING: [{src.label}] skipped BAD") == 1, err.getvalue()
+
+
 def test_spearhead_army_names():
     # always "<AoS faction> – <Spearhead army>" (agreed with the user), whatever BCP's separator
     for raw, name in (("Skaven: Crixxit's Kill-Pack", "Skaven – Crixxit’s Kill-Pack"),

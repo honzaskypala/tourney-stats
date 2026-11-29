@@ -144,10 +144,14 @@ class Shadeglass:
         # (some old events have no ModifiedDate – they must still be downloaded once)
         todo = [e for e in selected if e.get("Status") == FINISHED
                 and (refresh or e["EntityGuid"] not in stored or stored[e["EntityGuid"]] != e.get("ModifiedDate"))]
+        label = lambda e: f"{e['StartDate'][:10]}  {(e.get('Name') or '')[:60]}"  # noqa: E731
         for e in common.progress(db, client, tag, "results", todo,
-                                 f"already up to date or not finished: {len(selected) - len(todo)}",
-                                 lambda e: f"{e['StartDate'][:10]}  {(e.get('Name') or '')[:60]}"):
-            d = self._api(client, "ApiTournament/GetDetails", {"EntityGuid": e["EntityGuid"]})
+                                 f"already up to date or not finished: {len(selected) - len(todo)}", label):
+            try:
+                d = self._api(client, "ApiTournament/GetDetails", {"EntityGuid": e["EntityGuid"]})
+            except common.ServerError as err:
+                common.skipped(tag, e["EntityGuid"], label(e), err)
+                continue
             db.execute("INSERT OR REPLACE INTO event_details VALUES (?,?,?,?,?)",
                        (self.key, e["EntityGuid"], e.get("ModifiedDate"), json.dumps(d or {}), common.now_iso()))
 
