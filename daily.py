@@ -299,37 +299,47 @@ def pipeline(items, crawl, build, waits, announce=None):
     (the API limit) or two builds (one CPU core, little RAM) at once. waits: crawl_waits(). The crawl's output (its
     Relay) is shown when this thread starts waiting for it, after announce(item). A crawl that raised gives None to
     build; a build that raised gives False and the next dashboards still run. Returns the builds' results."""
-    relays = [Relay() for _ in items]
-    crawled = [None] * len(items)
-    crawl_done = [threading.Event() for _ in items]
-    build_done = [threading.Event() for _ in items]
+    p = _Pipeline(items, crawl, build, waits)
+    threading.Thread(target=p.crawl_all, daemon=True).start()
+    return p.build_all(announce)
 
-    def crawler():
-        for j, item in enumerate(items):
-            for i in waits[j]:
-                build_done[i].wait()
+
+class _Pipeline:
+    """The state of pipeline(): per item its Relay, crawl result and whether its crawl / build has ended."""
+
+    def __init__(self, items, crawl, build, waits):
+        self.items, self.crawl, self.build, self.waits = items, crawl, build, waits
+        self.relays = [Relay() for _ in items]
+        self.crawled = [None] * len(items)
+        self.crawl_done = [threading.Event() for _ in items]
+        self.build_done = [threading.Event() for _ in items]
+
+    def crawl_all(self):
+        for j, item in enumerate(self.items):
+            for i in self.waits[j]:
+                self.build_done[i].wait()
             try:
-                crawled[j] = crawl(item, relays[j])
+                self.crawled[j] = self.crawl(item, self.relays[j])
             except Exception:  # noqa: BLE001 – the build still runs on the data already stored
                 traceback.print_exc()
             finally:
-                crawl_done[j].set()
+                self.crawl_done[j].set()
 
-    threading.Thread(target=crawler, daemon=True).start()
-    results = []
-    for j, item in enumerate(items):
-        if announce:
-            announce(item)
-        relays[j].go_live()
-        crawl_done[j].wait()
-        try:
-            results.append(build(item, crawled[j]))
-        except Exception:  # noqa: BLE001 – one failing dashboard must not stop the others
-            traceback.print_exc()
-            results.append(False)
-        finally:
-            build_done[j].set()
-    return results
+    def build_all(self, announce):
+        results = []
+        for j, item in enumerate(self.items):
+            if announce:
+                announce(item)
+            self.relays[j].go_live()
+            self.crawl_done[j].wait()
+            try:
+                results.append(self.build(item, self.crawled[j]))
+            except Exception:  # noqa: BLE001 – one failing dashboard must not stop the others
+                traceback.print_exc()
+                results.append(False)
+            finally:
+                self.build_done[j].set()
+        return results
 
 
 def games_of(d):
@@ -352,28 +362,9 @@ def remove_old_logs():
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--only", nargs="+", metavar="SLUG", help="update only these dashboards (also \"manual\" ones)")
-    ap.add_argument("--days", type=int, default=7, help="re-download events from N days before the game's newest stored event (default 7)")
-    ap.add_argument("--no-upload", action="store_true", help="do not upload to the web hosting")
-    ap.add_argument("--force", action="store_true", help="generate the dashboards even when nothing changed")
-    ap.add_argument("--serial", action="store_true",
-                    help="do not download the next dashboard while the previous one is generated (e.g. when it swaps)")
-    args = ap.parse_args()
+    args = parse_args()
     common.start_log("daily", "all")
-    config = load_config()
-    unknown = set(args.only or []) - {d["slug"] for d in config["dashboards"]}
-    if unknown:
-        sys.exit(f"Unknown dashboards: {', '.join(sorted(unknown))} (see dashboards.json)")
-    todo = []
-    for d in config["dashboards"]:
-        if args.only and d["slug"] not in args.only:
-            continue
-        if d.get("manual") and not args.only:     # updated by hand elsewhere: only listed in the dashboards' menus
-            print(f"=== {d['slug']}: manual – skipped (listed only, run with --only {d['slug']} to update)")
-            continue
-        todo.append(d)
-
+    todo = selected(load_config(), args.only)
     if args.serial:     # each crawl waits for the previous dashboard's generation
         waits = [[j - 1] if j else [] for j in range(len(todo))]
     else:
@@ -386,6 +377,33 @@ def main():
     if failed:
         sys.exit(f"Failed: {', '.join(failed)} – see the logs above")
     print("Done.")
+
+
+def parse_args():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--only", nargs="+", metavar="SLUG", help="update only these dashboards (also \"manual\" ones)")
+    ap.add_argument("--days", type=int, default=7, help="re-download events from N days before the game's newest stored event (default 7)")
+    ap.add_argument("--no-upload", action="store_true", help="do not upload to the web hosting")
+    ap.add_argument("--force", action="store_true", help="generate the dashboards even when nothing changed")
+    ap.add_argument("--serial", action="store_true",
+                    help="do not download the next dashboard while the previous one is generated (e.g. when it swaps)")
+    return ap.parse_args()
+
+
+def selected(config, only):
+    """The dashboards to update: `only` (slugs) or all but the "manual" ones."""
+    unknown = set(only or []) - {d["slug"] for d in config["dashboards"]}
+    if unknown:
+        sys.exit(f"Unknown dashboards: {', '.join(sorted(unknown))} (see dashboards.json)")
+    todo = []
+    for d in config["dashboards"]:
+        if only and d["slug"] not in only:
+            continue
+        if d.get("manual") and not only:     # updated by hand elsewhere: only listed in the dashboards' menus
+            print(f"=== {d['slug']}: manual – skipped (listed only, run with --only {d['slug']} to update)")
+            continue
+        todo.append(d)
+    return todo
 
 
 if __name__ == "__main__":

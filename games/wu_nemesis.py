@@ -171,8 +171,18 @@ class Catalog:
         self.code = {}                                              # UnderworldsDB code → (edition, name key)
         self.cards = {1: {}, 2: {}}                                 # name key → {"name", "type", "decks": set}
         self.decks = {1: {}, 2: {}}                                 # Nemesis deck → set of card name keys
+        self._read_cards(db.execute("SELECT edition, code, name, type, deck, warband FROM cards").fetchall())
+        self.edition_of = {d: ed for ed in (1, 2) for d in self.decks[ed]}
+        # names and abbreviations used to find decks in free text, per edition
+        self._deck_terms = {1: [], 2: []}
+        self._deck_abbr = {1: collections.defaultdict(set), 2: collections.defaultdict(set)}
+        self._deck_word = {1: {}, 2: {}}
+        for ed in (1, 2):
+            self._deck_names(ed)
+        self.abbr = self._abbreviations()
+
+    def _read_cards(self, rows):
         warband_sets = collections.defaultdict(set)
-        rows = db.execute("SELECT edition, code, name, type, deck, warband FROM cards").fetchall()
         for ed, code, name, typ, deck, warband in rows:
             if warband != "Universal":
                 warband_sets[ed].add(deck)
@@ -191,39 +201,38 @@ class Catalog:
                 self.decks[ed].setdefault(d, set()).add(key)
             if warband != "Universal":
                 c["warband"] = True
-        self.edition_of = {d: ed for ed in (1, 2) for d in self.decks[ed]}
-        # names and abbreviations used to find decks in free text, per edition
-        self._deck_terms = {1: [], 2: []}
-        self._deck_abbr = {1: collections.defaultdict(set), 2: collections.defaultdict(set)}
-        self._deck_word = {1: {}, 2: {}}
-        for ed in (1, 2):
-            for d in self.decks[ed]:
-                words = common.norm(d).split()
-                big = [w for w in words if w not in _SMALL]
-                for term in {" ".join(words), " ".join(big)}:
-                    self._deck_terms[ed].append((term, d))
-                for abbr in {_initials(words), _initials(big), _initials([w for w in words if w not in ("the", "a")]),
-                             _initials(["n" if w == "and" else w for w in words])}:          # EK, EoK, EotK; PP, PnP
-                    if len(abbr) >= 2:
-                        self._deck_abbr[ed][abbr].add(d)
-            # a deck written as one of its words ("Toxic" = Toxic Terrors) when no other deck has it
-            word_decks = collections.defaultdict(set)
-            for d in self.decks[ed]:
-                for w in common.norm(d).split():
-                    if w not in _SMALL and w not in _GENERIC and len(w) >= 4:
-                        word_decks[w].add(d)
-            self._deck_word[ed] = {w: next(iter(ds)) for w, ds in word_decks.items() if len(ds) == 1}
-            if ed == 2:
-                for d, names in _ALIASES.items():
-                    if d not in self.decks[ed]:
-                        continue
-                    for n in names:
-                        if " " in n:
-                            self._deck_terms[ed].append((n, d))
-                        else:
-                            self._deck_word[ed][n] = d
-            self._deck_terms[ed].sort(key=lambda t: -len(t[0]))     # longest names first
-        self.abbr = self._abbreviations()
+
+    def _deck_names(self, ed):
+        """The names, abbreviations and single words that mean the decks of edition `ed` in free text."""
+        for d in self.decks[ed]:
+            words = common.norm(d).split()
+            big = [w for w in words if w not in _SMALL]
+            for term in {" ".join(words), " ".join(big)}:
+                self._deck_terms[ed].append((term, d))
+            for abbr in {_initials(words), _initials(big), _initials([w for w in words if w not in ("the", "a")]),
+                         _initials(["n" if w == "and" else w for w in words])}:          # EK, EoK, EotK; PP, PnP
+                if len(abbr) >= 2:
+                    self._deck_abbr[ed][abbr].add(d)
+        self._deck_word[ed] = self._deck_words(ed)
+        if ed == 2:
+            for d, names in _ALIASES.items():
+                if d not in self.decks[ed]:
+                    continue
+                for n in names:
+                    if " " in n:
+                        self._deck_terms[ed].append((n, d))
+                    else:
+                        self._deck_word[ed][n] = d
+        self._deck_terms[ed].sort(key=lambda t: -len(t[0]))     # longest names first
+
+    def _deck_words(self, ed):
+        """A deck written as one of its words ("Toxic" = Toxic Terrors) when no other deck has it."""
+        word_decks = collections.defaultdict(set)
+        for d in self.decks[ed]:
+            for w in common.norm(d).split():
+                if w not in _SMALL and w not in _GENERIC and len(w) >= 4:
+                    word_decks[w].add(d)
+        return {w: next(iter(ds)) for w, ds in word_decks.items() if len(ds) == 1}
 
     def _abbreviations(self):
         """Short deck names for the dashboard: initials of the main words ("BA", "CC"); a deck whose
@@ -331,51 +340,61 @@ class Catalog:
         not decks make the text unclear: then only the full names count (or nothing)."""
         text = re.sub(r"https?://\S+", " ", text)
         text = re.sub(r"\b([A-Za-z])\s*&\s*([A-Za-z])\b", r"\1\2", text)     # "P&P" → "PP"
-        norm = f" {common.norm(text)} "
+        full, norm = self._full_names(f" {common.norm(text)} ", edition)
+        skip = _FILLER | _GENERIC | set(common.norm(warband).split())
+        tokens = [tk for tk in norm.split() if tk not in skip and not tk.isdigit()]
+        found, unclear = self._token_decks(tokens, edition, list(full))
+        if unclear:
+            return sorted(full) or None
+        return sorted(found) or None
+
+    def _full_names(self, norm, edition):
+        """(the decks named in full in the normalised text, the text without them); longest names first."""
         full = []
-        for term, d in self._deck_terms[edition]:                      # full names, longest first
+        for term, d in self._deck_terms[edition]:
             if f" {term} " in norm:
                 full += [d] if d not in full else []
                 norm = norm.replace(f" {term} ", " ")
-        skip = _FILLER | _GENERIC | set(common.norm(warband).split())
-        tokens = [tk for tk in norm.split() if tk not in skip and not tk.isdigit()]
-        abbr, words = self._deck_abbr[edition], self._deck_word[edition]
-        short = len(tokens) <= 4                                         # abbreviations only in a short text
+        return full, norm
 
-        def one(tk):
-            a = abbr.get(tk) if short else None
-            if a:
-                return [next(iter(a))] if len(a) == 1 else None
-            if tk in words:
-                return [words[tk]]
-            close = difflib.get_close_matches(tk, words, n=1, cutoff=0.8) if len(tk) >= 4 else []
-            return [words[close[0]]] if close else None
-
-        def joined(tk):   # two abbreviations written together: "BARF" = BA + RF, "BAxCC" = BA x CC
-            for i in range(2, len(tk) - 1):
-                a, b = tk[:i], tk[i:]
-                if b[0] == "x" and b[1:] in abbr:
-                    b = b[1:]
-                if a in abbr and b in abbr and one(a) and one(b):
-                    return one(a) + one(b)
-            return None
-
-        found, unclear, i = list(full), False, 0
+    def _token_decks(self, tokens, edition, found):
+        """(`found` + the decks the words name, True when a word is not a deck); abbreviations only in a short text."""
+        short, unclear, i = len(tokens) <= 4, False, 0
         while i < len(tokens):
             tk = tokens[i]
-            got = one(tk)
+            got = self._one(tk, edition, short)
             if got is None and i + 1 < len(tokens) and len(tk + tokens[i + 1]) >= 6:
-                got = one(tk + tokens[i + 1])                            # "void cursed" = Voidcursed
+                got = self._one(tk + tokens[i + 1], edition, short)            # "void cursed" = Voidcursed
                 i += 1 if got else 0
             if got is None and short:
-                got = joined(tk)
+                got = self._joined(tk, edition)
             if got is None and len(tk) > 2:                              # stray letters ("od", "n") do not matter
                 unclear = True
             found += [d for d in got or [] if d not in found]
             i += 1
-        if unclear:
-            return sorted(full) or None
-        return sorted(found) or None
+        return found, unclear
+
+    def _one(self, tk, edition, short):
+        """The deck a word names: an abbreviation (`short` text only), a deck word, or one misspelt; None = none."""
+        abbr, words = self._deck_abbr[edition], self._deck_word[edition]
+        a = abbr.get(tk) if short else None
+        if a:
+            return [next(iter(a))] if len(a) == 1 else None
+        if tk in words:
+            return [words[tk]]
+        close = difflib.get_close_matches(tk, words, n=1, cutoff=0.8) if len(tk) >= 4 else []
+        return [words[close[0]]] if close else None
+
+    def _joined(self, tk, edition):
+        """Two abbreviations written together: "BARF" = BA + RF, "BAxCC" = BA x CC."""
+        abbr = self._deck_abbr[edition]
+        for i in range(2, len(tk) - 1):
+            a, b = tk[:i], tk[i:]
+            if b[0] == "x" and b[1:] in abbr:
+                b = b[1:]
+            if a in abbr and b in abbr and self._one(a, edition, True) and self._one(b, edition, True):
+                return self._one(a, edition, True) + self._one(b, edition, True)
+        return None
 
     def classify(self, cards, edition):
         """Which Nemesis decks a complete card list is built from (None = not a Nemesis deck)."""
@@ -383,16 +402,22 @@ class Catalog:
         cards = [k for k in dict.fromkeys(cards) if k in info]
         if len(cards) < MIN_CARDS:
             return None
-        if edition == 1:
-            universal = [k for k in cards if not info[k]["warband"]]
-            if not universal:                                   # only warband cards: a Rivals deck
-                return {"edition": 1, "decks": [], "cards": cards, "nemesis": False}
-            decks = set.intersection(*(info[k]["decks"] for k in universal))
-            if not decks:
-                return {"edition": 1, "decks": [], "cards": cards, "nemesis": False}
-            # a card in several universal decks: the deck holding most of the list
-            d = max(sorted(decks), key=lambda d: len(self.decks[1][d] & set(universal)))
-            return {"edition": 1, "decks": [d], "cards": cards, "nemesis": True}
+        return self._classify_first(cards) if edition == 1 else self._classify_second(cards)
+
+    def _classify_first(self, cards):
+        info = self.cards[1]
+        universal = [k for k in cards if not info[k]["warband"]]
+        if not universal:                                   # only warband cards: a Rivals deck
+            return {"edition": 1, "decks": [], "cards": cards, "nemesis": False}
+        decks = set.intersection(*(info[k]["decks"] for k in universal))
+        if not decks:
+            return {"edition": 1, "decks": [], "cards": cards, "nemesis": False}
+        # a card in several universal decks: the deck holding most of the list
+        d = max(sorted(decks), key=lambda d: len(self.decks[1][d] & set(universal)))
+        return {"edition": 1, "decks": [d], "cards": cards, "nemesis": True}
+
+    def _classify_second(self, cards):
+        info = self.cards[2]
         pool = sorted(self.decks[2])
         unknown = [k for k in cards if not info[k]["decks"]]
         if unknown:

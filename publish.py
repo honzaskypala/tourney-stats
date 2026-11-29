@@ -100,19 +100,10 @@ def publish(slug, folder, remote, upload_all=False, overrides=None):
     """Upload the changed files of `folder` to the directory `remote` on the hosting (SHARED files beside it, see
     above). `overrides` {file: bytes} are uploaded instead of the same files of the folder (the web version of
     dashboards.js, see links.py)."""
-    overrides = dict(overrides or {})
-    try:
-        with open(HOSTING, encoding="utf-8") as fh:
-            host = json.load(fh)
-    except (OSError, ValueError) as e:
-        raise PublishError(f"cannot read {os.path.relpath(HOSTING, HERE)}: {e}")
+    host = _read_host()
     parent, name = split_remote(remote)
     remote = parent.rstrip("/") + "/" + name
-    if "index.html" not in overrides and os.path.isfile(os.path.join(folder, "index.html")):
-        with open(os.path.join(folder, "index.html"), "rb") as fh:
-            overrides["index.html"] = fh.read()
-    if "index.html" in overrides:
-        overrides["index.html"] = web_index(overrides["index.html"].decode("utf-8")).encode("utf-8")
+    overrides = _web_overrides(folder, overrides)
     hashes = _hashes(folder)
     for f, data in overrides.items():
         hashes[f] = hashlib.sha256(data).hexdigest()
@@ -129,6 +120,32 @@ def publish(slug, folder, remote, upload_all=False, overrides=None):
     if not changed and not removed:
         print(f"[publish] {slug}: nothing changed")
         return
+    _print_plan(slug, host, remote, folder, changed, removed, src, overrides)
+    _upload(host, remote, parent, folder, name, changed, removed, src, overrides)
+    _save_state(host, ((SHARED_STATE, parent, dict(old_shared, **new_shared)), (slug, remote, new)))
+    print(f"[publish] {slug}: done")
+
+
+def _read_host():
+    try:
+        with open(HOSTING, encoding="utf-8") as fh:
+            return json.load(fh)
+    except (OSError, ValueError) as e:
+        raise PublishError(f"cannot read {os.path.relpath(HOSTING, HERE)}: {e}")
+
+
+def _web_overrides(folder, overrides):
+    """`overrides` with the folder's index.html (unless overridden) rewritten for the hosting (web_index)."""
+    overrides = dict(overrides or {})
+    if "index.html" not in overrides and os.path.isfile(os.path.join(folder, "index.html")):
+        with open(os.path.join(folder, "index.html"), "rb") as fh:
+            overrides["index.html"] = fh.read()
+    if "index.html" in overrides:
+        overrides["index.html"] = web_index(overrides["index.html"].decode("utf-8")).encode("utf-8")
+    return overrides
+
+
+def _print_plan(slug, host, remote, folder, changed, removed, src, overrides):
     size = sum(len(overrides[src[t]]) if src[t] in overrides else os.path.getsize(os.path.join(folder, src[t]))
                for t in changed)
     print(f"[publish] {slug} → {host['host']}:{remote}: uploading {len(changed)}, deleting {len(removed)} "
@@ -138,6 +155,28 @@ def publish(slug, folder, remote, upload_all=False, overrides=None):
     for t in removed:
         print(f"  - {t}")
 
+
+def _upload(host, remote, parent, folder, name, changed, removed, src, overrides):
+    """Put the `changed` files and delete the `removed` ones with lftp (overridden files from temporary copies)."""
+    tmp = tempfile.mkdtemp()
+    try:
+        sources = {}
+        for t in changed:
+            if src[t] in overrides:
+                sources[t] = os.path.join(tmp, str(len(sources)))
+                with open(sources[t], "wb") as fh:
+                    fh.write(overrides[src[t]])
+        lines = _lftp_head(host, remote, parent, folder, name, changed)
+        lines += [f"put {_q(sources.get(t, src[t]))} -o {_q(t)}" for t in changed]
+        lines.append("set cmd:fail-exit no")
+        lines += [f"rm -f {_q(t)}" for t in removed] + ["pwd"]   # exit code of the last command: success
+        _run_lftp(lines, host)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def _lftp_head(host, remote, parent, folder, name, changed):
+    """The lftp commands before the uploads: settings, login, the directories."""
     lines = ["set cmd:fail-exit yes", "set net:max-retries 3", "set net:timeout 60",
              # explicit FTP over TLS when the server offers it
              "set ftp:ssl-allow yes", "set ftp:ssl-force no", "set ftp:ssl-protect-data yes"]
@@ -151,17 +190,10 @@ def publish(slug, folder, remote, upload_all=False, overrides=None):
               f"cd {_q(parent)}", f"lcd {_q(folder)}", "set cmd:fail-exit no"]
     lines += [f"mkdir -p -f {_q(d)}" for d in sorted({os.path.dirname(t) for t in changed} - {"", name})]
     lines.append("set cmd:fail-exit yes")
-    # an overridden file is put from a temporary copy
-    tmp = tempfile.mkdtemp()
-    sources = {}
-    for t in changed:
-        if src[t] in overrides:
-            sources[t] = os.path.join(tmp, str(len(sources)))
-            with open(sources[t], "wb") as fh:
-                fh.write(overrides[src[t]])
-    lines += [f"put {_q(sources.get(t, src[t]))} -o {_q(t)}" for t in changed]
-    lines.append("set cmd:fail-exit no")
-    lines += [f"rm -f {_q(t)}" for t in removed] + ["pwd"]   # exit code of the last command: success
+    return lines
+
+
+def _run_lftp(lines, host):
     # the script holds the password: a private temporary file, not the command line (visible in `ps`)
     fd, script = tempfile.mkstemp(suffix=".lftp")
     try:
@@ -171,17 +203,19 @@ def publish(slug, folder, remote, upload_all=False, overrides=None):
                            universal_newlines=True)
     finally:
         os.remove(script)
-        shutil.rmtree(tmp, ignore_errors=True)
     if r.returncode:
         # lftp does not echo the password, but be safe
         msg = r.stdout.replace(host.get("password") or "\0", "***").strip()
         raise PublishError(f"lftp failed ({r.returncode}): {msg[-1500:]}")
+
+
+def _save_state(host, states):
+    """What is now on the hosting: (state name, remote directory, {file: hash}) – the shared state keeps what other
+    dashboards uploaded and this one has not."""
     os.makedirs(STATE_DIR, exist_ok=True)
-    # the shared state keeps what other dashboards uploaded and this one has not
-    for state_name, where, files in ((SHARED_STATE, parent, dict(old_shared, **new_shared)), (slug, remote, new)):
+    for state_name, where, files in states:
         with open(os.path.join(STATE_DIR, state_name + ".json"), "w", encoding="utf-8") as fh:
             json.dump({"host": host["host"], "remote": where, "files": files}, fh, indent=1, sort_keys=True)
-    print(f"[publish] {slug}: done")
 
 
 def main():

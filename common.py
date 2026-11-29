@@ -95,18 +95,9 @@ class Client:
         if data is not None:
             hdrs["Content-Type"] = "application/json"
         for attempt in range(5):
-            wait = self._last + self.delay - time.monotonic()
-            if wait > 0:
-                time.sleep(wait)
-            self._last = time.monotonic()
-            self.calls += 1
             req = urllib.request.Request(url, data=data, headers=hdrs, method="POST" if data is not None else "GET")
             try:
-                with urllib.request.urlopen(req, timeout=60) as r:
-                    payload = r.read()
-                    if binary:      # e.g. a PDF
-                        return payload
-                    return payload.decode("utf-8", "replace") if raw else json.loads(payload)
+                return self._send(req, raw, binary)
             except urllib.error.HTTPError as e:
                 if e.code == 404:
                     return None
@@ -123,6 +114,19 @@ class Client:
             print(f"  ! {err} – retrying in {backoff:.0f} s", file=sys.stderr)
             time.sleep(backoff)
         raise ServerError(f"Server is not responding: {url}")
+
+    def _send(self, req, raw, binary):
+        """One request, at least `delay` seconds after the previous one."""
+        wait = self._last + self.delay - time.monotonic()
+        if wait > 0:
+            time.sleep(wait)
+        self._last = time.monotonic()
+        self.calls += 1
+        with urllib.request.urlopen(req, timeout=60) as r:
+            payload = r.read()
+            if binary:      # e.g. a PDF
+                return payload
+            return payload.decode("utf-8", "replace") if raw else json.loads(payload)
 
 
 def skipped(tag, event_id, label, err):
@@ -446,30 +450,39 @@ def find_game(query, games, fuzzy=True):
     """
     q = norm(query)
     q = _NICKNAMES.get(q.replace(" ", ""), q)
-    q_compact = q.replace(" ", "")
     if not q:
         return None, []
     rows = [(g, norm(g["name"])) for g in games if g.get("name")]
-
-    steps = [
-        [g for g, n in rows if g["id"] == query.strip() or str(g.get("code")) == query.strip()],
-        [g for g, n in rows if n.replace(" ", "") == q_compact],          # exact match (ignoring spaces)
-        [g for g, n in rows if _acronym(n) == q_compact],                  # acronym: aos, whu…
-        [g for g, n in rows if q_compact in n.replace(" ", "")],           # substring: underworlds
-        [g for g, n in rows if set(q.split()) <= set(n.split())],          # all words
-    ]
-    for cands in steps:
-        cands = sorted({g["id"]: g for g in cands}.values(), key=lambda g: len(norm(g["name"])))
-        if len(cands) == 1:
-            return cands[0], None
+    for cands in _match_steps(query, q, rows):
         if cands:
-            # "sigmar" → "Age of Sigmar" when it is a prefix of all the others ("Age of Sigmar: Spearhead"…)
-            base = norm(cands[0]["name"])
-            if all(norm(g["name"]).startswith(base) for g in cands[1:]) and len(norm(cands[1]["name"])) > len(base):
-                return cands[0], None
-            return None, cands
-    if not fuzzy:
-        return None, []
+            return _pick(cands)
+    return _close_match(q, rows) if fuzzy else (None, [])
+
+
+def _match_steps(query, q, rows):
+    """The games matching the query (`q` normalised) in each step, the strictest first."""
+    q_compact = q.replace(" ", "")
+    yield [g for g, n in rows if g["id"] == query.strip() or str(g.get("code")) == query.strip()]
+    yield [g for g, n in rows if n.replace(" ", "") == q_compact]          # exact match (ignoring spaces)
+    yield [g for g, n in rows if _acronym(n) == q_compact]                  # acronym: aos, whu…
+    yield [g for g, n in rows if q_compact in n.replace(" ", "")]           # substring: underworlds
+    yield [g for g, n in rows if set(q.split()) <= set(n.split())]          # all words
+
+
+def _pick(cands):
+    """(game, None) when the candidates of a step name one game, else (None, candidates)."""
+    cands = sorted({g["id"]: g for g in cands}.values(), key=lambda g: len(norm(g["name"])))
+    if len(cands) == 1:
+        return cands[0], None
+    # "sigmar" → "Age of Sigmar" when it is a prefix of all the others ("Age of Sigmar: Spearhead"…)
+    base = norm(cands[0]["name"])
+    if all(norm(g["name"]).startswith(base) for g in cands[1:]) and len(norm(cands[1]["name"])) > len(base):
+        return cands[0], None
+    return None, cands
+
+
+def _close_match(q, rows):
+    """The last, similarity-based step of find_game."""
     names = {n: g for g, n in rows}
     close = difflib.get_close_matches(q, names, n=5, cutoff=0.6)
     if len(close) == 1 or (close and difflib.SequenceMatcher(None, q, close[0]).ratio() >= 0.85):

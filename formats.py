@@ -251,33 +251,35 @@ def _valid(f, date):
 def detect(game_def, name, description, date, hint=None):
     """Return the format key for an event, or None when it cannot be determined."""
     formats = [f for f in game_def["formats"] if _valid(f, date)]
-
-    def clean(text):
-        text = text or ""
-        for p in game_def["noise"]:
-            text = p.sub(" ", text)
-        return text
-
-    name, desc = clean(name), clean(description)
-
+    name, desc = _clean(game_def, name), _clean(game_def, description)
     # a format named in the event name that wins over the others wins over the source's format field too
     # (ChampionsHub enters "Combat Patrol" events with its default points limit "2000")
     for f in formats:
         if f["first"] and f["re"].search(name):
             return f["key"]
-
     if hint:
         hint = str(hint).strip()
         if re.fullmatch(r"\d[\d .,]*", hint):   # a bare points limit, e.g. "2000"
             hint += " pts"
-        found = {f["key"] for f in formats if f["re"].search(clean(hint))}
+        found = {f["key"] for f in formats if f["re"].search(_clean(game_def, hint))}
         if len(found) == 1:
             return found.pop()
-
     found = {f["key"] for f in formats if f["re"].search(name)}
     if len(found) == 1:
         return found.pop()
+    return _from_description(formats, desc)
 
+
+def _clean(game_def, text):
+    """The text without the game's noise (words that look like a format but are not)."""
+    text = text or ""
+    for p in game_def["noise"]:
+        text = p.sub(" ", text)
+    return text
+
+
+def _from_description(formats, desc):
+    """The format the description names: one named explicitly ("format: …"), else the only bare one."""
     explicit = set()
     for f in formats:
         for m in f["re"].finditer(desc):
@@ -290,6 +292,5 @@ def detect(game_def, name, description, date, hint=None):
         return explicit.pop()
     if explicit:
         return None
-
     bare = {f["key"] for f in formats if f["bare"] and f["re"].search(desc)}
     return bare.pop() if len(bare) == 1 else None

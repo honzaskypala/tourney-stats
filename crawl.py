@@ -24,21 +24,10 @@ import sources
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--game", required=True, help="game name, approximate is fine (e.g. 'underworlds', 'aos', '40k')")
-    ap.add_argument("--start", "--startDate", dest="start", required=True, type=common.parse_date, help="YYYY-MM-DD")
-    ap.add_argument("--end", "--endDate", dest="end", type=common.parse_date, default=dt.date.today(),
-                    help="YYYY-MM-DD (default: today)")
-    ap.add_argument("--sources", default=",".join(s.key for s in sources.SOURCES),
-                    help="comma-separated sources (default: all – %(default)s)")
-    ap.add_argument("--db", default=common.DEFAULT_DB, help=f"SQLite database (default {common.DEFAULT_DB})")
-    ap.add_argument("--delay", type=float, default=2.0, help="seconds between API calls (default 2)")
-    ap.add_argument("--refresh", action="store_true", help="re-download the results of all events")
-    args = ap.parse_args()
+    args = parse_args()
     common.start_log("crawl", args.game)
     if args.end < args.start:
         sys.exit("--end must be the same as or later than --start")
-
     client = common.Client(delay=args.delay)
     db = common.open_db(args.db)
     selected = sources.by_key([k.strip() for k in args.sources.split(",") if k.strip()])
@@ -49,7 +38,28 @@ def main():
         print(f"  {src.label}: " + (f"{g['name']} (id {g['id']})" if g else "not available – skipped"))
     if wu_nemesis.applies(name):
         wu_nemesis.update_catalog(db, client)
+    failed = crawl_sources(db, client, selected, found, args)
+    print(f"Done. API calls: {client.calls}. Database: {args.db}")
+    if failed:
+        sys.exit(f"Failed sources: {', '.join(failed)} – see the errors above")
 
+
+def parse_args():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--game", required=True, help="game name, approximate is fine (e.g. 'underworlds', 'aos', '40k')")
+    ap.add_argument("--start", "--startDate", dest="start", required=True, type=common.parse_date, help="YYYY-MM-DD")
+    ap.add_argument("--end", "--endDate", dest="end", type=common.parse_date, default=dt.date.today(),
+                    help="YYYY-MM-DD (default: today)")
+    ap.add_argument("--sources", default=",".join(s.key for s in sources.SOURCES),
+                    help="comma-separated sources (default: all – %(default)s)")
+    ap.add_argument("--db", default=common.DEFAULT_DB, help=f"SQLite database (default {common.DEFAULT_DB})")
+    ap.add_argument("--delay", type=float, default=2.0, help="seconds between API calls (default 2)")
+    ap.add_argument("--refresh", action="store_true", help="re-download the results of all events")
+    return ap.parse_args()
+
+
+def crawl_sources(db, client, selected, found, args):
+    """Crawl every source that knows the game; the labels of the sources that failed."""
     failed = []
     for src in selected:
         if src.key in found:
@@ -63,9 +73,7 @@ def main():
                 print(f"ERROR: [{src.label}] failed – continuing with the other sources:\n{traceback.format_exc()}",
                       file=sys.stderr)
                 failed.append(src.label)
-    print(f"Done. API calls: {client.calls}. Database: {args.db}")
-    if failed:
-        sys.exit(f"Failed sources: {', '.join(failed)} – see the errors above")
+    return failed
 
 
 if __name__ == "__main__":

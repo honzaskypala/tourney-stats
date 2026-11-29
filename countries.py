@@ -365,22 +365,41 @@ def text_town(text, iso, known):
     text = re.sub(r"\S*(?:https?://|www\.)\S*", " ", text or "")      # links ("…/Atlantic%20City/…")
     if not text.strip() or not iso:
         return None
-    after_postcode = []
-    if iso in POSTCODE_FIRST:
-        for m in _POSTCODE_TOWN.finditer(text):
-            if iso == "CZ" and m.group(1).startswith("1"):     # "120 00 Vinohrady": postcodes 1xx xx are Prague
-                after_postcode.append("Praha")
-                continue
-            words = m.group(2).split()
-            while words and (words[-1].islower() or lookup(words[-1]) == iso      # "… da", "… Germany"
-                             or (len(words) > 1 and len(words[-1]) == 2 and words[-1].isupper())):   # "Pesaro PU"
-                words.pop()
-            if words and not words[0].islower():
-                town = " ".join(words)
-                after_postcode.append(town.title() if town.isupper() else town)
+    after_postcode = _postcode_towns(text, iso) if iso in POSTCODE_FIRST else []
     for town in after_postcode:
         if _town_key(town) in known:
             return LOCAL_TOWNS.get((iso, _norm(town)), town)
+    town = _last_known_town(text, iso, known)
+    if town:
+        return town
+    if after_postcode:
+        return after_postcode[0]
+    if iso == "GB":
+        town = uk_town(text.replace("\n", ", "))
+        return town.strip(" .") if town else None       # "Sloper Road, Cardiff. CF11 8AB"
+    return None
+
+
+def _postcode_towns(text, iso):
+    """The towns written after a postcode, in the order of the text (a country where the postcode comes first)."""
+    towns = []
+    for m in _POSTCODE_TOWN.finditer(text):
+        if iso == "CZ" and m.group(1).startswith("1"):     # "120 00 Vinohrady": postcodes 1xx xx are Prague
+            towns.append("Praha")
+            continue
+        words = m.group(2).split()
+        while words and (words[-1].islower() or lookup(words[-1]) == iso      # "… da", "… Germany"
+                         or (len(words) > 1 and len(words[-1]) == 2 and words[-1].isupper())):   # "Pesaro PU"
+            words.pop()
+        if words and not words[0].islower():
+            town = " ".join(words)
+            towns.append(town.title() if town.isupper() else town)
+    return towns
+
+
+def _last_known_town(text, iso, known):
+    """The known town written last in the text (the longer name when two end at the same place), capitalised; one in
+    brackets is the province, never the town. None when there is none."""
     words = list(_WORD.finditer(text))
     keys = [_town_key(w.group()) for w in words]
     parens = [m.span() for m in re.finditer(r"\([^()]*\)", text)]
@@ -392,20 +411,17 @@ def text_town(text, iso, known):
             if i + n > len(words) or (n > 1 and not re.fullmatch(r"[\s'’.-]+", text[words[i + n - 2].end():words[i + n - 1].start()])):
                 break
             key = " ".join(keys[i:i + n])
-            if len(key) > 2 and not _STREET.match(key) and key not in _NOT_TOWN_WORDS and (key in known or (iso, key) in LOCAL_TOWNS) and (iso, key) not in NOT_TOWNS \
-                    and lookup(key) != iso:
+            if _is_known_town(key, iso, known):
                 town = LOCAL_TOWNS.get((iso, key), text[w.start():words[i + n - 1].end()])
                 town = town.title() if town.isupper() else town     # "ALZIRA"
                 if best is None or (words[i + n - 1].end(), n) > best[:2]:
                     best = (words[i + n - 1].end(), n, town)
-    if best:
-        return best[2]
-    if after_postcode:
-        return after_postcode[0]
-    if iso == "GB":
-        town = uk_town(text.replace("\n", ", "))
-        return town.strip(" .") if town else None       # "Sloper Road, Cardiff. CF11 8AB"
-    return None
+    return best[2] if best else None
+
+
+def _is_known_town(key, iso, known):
+    return (len(key) > 2 and not _STREET.match(key) and key not in _NOT_TOWN_WORDS
+            and (key in known or (iso, key) in LOCAL_TOWNS) and (iso, key) not in NOT_TOWNS and lookup(key) != iso)
 
 
 # ---------------------------------------------------------------- city coordinates (city map of a country)
@@ -482,24 +498,45 @@ def places(events):
 
     A town's position is the median of its events' venue coordinates (BCP), else CITY_COORDS; the name is
     its most common spelling. Events with coordinates but no town get the nearest town within 30 km. Returns ([[name, lat, lon], …], Counter of (iso, town) without coordinates)."""
-    def own_key(e):
-        if not e["city"] or lookup(e["city"]) == e["iso"]:
-            return None
-        key = (e["iso"], _town_key(e["city"]))
-        return None if key in NOT_TOWNS else key
-    district = _district_towns({own_key(e) for e in events if own_key(e)})
+    district = _district_towns({_own_town(e) for e in events if _own_town(e)})
 
     def town(e):
-        key = own_key(e)
+        key = _own_town(e)
         return district.get(key, key)
+    spell = _spellings(events, town)
+    out, index, missing = _assign_places(events, town, spell, _town_medians(events, town))
+    # venue coordinates without a town (BCP): the nearest town of the same country within 30 km
+    for e in events:
+        if e["place"] < 0 and not e["online"] and e["lat"] is not None:
+            near = [(km((e["lat"], e["lon"]), (p[1], p[2])), i) for key, i in index.items() if key[0] == e["iso"] for p in [out[i]]]
+            if near and min(near)[0] <= 30:
+                e["place"] = min(near)[1]
+    return out, missing
+
+
+def _own_town(e):
+    """(ISO2, town key) of the event's own town, None without one."""
+    if not e["city"] or lookup(e["city"]) == e["iso"]:
+        return None
+    key = (e["iso"], _town_key(e["city"]))
+    return None if key in NOT_TOWNS else key
+
+
+def _spellings(events, town):
+    """{town: Counter of the spellings of its name} of the events with a town (`town(e)`) that are not online."""
     spell = collections.defaultdict(collections.Counter)
     for e in events:
         if e["online"] or not town(e) or e["iso"] in ("ONLINE", "XX"):
             continue
         # a district counts under its town's name, its leading words ("Liberec-Nové Město" → Liberec)
         words = len(town(e)[1].split())
-        spell[town(e)][e["city"] if own_key(e) == town(e) else " ".join(re.split(r"[\s-]+", e["city"].strip())[:words])] += 1
-    medians = _town_medians(events, town)
+        spell[town(e)][e["city"] if _own_town(e) == town(e) else " ".join(re.split(r"[\s-]+", e["city"].strip())[:words])] += 1
+    return spell
+
+
+def _assign_places(events, town, spell, medians):
+    """The towns with a position ([[name, lat, lon], …]), {town: its index}, the towns without coordinates; every
+    event gets `place` (its town's index or -1)."""
     out, index, missing = [], {}, collections.Counter()
     for e in events:
         e["place"] = -1
@@ -514,13 +551,7 @@ def places(events):
             index[key] = len(out)
             out.append([spell[key].most_common(1)[0][0], round(pos[0], 3), round(pos[1], 3)])
         e["place"] = index[key]
-    # venue coordinates without a town (BCP): the nearest town of the same country within 30 km
-    for e in events:
-        if e["place"] < 0 and not e["online"] and e["lat"] is not None:
-            near = [(km((e["lat"], e["lon"]), (p[1], p[2])), i) for key, i in index.items() if key[0] == e["iso"] for p in [out[i]]]
-            if near and min(near)[0] <= 30:
-                e["place"] = min(near)[1]
-    return out, missing
+    return out, index, missing
 
 
 def _town_medians(events, key):

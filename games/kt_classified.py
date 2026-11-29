@@ -75,27 +75,8 @@ def load(client=None):
     if os.path.exists(CACHE):
         with open(CACHE, encoding="utf-8") as fh:
             cache = json.load(fh)
-    client = client or common.Client()
     try:
-        hits = client.request(DOWNLOADS_API, body={"index": "downloads_v2", "searchTerm": "", "gameSystem": "kill-team",
-                                                   "language": "english"})["hits"]
-        companions = [h for h in hits if COMPANION.search(h.get("title") or "")]
-        if not companions:
-            raise RuntimeError("no Approved Ops Tournament Companion on the downloads page")
-        newest = max(companions, key=lambda h: (_date(h["id"]["last_updated"]), h.get("date") or 0))
-        companion = {"title": newest["title"], "file": newest["id"]["file"], "updated": _date(newest["id"]["last_updated"])}
-        # the list is read again whenever the PDF changes – a new file or the same file updated – so teams
-        # added to the rotation become Classified and teams rotated out become Declassified
-        if cache and cache["companion"] == companion and cache.get("page"):
-            page = cache["page"]
-        else:
-            print(f"  Kill Team: downloading {companion['title']} ({companion['updated']})…")
-            page = _classified_page(client.request(ASSETS + companion["file"], binary=True))
-            if not page:
-                raise RuntimeError("the Classified list was not found in the Tournament Companion PDF")
-        releases = [{"title": h["title"], "created": _date(h["id"]["created_at"])}
-                    for h in hits if "team-rules" in (h.get("download_categories") or [])]
-        info = {"companion": companion, "page": page, "releases": releases, "checked": dt.date.today().isoformat()}
+        info = _download(client or common.Client(), cache)
         os.makedirs(os.path.dirname(CACHE), exist_ok=True)
         with open(CACHE, "w", encoding="utf-8") as fh:
             json.dump(info, fh, ensure_ascii=False, indent=1)
@@ -106,6 +87,29 @@ def load(client=None):
             return cache
         print(f"  ! Kill Team Classified list could not be downloaded ({e}) – Classified statistics are left out")
         return None
+
+
+def _download(client, cache):
+    """The Classified list from Warhammer Community (the PDF only when it changed since the `cache`)."""
+    hits = client.request(DOWNLOADS_API, body={"index": "downloads_v2", "searchTerm": "", "gameSystem": "kill-team",
+                                               "language": "english"})["hits"]
+    companions = [h for h in hits if COMPANION.search(h.get("title") or "")]
+    if not companions:
+        raise RuntimeError("no Approved Ops Tournament Companion on the downloads page")
+    newest = max(companions, key=lambda h: (_date(h["id"]["last_updated"]), h.get("date") or 0))
+    companion = {"title": newest["title"], "file": newest["id"]["file"], "updated": _date(newest["id"]["last_updated"])}
+    # the list is read again whenever the PDF changes – a new file or the same file updated – so teams
+    # added to the rotation become Classified and teams rotated out become Declassified
+    if cache and cache["companion"] == companion and cache.get("page"):
+        page = cache["page"]
+    else:
+        print(f"  Kill Team: downloading {companion['title']} ({companion['updated']})…")
+        page = _classified_page(client.request(ASSETS + companion["file"], binary=True))
+        if not page:
+            raise RuntimeError("the Classified list was not found in the Tournament Companion PDF")
+    releases = [{"title": h["title"], "created": _date(h["id"]["created_at"])}
+                for h in hits if "team-rules" in (h.get("download_categories") or [])]
+    return {"companion": companion, "page": page, "releases": releases, "checked": dt.date.today().isoformat()}
 
 
 class Classified:
