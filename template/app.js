@@ -584,40 +584,52 @@
   // never hide it, so a country where only one format is played still shows that.
   function renderFormats(idx, p, zoom) {
     const panel = $(`${p}-fmt-panel`);
-    const F = E.format;
-    const rows = D.formats.length ? [...D.formats.keys(), -1].map((k) => {
-      const ev = idx.filter((i) => F[i] === k), withP = ev.filter((i) => E.players[i]);
-      const players = withP.reduce((a, i) => a + E.players[i], 0);
-      return { key: k, events: ev.length, players, avg: withP.length ? players / withP.length : null };
-    }).filter((r) => r.events) : [];
+    const rows = D.formats.length ? [...D.formats.keys(), -1].map((k) => ({ key: k, name: fmtName(k), color: fmtColor(k),
+      ...groupRow(idx.filter((i) => E.format[i] === k)) })).filter((r) => r.events) : [];
     // most events first (table, legend, stack from the bottom), unknown last; colours stay with the format
     rows.sort((a, b) => (a.key < 0) - (b.key < 0) || b.events - a.events);
     panel.hidden = !D.formats.length;
     if (panel.hidden) return;
-    const total = idx.length, max = Math.max(1, ...rows.map((r) => r.events));
     $(`${p}-fmt-led`).textContent = `${rows.filter((r) => r.key >= 0).length} / ${D.formats.length}`;
-    table($(`${p}-fmt-table`), [
-      { t: t("thFormat"), cls: "name", f: (r) => `<span class="sw" style="background:${fmtColor(r.key)}"></span>${esc(fmtName(r.key))}` },
-      { t: t("thEvents"), num: true, f: (r) => `${bar(r.events, max, fmtColor(r.key))}${nf.format(r.events)}` },
-      { t: t("thShareEvents"), num: true, f: (r) => `${nf1.format((100 * r.events) / total)} %` },
+    groupTable($(`${p}-fmt-table`), t("thFormat"), rows, idx.length);
+    stackChart(`${p}-fmt-chart`, rows, "f", zoom && MONTHS.length > 12);
+  }
+
+  // events, attendance and average players of the events `ev` (a row of a groupTable)
+  function groupRow(ev) {
+    const withP = ev.filter((i) => E.players[i]);
+    const players = withP.reduce((a, i) => a + E.players[i], 0);
+    return { ev, events: ev.length, players, avg: withP.length ? players / withP.length : null };
+  }
+  // a table of groups of events (rows: groupRow + name, color): events, their share of `total`, attendance, average
+  function groupTable(el, title, rows, total) {
+    const max = Math.max(1, ...rows.map((r) => r.events));
+    table(el, [
+      { t: title, cls: "name", f: (r) => `<span class="sw" style="background:${r.color}"></span>${esc(r.name)}` },
+      { t: t("thEvents"), num: true, f: (r) => `${bar(r.events, max, r.color)}${nf.format(r.events)}` },
+      { t: t("thShareEvents"), num: true, f: (r) => `${nf1.format(total ? (100 * r.events) / total : 0)} %` },
       { t: t("thAttendance"), num: true, f: (r) => nf.format(r.players) },
       { t: t("thAvgPlayers"), num: true, f: (r) => (r.avg ? nf1.format(r.avg) : "–") },
     ], rows);
-    const slider = zoom && MONTHS.length > 12;
-    chart(`${p}-fmt-chart`).setOption({
-      animationDuration: 500, grid: { ...tintGrid(C.cat[1]), top: legendRoom(`${p}-fmt-chart`, rows.map((r) => fmtName(r.key)), 36), bottom: slider ? 60 : 30 },
+  }
+  // events per month as stacked bars, one series per group of events (rows: name, color, ev = event indices)
+  function stackChart(id, rows, stack, slider, style = {}) {
+    const c = chart(id);
+    c.setOption({
+      animationDuration: 500, grid: { ...tintGrid(C.cat[1]), top: legendRoom(id, rows.map((r) => r.name), 36), bottom: slider ? 60 : 30 },
       dataZoom: slider ? [zoomSlider()] : [],
       tooltip: { ...tooltip(), trigger: "axis", axisPointer: { type: "shadow" } },
       legend: { top: 0, right: 0, textStyle: { color: C.ink2 }, itemWidth: 12, itemHeight: 12 },
       xAxis: { ...timeAxis(), boundaryGap: true }, yAxis: valueAxis(C.cat[1], { minInterval: 1 }),
       series: rows.map((r) => {
         const counts = {};
-        for (const i of idx) if (F[i] === r.key) { const k = E.date[i].slice(0, 7); counts[k] = (counts[k] || 0) + 1; }
-        return { name: fmtName(r.key), type: "bar", stack: "f", barMaxWidth: 28, data: MONTHS.map((k) => counts[k] || 0),
-          itemStyle: { color: fmtColor(r.key), borderColor: C.panel, borderWidth: 2 } };
+        for (const i of r.ev) { const k = E.date[i].slice(0, 7); counts[k] = (counts[k] || 0) + 1; }
+        return { name: r.name, type: "bar", stack, barMaxWidth: 28, data: MONTHS.map((k) => counts[k] || 0),
+          itemStyle: { color: r.color, borderColor: C.panel, borderWidth: 2, ...style } };
       }),
     }, true);
-    fitStackBorders(chart(`${p}-fmt-chart`), `${p}-fmt-chart`);
+    fitStackBorders(c, id);
+    return c;
   }
 
   // Grand Tournaments (16+ players, 4+ rounds; E.gt from the generator): GT vs other events per month
@@ -626,35 +638,12 @@
     const panel = $("ev-gt-panel");
     panel.hidden = !HAS_GT;
     if (panel.hidden) return;
-    const rows = [[1, t("gtRow"), C.cat[0]], [0, t("gtOther"), C.other]].map(([g, name, color]) => {
-      const ev = idx.filter((i) => E.gt[i] === g), withP = ev.filter((i) => E.players[i]);
-      const players = withP.reduce((a, i) => a + E.players[i], 0);
-      return { g, name, color, ev, events: ev.length, players, avg: withP.length ? players / withP.length : null };
-    });
-    const total = idx.length, max = Math.max(1, ...rows.map((r) => r.events));
+    const rows = [[1, t("gtRow"), C.cat[0]], [0, t("gtOther"), C.other]].map(([g, name, color]) => ({ g, name, color,
+      ...groupRow(idx.filter((i) => E.gt[i] === g)) }));
+    const total = idx.length;
     $("ev-gt-led").textContent = `${nf.format(rows[0].events)} (${nf1.format(total ? (100 * rows[0].events) / total : 0)} %)`;
-    table($("ev-gt-table"), [
-      { t: t("thType"), cls: "name", f: (r) => `<span class="sw" style="background:${r.color}"></span>${esc(r.name)}` },
-      { t: t("thEvents"), num: true, f: (r) => `${bar(r.events, max, r.color)}${nf.format(r.events)}` },
-      { t: t("thShareEvents"), num: true, f: (r) => `${nf1.format(total ? (100 * r.events) / total : 0)} %` },
-      { t: t("thAttendance"), num: true, f: (r) => nf.format(r.players) },
-      { t: t("thAvgPlayers"), num: true, f: (r) => (r.avg ? nf1.format(r.avg) : "–") },
-    ], rows.filter((r) => r.events));
-    const slider = MONTHS.length > 12;
-    chart("ev-gt-chart").setOption({
-      animationDuration: 500, grid: { ...tintGrid(C.cat[1]), top: legendRoom("ev-gt-chart", rows.filter((r) => r.events).map((r) => r.name), 36), bottom: slider ? 60 : 30 },
-      dataZoom: slider ? [zoomSlider()] : [],
-      tooltip: { ...tooltip(), trigger: "axis", axisPointer: { type: "shadow" } },
-      legend: { top: 0, right: 0, textStyle: { color: C.ink2 }, itemWidth: 12, itemHeight: 12 },
-      xAxis: { ...timeAxis(), boundaryGap: true }, yAxis: valueAxis(C.cat[1], { minInterval: 1 }),
-      series: rows.filter((r) => r.events).map((r) => {
-        const counts = {};
-        for (const i of r.ev) { const k = E.date[i].slice(0, 7); counts[k] = (counts[k] || 0) + 1; }
-        return { name: r.name, type: "bar", stack: "g", barMaxWidth: 28, data: MONTHS.map((k) => counts[k] || 0),
-          itemStyle: { color: r.color, borderColor: C.panel, borderWidth: 2 } };
-      }),
-    }, true);
-    fitStackBorders(chart("ev-gt-chart"), "ev-gt-chart");
+    groupTable($("ev-gt-table"), t("thType"), rows.filter((r) => r.events), total);
+    stackChart("ev-gt-chart", rows.filter((r) => r.events), "g", MONTHS.length > 12);
   }
 
   function renderEvents(idx) {
@@ -665,37 +654,25 @@
       movingAvgLine(),
     ], C.cat[0], { y: { minInterval: 1 }, zoom: true, closedOnly: true });
 
-    const split = $("ev-split-panel");
-    split.hidden = !!state.country;
-    if (!state.country) {
-      $("ev-split-title").textContent = state.cont ? t("byCountry") : t("byContinent");
-      const rows = childRows(idx), colorOf = childColors(rows);
-      const keys = state.cont ? rows.slice(0, 5).map((r) => r.key) : CONT_ORDER.filter((k) => rows.some((r) => r.key === k));
-      const rest = rows.filter((r) => !keys.includes(r.key)).map((r) => r.key);
-      const groups = keys.map((k) => ({ name: childName(k), key: k, keys: [k], color: colorOf(k) }));
-      if (rest.length) groups.push({ name: state.cont ? t("otherCountries") : t("otherOnline"), key: null, keys: rest, color: C.other });
-      const c = chart("ev-split-chart");
-      c.setOption({
-        animationDuration: 500, grid: { ...tintGrid(C.cat[1]), top: legendRoom("ev-split-chart", groups.map((g) => g.name), 36), bottom: MONTHS.length > 12 ? 60 : 30 },
-        dataZoom: MONTHS.length > 12 ? [zoomSlider()] : [],
-        tooltip: { ...tooltip(), trigger: "axis", axisPointer: { type: "shadow" } },
-        legend: { top: 0, right: 0, textStyle: { color: C.ink2 }, itemWidth: 12, itemHeight: 12 },
-        xAxis: { ...timeAxis(), boundaryGap: true }, yAxis: valueAxis(C.cat[1], { minInterval: 1 }),
-        series: groups.map((g) => {
-          const counts = {};
-          for (const i of idx) if (g.keys.includes(childKey(i))) { const k = E.date[i].slice(0, 7); counts[k] = (counts[k] || 0) + 1; }
-          return { name: g.name, type: "bar", stack: "s", barMaxWidth: 28, data: MONTHS.map((k) => counts[k] || 0),
-            itemStyle: { color: g.color, borderColor: C.panel, borderWidth: 2, borderRadius: 0 } };
-        }),
-      }, true);
-      fitStackBorders(c, "ev-split-chart");
-      c.off("click");
-      c.on("click", (p) => { const g = groups[p.seriesIndex]; if (g && g.key) drill(g.key); });
-    }
+    $("ev-split-panel").hidden = !!state.country;
+    if (!state.country) renderSplit(idx);
     renderMap(idx);
     renderFormats(idx, "ev", true);
     renderGT(idx);
     renderEventList(idx);
+  }
+  // events per month by continent (the world) or by country (a continent: the 5 with most events and the others)
+  function renderSplit(idx) {
+    $("ev-split-title").textContent = state.cont ? t("byCountry") : t("byContinent");
+    const rows = childRows(idx), colorOf = childColors(rows);
+    const keys = state.cont ? rows.slice(0, 5).map((r) => r.key) : CONT_ORDER.filter((k) => rows.some((r) => r.key === k));
+    const rest = rows.filter((r) => !keys.includes(r.key)).map((r) => r.key);
+    const groups = keys.map((k) => ({ name: childName(k), key: k, keys: [k], color: colorOf(k) }));
+    if (rest.length) groups.push({ name: state.cont ? t("otherCountries") : t("otherOnline"), key: null, keys: rest, color: C.other });
+    groups.forEach((g) => { g.ev = idx.filter((i) => g.keys.includes(childKey(i))); });
+    const c = stackChart("ev-split-chart", groups, "s", MONTHS.length > 12, { borderRadius: 0 });
+    c.off("click");
+    c.on("click", (p) => { const g = groups[p.seriesIndex]; if (g && g.key) drill(g.key); });
   }
   function renderEventList(idx) {
     const q = state.search.trim().toLowerCase();
@@ -774,21 +751,14 @@
     const min = minFor(all);
     $("fa-min-auto").textContent = min < state.minN ? t("minAuto", { n: min }) : "";
     factionTable($("fa-table"), list, false);
+    renderFactionScatter(list);
+    renderFactionDetail(idx, all.find((s) => s.f === state.faction), vsCls);
+  }
 
-    // labels: the selected faction, the 8 most played and the 3 with the highest win rate. Overlapping
-    // labels are hidden in data order (all points have the same size), so the data starts with them.
-    const labelOrder = [state.faction, ...list.slice().sort((a, b) => b.n - a.n).slice(0, 8).map((s) => s.f),
-      ...list.filter((s) => s.wr != null).sort((a, b) => b.wr - a.wr).slice(0, 3).map((s) => s.f)];
-    const top = new Set(labelOrder);
-    const rank = (f) => (top.has(f) ? labelOrder.indexOf(f) : labelOrder.length);
+  // popularity (log axis) × win rate of the factions in the table
+  function renderFactionScatter(list) {
     const c = chart("fa-scatter");
-    // the popularity axis starts a little before the least played faction (not at the slider minimum)
-    const ns = list.filter((s) => s.wr != null).map((s) => s.n);
-    const xMin = ns.length ? Math.max(1, Math.floor(Math.min(...ns) * 0.8)) : 1, xMax = ns.length ? Math.ceil(Math.max(...ns) * 1.2) : 10;
-    // round labels between the ends (1-2-5, or 1-2-3-5-7 when the range is short)
-    const steps = Math.log10(xMax / xMin) > 1.2 ? [1, 2, 5] : [1, 2, 3, 5, 7], xTicks = [];
-    for (let e = Math.floor(Math.log10(xMin)); e <= Math.ceil(Math.log10(xMax)); e++)
-      for (const st of steps) { const v = st * 10 ** e; if (v >= xMin && v <= xMax) xTicks.push(v); }
+    const x = scatterAxis(list);
     // phones: the labels inside the same margin on both sides, so the chart uses the width and sits in the middle
     const narrow = $("fa-scatter").clientWidth < 600;
     c.setOption({
@@ -797,27 +767,55 @@
         return `<b>${esc(s.name)}</b><br>${t("tipEntries")}: ${nf.format(s.n)} (${nf1.format(s.share)} %)<br>${t("tipWinRate")}: ${nf1.format(s.wr)} %` +
           `<br>${t("tipPct")}: ${s.pct == null ? "–" : nf1.format(s.pct)}<br>${t("tipFirsts")}: ${s.first}`; } },
       xAxis: { type: "log", name: t("axisPopularity"), nameLocation: "middle", nameGap: 28, nameTextStyle: { color: C.muted },
-        axisLabel: { color: C.ink2, customValues: xTicks, formatter: (v) => nf.format(v) }, axisTick: { customValues: xTicks },
-        splitLine: { lineStyle: { color: C.grid } }, min: xMin, max: xMax },
+        axisLabel: { color: C.ink2, customValues: x.ticks, formatter: (v) => nf.format(v) }, axisTick: { customValues: x.ticks },
+        splitLine: { lineStyle: { color: C.grid } }, min: x.min, max: x.max },
       yAxis: valueAxis(C.cat[1], { name: t("axisWinRate"), nameTextStyle: { color: C.muted, align: narrow ? "left" : "center" }, scale: true }),
-      series: [{ type: "scatter", symbolSize: 11, labelLayout: { hideOverlap: true },
-        data: list.filter((s) => s.wr != null).sort((a, b) => rank(a.f) - rank(b.f)).map((s) => ({ value: [s.n, +s.wr.toFixed(1)], s,
-          itemStyle: { color: s.f === state.faction ? C.cat[2] : C.cat[1], borderColor: C.panel, borderWidth: 2,
-            shadowBlur: C.glow, shadowColor: hexA(s.f === state.faction ? C.cat[2] : C.cat[1], 0.6) },
-          label: { show: top.has(s.f) || s.f === state.faction, formatter: s.name,
-            // points in the right quarter (narrow charts: right half) get the label on the left, so it is not cut off
-            position: Math.log(s.n / xMin) / Math.log(xMax / xMin) > (narrow ? 0.5 : 0.75) ? "left" : "right", color: C.ink2, fontSize: 11 } })),
+      series: [{ type: "scatter", symbolSize: 11, labelLayout: { hideOverlap: true }, data: scatterPoints(list, x, narrow),
         markLine: { silent: true, symbol: "none", lineStyle: { color: C.muted, type: "dashed" }, label: { color: C.muted, formatter: "50 %", position: narrow ? "insideEndTop" : "end" }, data: [{ yAxis: 50 }] } }],
     }, true);
     c.off("click");
     c.on("click", (p) => { state.faction = p.data.s.f; render(); });
+  }
+  // the popularity axis: it starts a little before the least played faction (not at the slider minimum), with round
+  // labels between the ends (1-2-5, or 1-2-3-5-7 when the range is short)
+  function scatterAxis(list) {
+    const ns = list.filter((s) => s.wr != null).map((s) => s.n);
+    const min = ns.length ? Math.max(1, Math.floor(Math.min(...ns) * 0.8)) : 1, max = ns.length ? Math.ceil(Math.max(...ns) * 1.2) : 10;
+    const steps = Math.log10(max / min) > 1.2 ? [1, 2, 5] : [1, 2, 3, 5, 7], ticks = [];
+    for (let e = Math.floor(Math.log10(min)); e <= Math.ceil(Math.log10(max)); e++)
+      for (const st of steps) { const v = st * 10 ** e; if (v >= min && v <= max) ticks.push(v); }
+    return { min, max, ticks };
+  }
+  function scatterPoints(list, x, narrow) {
+    // labels: the selected faction, the 8 most played and the 3 with the highest win rate. Overlapping
+    // labels are hidden in data order (all points have the same size), so the data starts with them.
+    const labelOrder = [state.faction, ...list.slice().sort((a, b) => b.n - a.n).slice(0, 8).map((s) => s.f),
+      ...list.filter((s) => s.wr != null).sort((a, b) => b.wr - a.wr).slice(0, 3).map((s) => s.f)];
+    const top = new Set(labelOrder);
+    const rank = (f) => (top.has(f) ? labelOrder.indexOf(f) : labelOrder.length);
+    return list.filter((s) => s.wr != null).sort((a, b) => rank(a.f) - rank(b.f)).map((s) => ({ value: [s.n, +s.wr.toFixed(1)], s,
+      itemStyle: { color: s.f === state.faction ? C.cat[2] : C.cat[1], borderColor: C.panel, borderWidth: 2,
+        shadowBlur: C.glow, shadowColor: hexA(s.f === state.faction ? C.cat[2] : C.cat[1], 0.6) },
+      label: { show: top.has(s.f) || s.f === state.faction, formatter: s.name,
+        // points in the right quarter (narrow charts: right half) get the label on the left, so it is not cut off
+        position: Math.log(s.n / x.min) / Math.log(x.max / x.min) > (narrow ? 0.5 : 0.75) ? "left" : "right", color: C.ink2, fontSize: 11 } }));
+  }
 
-    const det = $("fa-detail");
-    const sel = all.find((s) => s.f === state.faction);
-    det.hidden = !sel;
+  // the selected faction `sel` (none: hidden): its share of the entries and its win rate per month
+  function renderFactionDetail(idx, sel, vsCls) {
+    $("fa-detail").hidden = !sel;
     if (!sel) return;
     $("fa-detail-title").textContent = sel.name;
     window.I18N.setText($("fa-detail-led"), plural("entriesN", sel.n, nf.format(sel.n)), nf.format(sel.n));
+    const { tot, mine, w, g } = factionMonths(idx, sel.f, vsCls);
+    const pctFmt = (v) => (v == null ? "–" : `${nf1.format(v)} %`);
+    lineChart("fa-share-chart", [glowLine(t("seriesShare"), MONTHS.map((k) => (tot[k] ? +((100 * (mine[k] || 0)) / tot[k]).toFixed(1) : null)), C.cat[3], { showSymbol: true })],
+      C.cat[3], { fmt: pctFmt });
+    lineChart("fa-wr-chart", [glowLine(t("seriesWinRate"), MONTHS.map((k) => (g[k] >= 6 ? +((100 * w[k]) / g[k]).toFixed(1) : null)), C.cat[1], { showSymbol: true })],
+      C.cat[1], { fmt: pctFmt, y: { min: 0, max: 100 } });
+  }
+  // per month: entries of all factions (tot) and of faction `f` (mine), its wins + draws / 2 (w) and games (g)
+  function factionMonths(idx, f, vsCls) {
     const inSet = new Uint8Array(E.name.length);
     for (const i of idx) inSet[i] = 1;
     const tot = {}, mine = {}, w = {}, g = {};
@@ -825,17 +823,13 @@
       if (!inSet[R.e[j]] || R.f[j] < 0) continue;
       const k = E.date[R.e[j]].slice(0, 7);
       tot[k] = (tot[k] || 0) + 1;
-      if (R.f[j] !== sel.f) continue;
+      if (R.f[j] !== f) continue;
       mine[k] = (mine[k] || 0) + 1;
       const [ww, tt, ll] = vsCls ? [R.wc[j], R.tc[j], R.lc[j]] : [R.w[j], R.t[j], R.l[j]];
       w[k] = (w[k] || 0) + ww + tt / 2;
       g[k] = (g[k] || 0) + ww + tt + ll;
     }
-    const pctFmt = (v) => (v == null ? "–" : `${nf1.format(v)} %`);
-    lineChart("fa-share-chart", [glowLine(t("seriesShare"), MONTHS.map((k) => (tot[k] ? +((100 * (mine[k] || 0)) / tot[k]).toFixed(1) : null)), C.cat[3], { showSymbol: true })],
-      C.cat[3], { fmt: pctFmt });
-    lineChart("fa-wr-chart", [glowLine(t("seriesWinRate"), MONTHS.map((k) => (g[k] >= 6 ? +((100 * w[k]) / g[k]).toFixed(1) : null)), C.cat[1], { showSymbol: true })],
-      C.cat[1], { fmt: pctFmt, y: { min: 0, max: 100 } });
+    return { tot, mine, w, g };
   }
 
   // podium = placed 1st–3rd at an event; bars: the 15 factions with most podiums, table: all of them
@@ -854,7 +848,9 @@
       { t: t("thPodiumRate"), num: true, f: (r) => (r.podRate == null ? "–" : `${nf1.format(r.podRate)} %`) },
       { t: t("thOccurrences"), num: true, f: (r) => nf.format(r.n) },
     ], list, (r) => { state.faction = r.f; render(); }, state.faction);
-    const top = list.slice(0, 15).reverse();   // horizontal bars: the best at the top
+    renderPodiumChart(list.slice(0, 15).reverse());   // horizontal bars: the best at the top
+  }
+  function renderPodiumChart(top) {
     const places = [["first", t("seriesFirst"), C.gold], ["second", t("seriesSecond"), C.other], ["third", t("seriesThird"), C.cat[2]]];
     const c = chart("fa-pod-chart");
     c.setOption({
@@ -981,137 +977,93 @@
   function renderMap(idx) {
     if (!window.WORLD_GEO || !window.echarts) return;
     if (!mapReady) { echarts.registerMap("world", window.WORLD_GEO); mapReady = true; }
-    const counts = {};
-    let online = 0;
-    for (const i of idx) { const k = E.country[i]; if (MAP_ISO.has(k)) counts[k] = (counts[k] || 0) + 1; else online++; }
-    // a country is selected: circles per town instead of the coloured country (D.places = [name, lat, lon])
-    const cities = state.country && D.places && E.place ? {} : null;
-    let noTown = 0;
-    if (cities) for (const i of idx) { const p = E.place[i]; if (p >= 0) cities[p] = (cities[p] || 0) + 1; else if (MAP_ISO.has(E.country[i])) noTown++; }
+    const m = mapCounts(idx);
     // the world / a continent can be coloured by events per million inhabitants (countries with ≥ POP_MIN million)
     $("ev-map-mode").hidden = !!state.country;
     $("ev-map-mode").querySelectorAll("button").forEach((b) => b.classList.toggle("on", (b.dataset.m === "pc") === state.mapPerCapita));
-    const pop = popOf;
-    const perCap = !state.country && state.mapPerCapita;
-    const pcValue = (iso) => (perCapitaOk(iso, counts[iso]) ? counts[iso] / pop(iso) : null);
-    const values = perCap ? Object.keys(counts).map(pcValue).filter((v) => v != null) : Object.values(cities || counts);
-    const max = Math.max(0, ...values);
-    const bins = perCap ? PC_BINS.filter(([a], i) => i === 0 || a <= max) : MAP_BINS.filter(([a]) => a <= Math.max(1, max));
-    // one hue, light → dark (sequential); in dark mode the strongest bin is the brightest
-    // (blue mixed with the panel colour for low counts, with the text colour for the highest ones)
+    m.perCap = !state.country && state.mapPerCapita;
+    m.pcValue = (iso) => (perCapitaOk(iso, m.counts[iso]) ? m.counts[iso] / popOf(iso) : null);
+    const values = m.perCap ? Object.keys(m.counts).map(m.pcValue).filter((v) => v != null) : Object.values(m.cities || m.counts);
+    m.max = Math.max(0, ...values);
+    const bins = m.perCap ? PC_BINS.filter(([a], i) => i === 0 || a <= m.max) : MAP_BINS.filter(([a]) => a <= Math.max(1, m.max));
+    mapNotes(m, values.length);
+    m.view = state.country ? (m.cities ? countryView(state.country, 0.85, 40, true) : countryView(state.country)) : state.cont ? MAP_VIEW[state.cont] : null;
+    const c = chart("ev-map");
+    m.visualMap = mapLegend(bins, m.perCap, m.cities);
+    m.layout = mapLayout(m.view, bins.length);
+    if (m.cities) renderTownMap(c, m);
+    else renderCountryMap(c, m);
+  }
+  // events per country on the map (counts), the online ones; a country selected: per town (cities, D.places =
+  // [name, lat, lon]) and the events without a town
+  function mapCounts(idx) {
+    const counts = {};
+    let online = 0, noTown = 0;
+    for (const i of idx) { const k = E.country[i]; if (MAP_ISO.has(k)) counts[k] = (counts[k] || 0) + 1; else online++; }
+    // a country is selected: circles per town instead of the coloured country
+    const cities = state.country && D.places && E.place ? {} : null;
+    if (cities) for (const i of idx) { const p = E.place[i]; if (p >= 0) cities[p] = (cities[p] || 0) + 1; else if (MAP_ISO.has(E.country[i])) noTown++; }
+    return { counts, cities, online, noTown };
+  }
+  // the map's title led (towns / countries) and the note below it
+  function mapNotes(m, n) {
+    const nc = Object.keys(m.counts).length;
+    $("ev-map-led").textContent = m.cities ? plural("townsN", n, nf.format(n)) : plural("countriesN", nc, nf.format(nc));
+    // without a touch screen: how to zoom by the wheel, with the modifier of this platform only (Cmd on a Mac, else Ctrl)
+    const wheelHint = navigator.maxTouchPoints > 0 || matchMedia("(any-pointer: coarse)").matches ? ""
+      : " " + t("mapWheelZoom", { key: /Mac/.test(navigator.platform) ? "Cmd ⌘" : "Ctrl" });
+    $("ev-map-note").textContent = (m.cities ? t("noteMapTowns") + (m.noTown ? " " + t("mapNoTown", { n: nf.format(m.noTown) }) : "")
+      : (m.perCap ? t("noteMapPerCapita", { n: capitaMinEvents() }) : t("noteMap")) + (m.online ? " " + t("mapOnline", { n: nf.format(m.online) }) : "")) + wheelHint;
+  }
+  // the legend: one hue, light → dark (sequential); in dark mode the strongest bin is the brightest
+  // (blue mixed with the panel colour for low counts, with the text colour for the highest ones)
+  function mapLegend(bins, perCap, cities) {
     const shade = (i) => {
       const x = bins.length > 1 ? i / (bins.length - 1) : 1;
       return x <= 0.6 ? mixHex(C.cat[1], C.panel, 0.4 + (0.6 * x) / 0.6) : mixHex(C.cat[1], C.ink, 1 - (0.55 * (x - 0.6)) / 0.4);
     };
-    $("ev-map-led").textContent = cities ? plural("townsN", values.length, nf.format(values.length))
-      : plural("countriesN", Object.keys(counts).length, nf.format(Object.keys(counts).length));
-    // without a touch screen: how to zoom by the wheel, with the modifier of this platform only (Cmd on a Mac, else Ctrl)
-    const wheelHint = navigator.maxTouchPoints > 0 || matchMedia("(any-pointer: coarse)").matches ? ""
-      : " " + t("mapWheelZoom", { key: /Mac/.test(navigator.platform) ? "Cmd ⌘" : "Ctrl" });
-    $("ev-map-note").textContent = (cities ? t("noteMapTowns") + (noTown ? " " + t("mapNoTown", { n: nf.format(noTown) }) : "")
-      : (perCap ? t("noteMapPerCapita", { n: capitaMinEvents() }) : t("noteMap")) + (online ? " " + t("mapOnline", { n: nf.format(online) }) : "")) + wheelHint;
-    const view = state.country ? (cities ? countryView(state.country, 0.85, 40, true) : countryView(state.country)) : state.cont ? MAP_VIEW[state.cont] : null;
-    const c = chart("ev-map");
-    const narrow = $("ev-map").clientWidth < 600;   // phones: the legend goes below the map
-    const visualMap = { type: "piecewise", left: 0, bottom: 0, orient: "vertical", itemWidth: 14, itemHeight: 10, itemGap: 4,
+    return { type: "piecewise", left: 0, bottom: 0, orient: "vertical", itemWidth: 14, itemHeight: 10, itemGap: 4,
       textStyle: { color: C.ink2 }, showLabel: true, ...(cities ? { seriesIndex: 0 } : {}),
       pieces: bins.map(([a, b], i) => (perCap
         ? { gte: a, lt: b === Infinity ? undefined : b, color: shade(i),
           label: b === Infinity ? `${nfv(a)}+` : a === 0 ? `< ${nfv(b)}` : `${nfv(a)}–${nfv(b)}` }
         : { min: a, max: b === Infinity ? undefined : b, color: shade(i),
           label: b === Infinity ? `${a}+` : a === b ? `${a}` : `${a}–${b}` })), outOfRange: { color: C.edge } };
+  }
+  // where the map is drawn (`view`: [centre, zoom] or none = the whole world; `nBins`: the legend's rows)
+  function mapLayout(view, nBins) {
+    const narrow = $("ev-map").clientWidth < 600;   // phones: the legend goes below the map
     // phones, the whole world: the map in the middle between the top and the legend (bins × ~15 px) below it
-    const mapMid = view ? "30%" : Math.round(($("ev-map").clientHeight - bins.length * 15) / 2);
-    const layout = { roam: true,...(narrow ? { layoutCenter: ["50%", mapMid], layoutSize: "100%" } : {}), nameProperty: "name",
+    const mapMid = view ? "30%" : Math.round(($("ev-map").clientHeight - nBins * 15) / 2);
+    return { roam: true,...(narrow ? { layoutCenter: ["50%", mapMid], layoutSize: "100%" } : {}), nameProperty: "name",
       center: view ? view[0] : narrow ? undefined : [12, 18], zoom: view ? view[1] : narrow ? 1 : 1.15, scaleLimit: { min: 1, max: 40 },
       itemStyle: { areaColor: C.edge, borderColor: C.panel, borderWidth: 0.6 } };
-    const eventsText = (n) => plural("eventsN", n, nf.format(n));
-    // the country's mainland box (+8 %) fitted into the chart, whatever the chart's shape (a centre and zoom
-    // assumed a wide map and left a tall phone map mostly empty). The proportions are kept: east–west
-    // degrees are shortened by cos(latitude) like on a usual map, and the size is computed here, because
-    // ECharts stretches the map when it is given all four edges.
-    // rect = [left, top, width, height] in px (default: the whole chart minus 8 px around)
+  }
+  const mapEventsText = (n) => plural("eventsN", n, nf.format(n));
+  // the country's mainland box (+8 %) fitted into the chart, whatever the chart's shape (a centre and zoom
+  // assumed a wide map and left a tall phone map mostly empty). The proportions are kept: east–west
+  // degrees are shortened by cos(latitude) like on a usual map, and the size is computed here, because
+  // ECharts stretches the map when it is given all four edges.
+  // rect = [left, top, width, height] in px (default: the whole chart minus 8 px around)
+  function fitBox([x0, x1, y0, y1], rect) {
     const mapEl = $("ev-map");
-    const fitBox = ([x0, x1, y0, y1], rect = [8, 8, mapEl.clientWidth - 16, mapEl.clientHeight - 16]) => {
-      const px = 0.08 * (x1 - x0), py = 0.08 * (y1 - y0);
-      const aspectScale = Math.cos((((y0 + y1) / 2) * Math.PI) / 180);
-      const aspect = ((x1 - x0 + 2 * px) * aspectScale) / (y1 - y0 + 2 * py);   // width / height on screen
-      const [L, T, W, H] = rect;
-      return { boundingCoords: [[x0 - px, y1 + py], [x1 + px, y0 - py]], aspectScale, center: undefined, zoom: 1,
-        layoutCenter: [L + W / 2, T + H / 2], layoutSize: aspect >= 1 ? Math.min(W, H * aspect) : Math.min(H, W / aspect) };
-    };
-    if (cities) {
-      // circle area ∝ number of events; the biggest towns are drawn first so small ones stay on top
-      const size = (n) => 6 + 30 * Math.sqrt(n / Math.max(1, max));
-      const data = Object.entries(cities).sort((a, b) => b[1] - a[1])
-        .map(([p, n]) => ({ name: D.places[p][0], value: [D.places[p][2], D.places[p][1], n] }));
-      // the main group (most events, else the biggest) and insets: other groups with events + ALWAYS_INSET
-      const groups = countryClusters(state.country).map((g) => ({ ...g, n: data.reduce((a, d) => a + (inBox(g.box, d.value[0], d.value[1]) ? d.value[2] : 0), 0) }));
-      const main = groups.reduce((a, g) => (!a || g.n > a.n || (g.n === a.n && g.area > a.area) ? g : a), null);
-      const always = ALWAYS_INSET[state.country] || [];
-      const insets = groups.filter((g) => g !== main && (g.n || always.some(([x, y]) => inBox(g.box, x, y))))
-        .sort((a, b) => b.n - a.n).slice(0, 3);
-      // insets in a strip: on the left of a wide map, at the top of a tall one (the legend is at the bottom left)
-      const W = mapEl.clientWidth - 16, H = mapEl.clientHeight - 16, wide = W >= H, gapPx = 8;
-      const rowW = W - 48;   // a tall map's inset row leaves room for the zoom buttons on the right
-      const strip = insets.length ? Math.round(wide ? Math.min(0.24 * W, 240) : Math.min(0.24 * H, 150)) : 0;
-      const mainRect = wide ? [8 + strip + (strip ? gapPx : 0), 8, W - strip - (strip ? gapPx : 0), H]
-        : [8, 8 + strip + (strip ? gapPx : 0), W, H - strip - (strip ? gapPx : 0)];
-      // each frame shaped like its inset (width / height on screen, as in fitBox); wide maps stack them from the
-      // bottom left, tall ones put them side by side from the top left
-      const shape = ([x0, x1, y0, y1]) => ((x1 - x0) * 1.16 * Math.cos((((y0 + y1) / 2) * Math.PI) / 180)) / ((y1 - y0) * 1.16);
-      const slots = [];
-      let pos = wide ? 8 + H : 8;
-      for (const g of insets) {
-        const a = shape(g.box);
-        if (wide) {
-          const h = Math.min(H / insets.length - gapPx, (strip - 12) / a + 12);
-          pos -= h;
-          slots.push([8, pos, strip, h]);
-          pos -= gapPx;
-        } else {
-          const w = Math.min(rowW / insets.length - gapPx, (strip - 12) * a + 12);
-          slots.push([pos, 8, w, strip]);
-          pos += w + gapPx;
-        }
-      }
-      for (const g of insets) if (!insetMaps.has(g.map)) {
-        echarts.registerMap(g.map, { type: "FeatureCollection", features: [{ type: "Feature", properties: { name: state.country },
-          geometry: { type: "MultiPolygon", coordinates: g.polys } }] });
-        insetMaps.add(g.map);
-      }
-      const countryStyle = { areaColor: mixHex(C.cat[1], C.panel, 0.12), borderColor: C.ink2, borderWidth: 1 };
-      const inMain = (d) => !insets.some((g) => inBox(g.box, d.value[0], d.value[1]));
-      // the main map's circles stay under the inset frames (z 5) when it is zoomed or moved, the insets' above them
-      const scatter = (geoIndex, rows) => ({ type: "scatter", coordinateSystem: "geo", geoIndex, z: geoIndex ? 7 : 2, data: rows, symbolSize: (v) => size(v[2]),
-        itemStyle: { opacity: 0.85, borderColor: C.panel, borderWidth: 1 }, emphasis: { scale: 1.15 } });
-      c.setOption({
-        animation: false,
-        tooltip: { ...tooltip(), trigger: "item", formatter: (p) => p.componentType === "series"
-          ? `<b>${esc(p.name)}</b><br>${eventsText(p.value[2])}`
-          : `<b>${esc(mapCountryName(p.name))}</b><br>${eventsText(counts[p.name] || 0)}` },
-        // the legend goes to the right when the insets take the left side
-        visualMap: { ...visualMap, dimension: 2, seriesIndex: [0, ...insets.map((g, i) => i + 1)], ...(insets.length && wide ? { left: "right" } : {}) },
-        geo: [{ map: "world", ...layout, ...(main ? fitBox(main.box, mainRect) : view && view[2] ? fitBox(view[2]) : {}), selectedMode: false, silent: false,
-          emphasis: { disabled: true }, tooltip: { show: true }, regions: [{ name: state.country, itemStyle: countryStyle }] },
-        ...insets.map((g, i) => ({ map: g.map, ...fitBox(g.box, [slots[i][0] + 6, slots[i][1] + 6, slots[i][2] - 12, slots[i][3] - 12]),
-          roam: false, silent: true, z: 6, itemStyle: countryStyle }))],
-        // the inset frames cover the main map below them
-        graphic: insets.map((g, i) => ({ type: "rect", z: 5, shape: { x: slots[i][0], y: slots[i][1], width: slots[i][2], height: slots[i][3], r: 6 },
-          style: { fill: C.panel, stroke: C.edge, lineWidth: 1 } })),
-        series: [scatter(0, main ? data.filter(inMain) : data),
-          ...insets.map((g, i) => scatter(i + 1, data.filter((d) => inBox(g.box, d.value[0], d.value[1]))))],
-      }, true);
-      c.off("click");
-      return;
-    }
+    const px = 0.08 * (x1 - x0), py = 0.08 * (y1 - y0);
+    const aspectScale = Math.cos((((y0 + y1) / 2) * Math.PI) / 180);
+    const aspect = ((x1 - x0 + 2 * px) * aspectScale) / (y1 - y0 + 2 * py);   // width / height on screen
+    const [L, T, W, H] = rect || [8, 8, mapEl.clientWidth - 16, mapEl.clientHeight - 16];
+    return { boundingCoords: [[x0 - px, y1 + py], [x1 + px, y0 - py]], aspectScale, center: undefined, zoom: 1,
+      layoutCenter: [L + W / 2, T + H / 2], layoutSize: aspect >= 1 ? Math.min(W, H * aspect) : Math.min(H, W / aspect) };
+  }
+  // the world or a continent: countries coloured by their events (or events per million inhabitants)
+  function renderCountryMap(c, m) {
+    const { counts, perCap, pcValue } = m;
     c.setOption({
       animation: false,
-      tooltip: { ...tooltip(), trigger: "item", formatter: (p) => `<b>${esc(mapCountryName(p.name))}</b><br>${eventsText(counts[p.name] || 0)}`
+      tooltip: { ...tooltip(), trigger: "item", formatter: (p) => `<b>${esc(mapCountryName(p.name))}</b><br>${mapEventsText(counts[p.name] || 0)}`
         + (perCap && counts[p.name] ? `<br>${pcValue(p.name) != null ? t("mapPerMillion", { n: nf1.format(pcValue(p.name)) })
-          : pop(p.name) >= POP_MIN ? t("mapFewEvents", { n: capitaMinEvents() }) : t("mapSmallCountry")}` : "") },
-      visualMap,
-      series: [{ type: "map", map: "world", ...layout, selectedMode: false,
+          : popOf(p.name) >= POP_MIN ? t("mapFewEvents", { n: capitaMinEvents() }) : t("mapSmallCountry")}` : "") },
+      visualMap: m.visualMap,
+      series: [{ type: "map", map: "world", ...m.layout, selectedMode: false,
         emphasis: { label: { show: false }, itemStyle: { areaColor: C.accent } },
         data: Object.entries(counts).filter(([name]) => !perCap || pcValue(name) != null).map(([name, n]) => ({ name, value: perCap ? pcValue(name) : n,
           itemStyle: name === state.country ? { borderColor: C.ink, borderWidth: 1.5 } : undefined })) }],
@@ -1122,6 +1074,87 @@
       state.cont = contOf(p.name); state.country = p.name; state.faction = null;
       render();
     });
+  }
+  // a country: a circle per town (area ∝ events), the main group of its polygons and insets for the others
+  function renderTownMap(c, m) {
+    // the biggest towns are drawn first so small ones stay on top
+    const data = Object.entries(m.cities).sort((a, b) => b[1] - a[1])
+      .map(([p, n]) => ({ name: D.places[p][0], value: [D.places[p][2], D.places[p][1], n] }));
+    const { main, insets } = townGroups(data);
+    const mapEl = $("ev-map");
+    const { slots, mainRect, wide } = insetSlots(insets, mapEl.clientWidth - 16, mapEl.clientHeight - 16);
+    registerInsets(insets);
+    const countryStyle = { areaColor: mixHex(C.cat[1], C.panel, 0.12), borderColor: C.ink2, borderWidth: 1 };
+    const inMain = (d) => !insets.some((g) => inBox(g.box, d.value[0], d.value[1]));
+    c.setOption({
+      animation: false,
+      tooltip: { ...tooltip(), trigger: "item", formatter: (p) => p.componentType === "series"
+        ? `<b>${esc(p.name)}</b><br>${mapEventsText(p.value[2])}`
+        : `<b>${esc(mapCountryName(p.name))}</b><br>${mapEventsText(m.counts[p.name] || 0)}` },
+      // the legend goes to the right when the insets take the left side
+      visualMap: { ...m.visualMap, dimension: 2, seriesIndex: [0, ...insets.map((g, i) => i + 1)], ...(insets.length && wide ? { left: "right" } : {}) },
+      geo: [{ map: "world", ...m.layout, ...(main ? fitBox(main.box, mainRect) : m.view && m.view[2] ? fitBox(m.view[2]) : {}), selectedMode: false, silent: false,
+        emphasis: { disabled: true }, tooltip: { show: true }, regions: [{ name: state.country, itemStyle: countryStyle }] },
+      ...insets.map((g, i) => ({ map: g.map, ...fitBox(g.box, [slots[i][0] + 6, slots[i][1] + 6, slots[i][2] - 12, slots[i][3] - 12]),
+        roam: false, silent: true, z: 6, itemStyle: countryStyle }))],
+      // the inset frames cover the main map below them
+      graphic: insets.map((g, i) => ({ type: "rect", z: 5, shape: { x: slots[i][0], y: slots[i][1], width: slots[i][2], height: slots[i][3], r: 6 },
+        style: { fill: C.panel, stroke: C.edge, lineWidth: 1 } })),
+      series: [townScatter(0, main ? data.filter(inMain) : data, m.max),
+        ...insets.map((g, i) => townScatter(i + 1, data.filter((d) => inBox(g.box, d.value[0], d.value[1])), m.max))],
+    }, true);
+    c.off("click");
+  }
+  // the main group of the country's polygons (most events, else the biggest) and up to 3 insets: other groups with
+  // events + ALWAYS_INSET
+  function townGroups(data) {
+    const groups = countryClusters(state.country).map((g) => ({ ...g, n: data.reduce((a, d) => a + (inBox(g.box, d.value[0], d.value[1]) ? d.value[2] : 0), 0) }));
+    const main = groups.reduce((a, g) => (!a || g.n > a.n || (g.n === a.n && g.area > a.area) ? g : a), null);
+    const always = ALWAYS_INSET[state.country] || [];
+    const insets = groups.filter((g) => g !== main && (g.n || always.some(([x, y]) => inBox(g.box, x, y))))
+      .sort((a, b) => b.n - a.n).slice(0, 3);
+    return { main, insets };
+  }
+  // the inset frames [left, top, width, height] and the main map's rect in a W × H chart: the insets in a strip on
+  // the left of a wide map, at the top of a tall one (the legend is at the bottom left)
+  function insetSlots(insets, W, H) {
+    const wide = W >= H, gapPx = 8;
+    const rowW = W - 48;   // a tall map's inset row leaves room for the zoom buttons on the right
+    const strip = insets.length ? Math.round(wide ? Math.min(0.24 * W, 240) : Math.min(0.24 * H, 150)) : 0;
+    const mainRect = wide ? [8 + strip + (strip ? gapPx : 0), 8, W - strip - (strip ? gapPx : 0), H]
+      : [8, 8 + strip + (strip ? gapPx : 0), W, H - strip - (strip ? gapPx : 0)];
+    // each frame shaped like its inset (width / height on screen, as in fitBox); wide maps stack them from the
+    // bottom left, tall ones put them side by side from the top left
+    const shape = ([x0, x1, y0, y1]) => ((x1 - x0) * 1.16 * Math.cos((((y0 + y1) / 2) * Math.PI) / 180)) / ((y1 - y0) * 1.16);
+    const slots = [];
+    let pos = wide ? 8 + H : 8;
+    for (const g of insets) {
+      const a = shape(g.box);
+      if (wide) {
+        const h = Math.min(H / insets.length - gapPx, (strip - 12) / a + 12);
+        pos -= h;
+        slots.push([8, pos, strip, h]);
+        pos -= gapPx;
+      } else {
+        const w = Math.min(rowW / insets.length - gapPx, (strip - 12) * a + 12);
+        slots.push([pos, 8, w, strip]);
+        pos += w + gapPx;
+      }
+    }
+    return { slots, mainRect, wide };
+  }
+  function registerInsets(insets) {
+    for (const g of insets) if (!insetMaps.has(g.map)) {
+      echarts.registerMap(g.map, { type: "FeatureCollection", features: [{ type: "Feature", properties: { name: state.country },
+        geometry: { type: "MultiPolygon", coordinates: g.polys } }] });
+      insetMaps.add(g.map);
+    }
+  }
+  // the circles of the towns on map `geoIndex` (0 = the main one): the main map's circles stay under the inset frames
+  // (z 5) when it is zoomed or moved, the insets' above them
+  function townScatter(geoIndex, rows, max) {
+    return { type: "scatter", coordinateSystem: "geo", geoIndex, z: geoIndex ? 7 : 2, data: rows, symbolSize: (v) => 6 + 30 * Math.sqrt(v[2] / Math.max(1, max)),
+      itemStyle: { opacity: 0.85, borderColor: C.panel, borderWidth: 1 }, emphasis: { scale: 1.15 } };
   }
 
   // ------------------------------------------------------------------ Nemesis (Warhammer Underworlds)
@@ -1201,7 +1234,11 @@
     if (state.nemDeck !== null) chips.push(`<button class="chip" data-clear="d">${esc(t("filterDeck", { name: deckName(state.nemDeck) }))}<b>×</b></button>`);
     $("nem-filters").innerHTML = chips.join("");
     $("nem-summary").textContent = t("nemSummary", { lists: plural("listsN", lists.length, nf.format(lists.length)), cards: nf.format(withCards.length) });
-
+    renderNemDecks(lists);
+    renderNemCards(withCards);
+  }
+  // the warband + decks combinations, the deck combinations and the decks
+  function renderNemDecks(lists) {
     const combos = nemTop(nemGroups(lists, (k) => [`${R.f[NEM.lists.r[k]]}|${NEM.lists.d[k].join(",")}`]), lists.length);
     $("nem-combo-led").textContent = nf.format(lists.length);
     table($("nem-combo-table"), nemCols([
@@ -1217,9 +1254,10 @@
     const decks = nemTop(nemGroups(lists, (k) => NEM.lists.d[k]), lists.length);
     $("nem-deck-led").textContent = `${nf.format(new Set(lists.flatMap((k) => NEM.lists.d[k])).size)} / ${NEM.decks.length}`;
     table($("nem-deck-table"), nemCols([{ t: t("thDeck"), cls: "name", f: (r) => `${pickDeck(r.key)} <span class="ab">${esc(NEM.abbr[r.key])}</span>` }]), decks);
-
-    // cards: how many complete decklists contain them; with a deck selected only that deck's cards
-    // (a card found in several decks counts when the selected deck is one of them)
+  }
+  // cards: how many complete decklists contain them; with a deck selected only that deck's cards
+  // (a card found in several decks counts when the selected deck is one of them)
+  function renderNemCards(withCards) {
     const counts = new Map();
     for (const k of withCards) for (const c of NEM.lists.c[k]) {
       if (state.nemDeck !== null && !NEM.cards.decks[c].includes(state.nemDeck)) continue;
@@ -1400,40 +1438,71 @@
     $("tab-factions").textContent = FLP;
     const xlsx = M.excel && (M.excel[window.I18N.lang] || M.excel.en);
     if (xlsx) { const a = $("excel"); a.href = xlsx; a.hidden = false; }
-    const skipped = Object.entries(M.skipped || {}).map(([k, v]) => `${S.skip[k] || k}: ${v}`).join(", ");
-    const perSource = D.sources.map((s) => `${s}: ${nf.format((M.sourceCounts || {})[s] || 0)}`).join(", ");
-    $("footer").innerHTML = esc(t("generatedFrom", { date: M.generated, sources: D.sources.join(", ") })) +
-      (D.sources.length > 1 ? `<br>${esc(t("eventsBySource", { list: perSource }))}` : "") +
-      (skipped ? `<br>${esc(t("skippedEvents", { list: skipped }))}` : "") +
-      (M.notFetched ? `<br>${esc(t("notFetched", { n: nf.format(M.notFetched) }))}` : "") +
-      (M.unknownCountries && M.unknownCountries.length ? `<br>${esc(t("unknownCountries", { list: M.unknownCountries.join(", ") }))}` : "");
-    const facOut = Object.entries(M.factionExcluded || {}).filter(([, n]) => n)
-      .map(([k, n]) => (S.factionOut[k] || k).replace("{n}", nf.format(n)).replace("{min}", M.minFactionField)).join(", ");
-    if (facOut) $("footer").insertAdjacentHTML("beforeend",
-      `<br>${esc(t("factionExcluded", { list: facOut, of: (S.factionOf || {})[FL_KEY] || S.factionOf.Faction }))}`);
-
+    renderFooter();
     document.querySelectorAll("#tabs button").forEach((b) => b.addEventListener("click", () => { state.view = b.dataset.view; render(); }));
     document.querySelectorAll(".panel[data-goto] .led").forEach((l) => l.addEventListener("click", () => {
       state.view = l.closest(".panel").dataset.goto; render(); window.scrollTo({ top: 0 });
     }));
+    initFactionControls();
+    initMenus();
+    initSwitches();
+    if (NEM) initNemesis();   // the Nemesis tab is in index.html only then (generate.fill_header)
+    initMap();
+    // redraw when the OS switches between light and dark mode
+    window.matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => { readColors(); render(); });
+    readHash();
+    if (!["overview", "events", "players", "factions", ...(NEM ? ["nemesis"] : [])].includes(state.view)) state.view = "overview";
+    render();
+  }
+  // the footer: sources, excluded events and results, decklists, and the optional extra line
+  function renderFooter() {
+    const skipped = Object.entries(M.skipped || {}).map(([k, v]) => `${S.skip[k] || k}: ${v}`).join(", ");
+    const perSource = D.sources.map((s) => `${s}: ${nf.format((M.sourceCounts || {})[s] || 0)}`).join(", ");
+    const facOut = Object.entries(M.factionExcluded || {}).filter(([, n]) => n)
+      .map(([k, n]) => (S.factionOut[k] || k).replace("{n}", nf.format(n)).replace("{min}", M.minFactionField)).join(", ");
+    $("footer").innerHTML = [
+      t("generatedFrom", { date: M.generated, sources: D.sources.join(", ") }),
+      D.sources.length > 1 && t("eventsBySource", { list: perSource }),
+      skipped && t("skippedEvents", { list: skipped }),
+      M.notFetched && t("notFetched", { n: nf.format(M.notFetched) }),
+      M.unknownCountries && M.unknownCountries.length && t("unknownCountries", { list: M.unknownCountries.join(", ") }),
+      facOut && t("factionExcluded", { list: facOut, of: (S.factionOf || {})[FL_KEY] || S.factionOf.Faction }),
+      NEM && M.decklists && t("decklistsFooter", { n: nf.format(M.decklists.recognised), nem: nf.format(M.decklists.nemesis) }),
+      footerExtra(),
+    ].filter(Boolean).map(esc).join("<br>");
+  }
+  // the optional extra line from dashboards.json (window.TOURNEY_FOOTER in dashboards.js, see links.py), the last
+  // line of the footer; "[sources]" = this dashboard's sources ("A, B, or C" / "A, B nebo C"), "[game]" = the game's name
+  function footerExtra() {
+    const extra = window.TOURNEY_FOOTER;
+    const line = extra && (extra[window.I18N.lang] || extra.en);
+    if (!line) return null;
+    const srcList = window.Intl && Intl.ListFormat
+      ? new Intl.ListFormat(window.I18N.lang, { type: "disjunction" }).format(D.sources) : D.sources.join(", ");
+    return line.split("[sources]").join(srcList).split("[game]").join(M.game);
+  }
+  // the Factions tab: minimum entries, winners & losers minimum, sorting, the legality switch
+  function initFactionControls() {
     $("fa-min").addEventListener("input", (e) => { state.minN = +e.target.value; $("fa-min-out").textContent = state.minN; render(); });
     $("fa-trend-min").value = state.trendMin;
     $("fa-trend-min-out").textContent = state.trendMin;
     $("fa-trend-min").addEventListener("input", (e) => { state.trendMin = +e.target.value; $("fa-trend-min-out").textContent = state.trendMin; render(); });
     $("fa-sort").addEventListener("change", (e) => { state.sort = e.target.value; render(); });
-    if (LEGAL) {
-      $("fa-legal").hidden = false;
-      $("fa-legal-note").hidden = false;
-      if (CLASSIFIED) {   // Kill Team: Všechny | Classified | Declassified
-        $("fa-legal").querySelector('[data-l="legal"]').textContent = t("classifiedOnly");
-        $("fa-legal").querySelector('[data-l="legacy"]').textContent = t("declassifiedOnly");
-        $("fa-legal-note").textContent = t("noteClassified");
-      }
-      $("fa-legal").addEventListener("click", (e) => {
-        const b = e.target.closest("button");
-        if (b) { state.legal = b.dataset.l; render(); }
-      });
+    if (!LEGAL) return;
+    $("fa-legal").hidden = false;
+    $("fa-legal-note").hidden = false;
+    if (CLASSIFIED) {   // Kill Team: Všechny | Classified | Declassified
+      $("fa-legal").querySelector('[data-l="legal"]').textContent = t("classifiedOnly");
+      $("fa-legal").querySelector('[data-l="legacy"]').textContent = t("declassifiedOnly");
+      $("fa-legal-note").textContent = t("noteClassified");
     }
+    $("fa-legal").addEventListener("click", (e) => {
+      const b = e.target.closest("button");
+      if (b) { state.legal = b.dataset.l; render(); }
+    });
+  }
+  // the periods (with the phones' "Other" menu) and the other dashboards' menu
+  function initMenus() {
     $("years").addEventListener("click", (e) => {
       const b = e.target.closest("button");
       if (b && b.classList.contains("other-btn")) { toggleOtherMenu(b.getAttribute("aria-expanded") !== "true"); return; }
@@ -1449,6 +1518,9 @@
     $("years").addEventListener("change", (e) => {
       if (e.target.tagName === "SELECT") { state.period = e.target.value || null; render(); }
     });
+  }
+  // the faction tile's best / most played toggle, the "<format> only" and "GT only" switches
+  function initSwitches() {
     $("tiles").addEventListener("click", (e) => {
       if (!e.target.closest(".tile.toggle")) return;
       state.tileFaction = state.tileFaction === "best" ? "played" : "best";
@@ -1467,31 +1539,23 @@
       sw.title = t("gtOnlyHint");
       sw.addEventListener("click", () => { state.gtOnly = !state.gtOnly; render(); });
     }
-    if (NEM) {   // the Nemesis tab is in index.html only then (generate.fill_header)
-      $("nem-min").addEventListener("input", (e) => { state.nemMin = +e.target.value; $("nem-min-out").textContent = state.nemMin; render(); });
-      $("nem-sort").addEventListener("change", (e) => { state.nemSort = e.target.value; render(); });
-      // drill-down: click a warband or a deck in any Nemesis table; × on a chip clears it
-      document.querySelector('section[data-view="nemesis"]').addEventListener("click", (e) => {
-        const a = e.target.closest("[data-deck],[data-warband],[data-clear]");
-        if (!a) return;
-        if (a.dataset.deck !== undefined) state.nemDeck = +a.dataset.deck;
-        else if (a.dataset.warband !== undefined) state.nemWarband = +a.dataset.warband;
-        else if (a.dataset.clear === "w") state.nemWarband = null;
-        else state.nemDeck = null;
-        render();
-      });
-      if (M.decklists) $("footer").insertAdjacentHTML("beforeend", `<br>${esc(t("decklistsFooter", { n: nf.format(M.decklists.recognised), nem: nf.format(M.decklists.nemesis) }))}`);
-    }
-    // optional extra line from dashboards.json (window.TOURNEY_FOOTER in dashboards.js, see links.py),
-    // the last line of the footer (after the decklists line too);
-    // "[sources]" = this dashboard's sources ("A, B, or C" / "A, B nebo C"), "[game]" = the game's name
-    const extra = window.TOURNEY_FOOTER;
-    const extraLine = extra && (extra[window.I18N.lang] || extra.en);
-    if (extraLine) {
-      const srcList = window.Intl && Intl.ListFormat
-        ? new Intl.ListFormat(window.I18N.lang, { type: "disjunction" }).format(D.sources) : D.sources.join(", ");
-      $("footer").insertAdjacentHTML("beforeend", `<br>${esc(extraLine.split("[sources]").join(srcList).split("[game]").join(M.game))}`);
-    }
+  }
+  function initNemesis() {
+    $("nem-min").addEventListener("input", (e) => { state.nemMin = +e.target.value; $("nem-min-out").textContent = state.nemMin; render(); });
+    $("nem-sort").addEventListener("change", (e) => { state.nemSort = e.target.value; render(); });
+    // drill-down: click a warband or a deck in any Nemesis table; × on a chip clears it
+    document.querySelector('section[data-view="nemesis"]').addEventListener("click", (e) => {
+      const a = e.target.closest("[data-deck],[data-warband],[data-clear]");
+      if (!a) return;
+      if (a.dataset.deck !== undefined) state.nemDeck = +a.dataset.deck;
+      else if (a.dataset.warband !== undefined) state.nemWarband = +a.dataset.warband;
+      else if (a.dataset.clear === "w") state.nemWarband = null;
+      else state.nemDeck = null;
+      render();
+    });
+  }
+  // the Events tab: the map's mode, the event search, resizing, the map's zoom and its stretching
+  function initMap() {
     $("ev-map-mode").addEventListener("click", (e) => {
       const b = e.target.closest("button");
       if (b) { state.mapPerCapita = b.dataset.m === "pc"; renderMap(regionEvents()); }
@@ -1506,14 +1570,18 @@
       Object.values(stackRefits).forEach((refit) => refit());
       if (state.view === "events" && (state.country || !state.cont)) renderMap(regionEvents());   // sizes in pixels (town map, world on phones)
     });
-    // map: roam true also zooms by the mouse wheel, which would take the page's scrolling over the map – a plain wheel
+    initMapZoom();
+    initMapExpand();
+  }
+  function initMapZoom() {
+    // roam true also zooms by the mouse wheel, which would take the page's scrolling over the map – a plain wheel
     // is stopped before it reaches ECharts (its inner div), so the page still scrolls; with Ctrl (Windows) / Cmd (Mac)
     // – and a Mac trackpad pinch, which the browser sends as a wheel with Ctrl – it zooms the map, not the page
     ["wheel", "mousewheel", "DOMMouseScroll"].forEach((type) => $("ev-map").addEventListener(type, (e) => {
       if (e.ctrlKey || e.metaKey) e.preventDefault();
       else e.stopPropagation();
     }, { capture: true, passive: false }));
-    // map: zoom buttons (+ / −) around the current centre; not below zoom 1 (the whole map as first drawn)
+    // zoom buttons (+ / −) around the current centre; not below zoom 1 (the whole map as first drawn)
     document.querySelector(".map-zoom").addEventListener("click", (e) => {
       const b = e.target.closest("button"), c = charts["ev-map"];
       if (!b || !c) return;
@@ -1522,7 +1590,9 @@
       c.setOption(geo ? { geo: [{ zoom }] } : { series: [{ zoom }] });
     });
     document.querySelectorAll(".map-zoom button").forEach((b) => { b.title = t(b.dataset.z === "in" ? "zoomIn" : "zoomOut"); b.setAttribute("aria-label", b.title); });
-    // map: the button in its title stretches it to the screen height (minus the sticky header) and back
+  }
+  // the button in the map's title stretches it to the screen height (minus the sticky header) and back
+  function initMapExpand() {
     const expand = $("ev-map-expand");
     const expandLabel = () => { expand.title = t(mapExpanded ? "mapCollapse" : "mapExpand"); expand.setAttribute("aria-label", expand.title);
       expand.setAttribute("aria-pressed", String(mapExpanded)); };
@@ -1538,11 +1608,6 @@
         window.scrollTo({ top: expand.closest(".panel").getBoundingClientRect().top + scrollY - (sticky ? top.offsetHeight : 0) - 8 });
       }
     });
-    // redraw when the OS switches between light and dark mode
-    window.matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => { readColors(); render(); });
-    readHash();
-    if (!["overview", "events", "players", "factions", ...(NEM ? ["nemesis"] : [])].includes(state.view)) state.view = "overview";
-    render();
   }
   init();
 })();
