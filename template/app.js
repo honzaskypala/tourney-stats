@@ -70,7 +70,8 @@
   const contOf = (iso) => (D.countries[iso] || [0, 0, "XX"])[2];
   const countryName = (iso) => (D.countries[iso] ? D.countries[iso][NI] : iso);
   const contName = (k) => (D.continents[k] ? D.continents[k][NI] : k);
-  const today = new Date().toISOString().slice(0, 10);
+  // the reader's local date (toISOString would give the UTC date: yesterday just after midnight in Europe)
+  const today = ((d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`)(new Date());
   const ALL_MONTHS = (() => {
     const out = [];
     let [y, m] = M.start.slice(0, 7).split("-").map(Number);
