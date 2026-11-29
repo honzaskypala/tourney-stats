@@ -65,7 +65,8 @@ class Shadeglass:
     def _token(self, client):
         tok = os.environ.get("SHADEGLASS_TOKEN")
         if not tok and os.path.exists(TOKEN_FILE):
-            tok = open(TOKEN_FILE, encoding="utf-8").read()
+            with open(TOKEN_FILE, encoding="utf-8") as fh:
+                tok = fh.read()
         self._tok = (tok or "").strip().strip('"')
         if not self._tok or _expired(self._tok):
             if not self._renew(client, "missing" if not self._tok else "expired") and not self._tok:
@@ -79,7 +80,8 @@ class Shadeglass:
         self._renewed = True
         print(f"[{self.label}] the access token is {why} – logging in")
         try:
-            login = json.load(open(LOGIN_FILE, encoding="utf-8"))
+            with open(LOGIN_FILE, encoding="utf-8") as fh:
+                login = json.load(fh)
             body = {"Email": login["email"], "Password": login["password"], "FbId": None}
         except (ValueError, KeyError, TypeError) as e:
             raise common.SourceUnavailable(

@@ -142,8 +142,11 @@ class BCP:
     # ------------------------------------------------------------ army lists (premium)
 
     def _access_token(self, client):
-        tok = (os.environ.get("BCP_TOKEN") or (open(TOKEN_FILE, encoding="utf-8").read() if os.path.exists(TOKEN_FILE) else ""))
-        tok = tok.strip().strip('"')
+        tok = os.environ.get("BCP_TOKEN")
+        if not tok and os.path.exists(TOKEN_FILE):
+            with open(TOKEN_FILE, encoding="utf-8") as fh:
+                tok = fh.read()
+        tok = (tok or "").strip().strip('"')
         if not tok:
             raise ListsUnavailable(f"no BCP token – reading army lists needs a BCP premium account; save its token to "
                                    f"{os.path.relpath(TOKEN_FILE)} (see sources/bcp.py)")
