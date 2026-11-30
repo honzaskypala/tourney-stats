@@ -534,6 +534,11 @@ def test_t3_normalised_results():
     assert (results[2]["fname"], results[2]["fkey"]) == ("", None)                     # no army: a string, no key
     assert all("total" not in r for r in results)                                       # points are not used
     assert t3._results({"results": []}) == []
+    # T³ shows an army the player did not enter as "(unknown)": no faction, also in Spearhead
+    unknown = {"results": [{"place": 1, "army": "(unknown)", "total": "9"}]}
+    for spearhead in (False, True):
+        [r] = t3._results(unknown, spearhead)
+        assert (r["fname"], r["fkey"]) == ("", None), (spearhead, r)
 
 
 def test_t3_registered():

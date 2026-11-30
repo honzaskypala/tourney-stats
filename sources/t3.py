@@ -32,6 +32,8 @@ TOURNAMENT_NOT_ENDED = "results can be found soon"
 TOURNAMENT_NO_RESULTS = "no tournament results yet"
 TOURNAMENT_RESULTS = "<h2>Single Player Results:</h2>"
 
+UNKNOWN_ARMY = "(unknown)"
+
 
 def _text(s):
     """Plain text from an HTML fragment: line breaks and ends of blocks become new lines; None when empty."""
@@ -199,7 +201,8 @@ def _results(detail, spearhead=False):
     draws or losses."""
     results = []
     for result in detail["results"]:
-        fname = common.spearhead_army(result["army"]) if spearhead else (result["army"] or "")
+        army = None if result["army"] == UNKNOWN_ARMY else result["army"]
+        fname = common.spearhead_army(army) if spearhead else (army or "")
         results.append({"fname": fname,
                         "fkey": common.name_key(fname) or None,
                         "placing": result["place"],
