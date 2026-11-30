@@ -18,7 +18,9 @@ groups all editions of a game into one (`base_name`); Shadeglass only has Warham
 scraped from HTML (`www.tabletoptournaments.net`, the English site – the German `.de` site lists only German
 events): its game list from the overview's game select (built-in fallback), events from the paged list of past
 events (sorted by end date; the row's date is the END date, the real start comes from the Overview page), and per
-finished event the Overview page first, then Results and Information/Rules only when their tabs are active. Its
+finished event the Overview page first, then Results and Information/Rules only when their tabs are active. Every
+request sends `Accept-Language: en` (`t3.HEADERS`): without it the lists of countries (`/de/overview…`) come in the
+country's language with local dates ("Vergangene …-Turniere", "27.02.27"). Its
 game names differ from BCP's ("Warhammer 40K: Kill Team"); T³ is the last source, so it never names a game another
 source knows, and it is matched by the canonical name (test `test_t3_games_join_the_dashboards_of_other_sources`).
 

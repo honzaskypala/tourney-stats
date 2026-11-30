@@ -12,6 +12,7 @@ import common
 
 
 SITE = "https://www.tabletoptournaments.net/"
+HEADERS = {"Accept-Language": "en"}  # without this, the site may return content in German
 
 # Used only if the game list cannot be read from the web site.
 FALLBACK_GAMES = {
@@ -177,7 +178,7 @@ def _parse_event_row(row):
 def _fetch_details(client, tid):
     """(status, detail) of an event: Overview, then Results and Information/Rules when their tabs are active;
     None for an unknown Overview page (not stored, tried again next time)."""
-    page = client.request(SITE + "t3_tournament.php", query={"tid": tid}, raw=True)
+    page = client.request(SITE + "t3_tournament.php", query={"tid": tid}, headers=HEADERS, raw=True)
     detail = _parse_overview(page)
     if detail is None:
         return None
@@ -185,7 +186,7 @@ def _fetch_details(client, tid):
     detail["results"] = []
     detail["rules"] = None
     if "Results" in detail["tabs"]:
-        page = client.request(SITE + "t3_tournament_results.php", query={"tid": tid}, raw=True)
+        page = client.request(SITE + "t3_tournament_results.php", query={"tid": tid}, headers=HEADERS, raw=True)
         parsed = _parse_results(page)
         if parsed is None:
             print(f"  ! [T³ TableTop Tournaments] could not parse results for event {tid} – stored without results")
@@ -194,7 +195,7 @@ def _fetch_details(client, tid):
             detail.update(results)
     if "Information/Rules" in detail["tabs"]:
         page = client.request(SITE + "t3_tournament_rules.php",
-                              query={"type": 0, "tid": tid}, raw=True)
+                              query={"type": 0, "tid": tid}, headers=HEADERS, raw=True)
         detail["rules"] = _parse_rules(page)
     return status, detail
 
@@ -262,6 +263,7 @@ def _event(e, det, date, spearhead=False):
 def _page_events(client, game_id, page_num, country=None):
     """The readable events of one page of the past-events list; an empty list past the last page."""
     page = client.request(SITE + (country + "/" if country else "") + "overview",
+                          headers=HEADERS,
                           query={"action": "showold", "gid": game_id, "page": page_num}, raw=True)
     rows = _event_rows(page, page_num)
     return [ev for ev in (_parse_event_row(row) for row in rows) if ev is not None]
@@ -283,7 +285,7 @@ class TableTopTournaments:
 
     def list_games(self, client):
         try:
-            page = client.request(SITE + "overview", raw=True)
+            page = client.request(SITE + "overview", headers=HEADERS, raw=True)
             m = re.search(r'<select[^>]*name="gid"[^>]*>(.*?)</select>', page, re.S)
             if not m:
                 raise ValueError("no game select on the page")
@@ -341,7 +343,7 @@ class TableTopTournaments:
         events = []
         seen = set()
         if self._crawl_list(db, client, game_id, start, end, seen, events):
-            page = client.request(SITE + "overview", raw=True)
+            page = client.request(SITE + "overview", headers=HEADERS, raw=True)
             for country in _countries(page):
                 self._crawl_list(db, client, game_id, start, end, seen, events, country)
         db.commit()

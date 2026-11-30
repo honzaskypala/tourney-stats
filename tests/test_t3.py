@@ -46,6 +46,8 @@ class FakeClient:
 
     def request(self, url, *, query=None, raw=False, **kw):
         assert raw, "an HTML page must be requested with raw=True"
+        # without it T³ shows the lists of countries in their language ("Vergangene …-Turniere", dates "27.02.27")
+        assert (kw.get("headers") or {}).get("Accept-Language") == "en", f"English not asked for: {url}"
         self.urls.append((url, query))
         return self.page
 
@@ -126,6 +128,8 @@ class PagedClient:
 
     def request(self, url, *, query=None, raw=False, **kw):
         assert raw, "an HTML page must be requested with raw=True"
+        # without it T³ shows the lists of countries in their language ("Vergangene …-Turniere", dates "27.02.27")
+        assert (kw.get("headers") or {}).get("Accept-Language") == "en", f"English not asked for: {url}"
         assert url.startswith(t3.SITE) and "/overview" in url, url
         query = query or {}
         assert str(query.get("action")) == "showold" and str(query.get("gid")) == "177", query
@@ -196,6 +200,8 @@ class ListsClient:
 
     def request(self, url, *, query=None, raw=False, **kw):
         assert raw, "an HTML page must be requested with raw=True"
+        # without it T³ shows the lists of countries in their language ("Vergangene …-Turniere", dates "27.02.27")
+        assert (kw.get("headers") or {}).get("Accept-Language") == "en", f"English not asked for: {url}"
         path = url[len(t3.SITE):]
         if not query:
             assert path == "overview", url
@@ -322,6 +328,8 @@ class DetailsClient:
 
     def request(self, url, *, query=None, raw=False, **kw):
         assert raw, "an HTML page must be requested with raw=True"
+        # without it T³ shows the lists of countries in their language ("Vergangene …-Turniere", dates "27.02.27")
+        assert (kw.get("headers") or {}).get("Accept-Language") == "en", f"English not asked for: {url}"
         assert url in self.URLS, url
         tid = str((query or {}).get("tid"))
         if self.URLS[url] == "rules":
