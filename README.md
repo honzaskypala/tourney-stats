@@ -13,7 +13,8 @@
 ![Kill Team dashboard, Overview tab](docs/img/overview-en.png)
 
 Tourney stats downloads tournament results from **Best Coast Pairings** (BCP), **ChampionsHub** (CH),
-**New Recruit** (NR) and, for Warhammer Underworlds, **Shadeglass** (SG), merges them into one dataset
+**New Recruit** (NR), **T³ TableTop Tournaments** (T3) and, for Warhammer Underworlds, **Shadeglass** (SG), merges
+them into one dataset
 and turns it into a dashboard: events per month, attendance and how factions (warbands, armies, teams…)
 perform, all with drill-down World → continent → country. The output is a folder with `index.html`
 that works without internet access or a web server, plus Excel workbooks in English and Czech.
@@ -112,7 +113,7 @@ Both scripts also write everything they print to a log in `logs/` (`crawl-<date-
 | `--game` | both | Game name. It does not have to be exact: `40k`, `aos`, `kill team`, `"Warhammer Underworlds"`, `warhammer-underworlds`, `WarhammerUnderworlds`, `underworlds`, `whu`… If the name is ambiguous, the script lists the candidates. | required |
 | `--start` | both | First day as `YYYY-MM-DD` (alias `--startDate`). | required |
 | `--end` | both | Last day as `YYYY-MM-DD` (alias `--endDate`). | today |
-| `--sources` | both | Comma-separated sources to use. | `bcp,championshub,shadeglass,newrecruit` |
+| `--sources` | both | Comma-separated sources to use. | `bcp,championshub,shadeglass,newrecruit,t3` |
 | `--db` | both | Path to the database. | `data/tourney.sqlite` |
 | `--delay` | crawl | Seconds between API calls. | `2` |
 | `--refresh` | crawl | Re-download the results of all events, including unchanged ones. | off |
@@ -280,7 +281,8 @@ were excluded and why):
   "league" (liga, ligue, lega…) in its name. A one-day "4th round of the Czech league" is a normal tournament.
 - **Fewer than 2 players**, or **fewer than 2 rounds played** (a test event; rounds are taken from the results, for
   BCP also from the event status). Events with placings are always kept, except when all players have the same
-  placing – BCP puts everyone 1st in an event that never started.
+  placing – BCP puts everyone 1st in an event that never started. T³ events without published results are kept too
+  (see below).
 - **Unfinished or cancelled** events are not loaded at all.
 - **Duplicates** (below).
 
@@ -303,7 +305,8 @@ is kept. The generator prints every duplicate it removes.
 
 Faction statistics leave out (the events still count in event and attendance numbers):
 
-- events with hidden results (`hidePlacings`);
+- events with hidden results (BCP `hidePlacings`, T³ events whose results were not published – they count with the
+  number of registered players);
 - events with fewer than 6 players (one result would move the percentile too much);
 - events where at least 75 % of the players (and at least 5) have the same faction – the factions were not filled
   in (BCP then shows the game's first faction, e.g. Age of Sigmar "Beasts of Chaos") or it was a themed event (the
@@ -470,6 +473,7 @@ found in either list is printed by the generator and is shown only under "All".
 | [Best Coast Pairings](https://www.bestcoastpairings.com) | BCP | unofficial API (`newprod-api.bestcoastpairings.com`): event search, event players with placings, round pairings; for Warhammer Underworlds also army lists (premium account, see [Access tokens](#access-tokens)) |
 | [ChampionsHub](https://championshub.app) | CH | the web app's public API (`api.championshub.app`): finished events, event detail, registered players with final results. The list of games is read from the web app itself, so games added to ChampionsHub later are found automatically. |
 | [New Recruit](https://www.newrecruit.eu) | NR | the army builder's open RPC API (`newrecruit.eu/api/rpc`): closed tournaments, tournament detail, match reports (score and faction of both players) and army lists |
+| [T³ TableTop Tournaments](https://www.tabletoptournaments.net) | T3 | the web site's HTML pages (no API): the list of past events of a game, and for every finished event its Overview (dates, description, venue with postcode and map position), Results (final standings: place and army) and Information/Rules pages. Mostly Germany, Austria and Switzerland. |
 | [Shadeglass](https://shadeglass.eu) | SG | the web app's API (`shadeglass.eu`): events with players (W/D/L, points, glory, warband). Warhammer Underworlds only (mostly Poland, 2018–2026); for any other game the source is skipped. Needs your access token, see [Access tokens](#access-tokens). |
 
 Source specifics:
@@ -484,6 +488,12 @@ Source specifics:
   (opponents' results or glory difference). The organiser's format choice is used as well: Nemesis and Rivals
   directly, Championship only when the name and description do not mention a format (it is probably the form's
   default).
+- **T³** publishes only the final standings (place and army) – no rounds, pairings or wins/draws/losses. Its events
+  add entries, placings and podiums but nothing to win rate, and they are never Grand Tournaments (rounds unknown).
+  Events whose results are not published ("no tournament results yet") still count in event and attendance numbers
+  with the number of registered players; they are downloaded again until 30 days after their end, in case the
+  results come later. Cancelled events are left out. T³ names games differently ("Warhammer 40K: Kill Team"); with
+  all sources the game takes the name from BCP and T³ joins the same dashboard.
 
 ## Daily update and publishing
 
@@ -606,7 +616,7 @@ file is kept).
 |---|---|
 | `crawl.py` | Downloads the data of all sources into SQLite |
 | `generate.py` | Combines the sources (leagues, duplicates), calculations, builds the dashboard and the Excel workbooks |
-| `sources/` | One module per source (`bcp.py`, `championshub.py`, `shadeglass.py`, `newrecruit.py`) and the common interface (`__init__.py`) |
+| `sources/` | One module per source (`bcp.py`, `championshub.py`, `shadeglass.py`, `newrecruit.py`, `t3.py`) and the common interface (`__init__.py`) |
 | `common.py` | HTTP client (rate limiting, retries on errors), database, name matching |
 | `countries.py` | Country, continent and town normalisation |
 | `formats.py` | Game format definitions and detection |
@@ -653,8 +663,8 @@ on a failure. Turn it on once per clone: `git config core.hooksPath hooks`.
 ## Disclaimer
 
 This project is not affiliated with, endorsed by, or supported by Best Coast Pairings, ChampionsHub, New Recruit,
-Shadeglass, UnderworldsDB or Games Workshop. All sources are unofficial APIs; they may change or stop working at any
-time. Game and faction names are trademarks of their respective owners.
+T³ TableTop Tournaments, Shadeglass, UnderworldsDB or Games Workshop. All sources are unofficial APIs or web pages;
+they may change or stop working at any time. Game and faction names are trademarks of their respective owners.
 
 ## License
 
@@ -668,4 +678,5 @@ Released under the [WTFPL](http://www.wtfpl.net/) – Do What The F*ck You Want 
 - [pypdf](https://pypdf.readthedocs.io/) for reading the Kill Team Tournament Companion
 - [UnderworldsDB](https://www.underworldsdb.com) for the Warhammer Underworlds card catalogue
 - [Best Coast Pairings](https://www.bestcoastpairings.com), [ChampionsHub](https://championshub.app),
-  [New Recruit](https://www.newrecruit.eu) and [Shadeglass](https://shadeglass.eu) for the tournament data
+  [New Recruit](https://www.newrecruit.eu), [T³ TableTop Tournaments](https://www.tabletoptournaments.net) and
+  [Shadeglass](https://shadeglass.eu) for the tournament data

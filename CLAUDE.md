@@ -19,7 +19,7 @@ unknown type – the real test is a run in production.
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt   # openpyxl (Excel), pypdf (Kill Team Classified list)
-.venv/bin/python crawl.py --game underworlds --start 2024-01-01 --end 2026-10-31 [--sources bcp,championshub,shadeglass,newrecruit] [--refresh] [--delay 2]
+.venv/bin/python crawl.py --game underworlds --start 2024-01-01 --end 2026-10-31 [--sources bcp,championshub,shadeglass,newrecruit,t3] [--refresh] [--delay 2]
 .venv/bin/python generate.py --game underworlds --start 2024-01-01 --end 2026-10-31 [--sources …] [--out DIR] [--no-excel]
 ```
 

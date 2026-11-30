@@ -14,7 +14,13 @@ exact → acronym/nicknames → substring → words → fuzzy) is matched in the
 it; that name becomes canonical and the other sources must match it **without** the fuzzy step
 (otherwise "Old World" matched "Underworlds"). Each source caches its catalogue in the `games`
 table. Source specifics: ChampionsHub's game list is scraped from its web-app JS bundle; New Recruit
-groups all editions of a game into one (`base_name`); Shadeglass only has Warhammer Underworlds.
+groups all editions of a game into one (`base_name`); Shadeglass only has Warhammer Underworlds. T³ is
+scraped from HTML (`www.tabletoptournaments.net`, the English site – the German `.de` site lists only German
+events): its game list from the overview's game select (built-in fallback), events from the paged list of past
+events (sorted by end date; the row's date is the END date, the real start comes from the Overview page), and per
+finished event the Overview page first, then Results and Information/Rules only when their tabs are active. Its
+game names differ from BCP's ("Warhammer 40K: Kill Team"); T³ is the last source, so it never names a game another
+source knows, and it is matched by the canonical name (test `test_t3_games_join_the_dashboards_of_other_sources`).
 
 **Other dashboards** (`links.py`): every dashboard folder gets `about.json` and `dashboards.js` (list for the drop-down beside the
 title, see `docs/production.md`); `publish.py` replaces `dashboards.js` with the web version when uploading.

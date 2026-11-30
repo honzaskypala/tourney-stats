@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Download a game's events from all tournament sources into a local SQLite database.
 
-Sources: Best Coast Pairings (bcp), ChampionsHub (championshub) and Shadeglass (shadeglass,
-Warhammer Underworlds only, needs an access token – see sources/shadeglass.py). The game is
+Sources: Best Coast Pairings (bcp), ChampionsHub (championshub), New Recruit (newrecruit),
+T³ TableTop Tournaments (t3, HTML pages) and Shadeglass (shadeglass, Warhammer Underworlds only,
+needs an access token – see sources/shadeglass.py). The game is
 looked up in each source's own game list; a source that does not have the game is skipped,
 and so is a source that is not available (e.g. no token) – with a warning.
 
@@ -11,7 +12,8 @@ Example:
     python3 crawl.py --game 40k --start 2026-01-01 --end 2026-06-30 --sources championshub
 
 Repeated runs are incremental: an event's results are downloaded again only if the
-event has changed since the last download.
+event has changed since the last download (T³ has no change marker: its events without results
+are downloaded again until 30 days after their end).
 """
 import argparse
 import datetime as dt

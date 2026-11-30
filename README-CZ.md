@@ -13,7 +13,8 @@
 ![Dashboard Kill Teamu, záložka Přehled](docs/img/overview-cs.png)
 
 Tourney stats stahuje výsledky turnajů z **Best Coast Pairings** (BCP), **ChampionsHub** (CH),
-**New Recruit** (NR) a u Warhammer Underworlds také ze **Shadeglass** (SG), spojí je do jedné sady dat
+**New Recruit** (NR), **T³ TableTop Tournaments** (T3) a u Warhammer Underworlds také ze **Shadeglass** (SG), spojí
+je do jedné sady dat
 a udělá z nich dashboard: počet turnajů za měsíc, účasti hráčů a úspěšnost frakcí (warband, armád, týmů…),
 vše s drill-downem Svět → kontinent → země. Výstup je složka s `index.html`, která funguje bez internetu
 i bez serveru, a k ní sešity Excelu v češtině a angličtině.
@@ -110,7 +111,7 @@ Oba skripty navíc zapisují vše, co vypisují, do logu ve složce `logs/` (`cr
 | `--game` | oba | Název hry. Nemusí být přesný: `40k`, `aos`, `kill team`, `"Warhammer Underworlds"`, `warhammer-underworlds`, `WarhammerUnderworlds`, `underworlds`, `whu`… Při nejednoznačném zadání skript vypíše kandidáty. | povinný |
 | `--start` | oba | První den `YYYY-MM-DD` (alias `--startDate`). | povinný |
 | `--end` | oba | Poslední den `YYYY-MM-DD` (alias `--endDate`). | dnešek |
-| `--sources` | oba | Zdroje oddělené čárkou. | `bcp,championshub,shadeglass,newrecruit` |
+| `--sources` | oba | Zdroje oddělené čárkou. | `bcp,championshub,shadeglass,newrecruit,t3` |
 | `--db` | oba | Cesta k databázi. | `data/tourney.sqlite` |
 | `--delay` | crawl | Sekund mezi voláními API. | `2` |
 | `--refresh` | crawl | Stáhne znovu výsledky všech turnajů, i nezměněných. | vypnuto |
@@ -274,7 +275,8 @@ a proč):
   liga/league/ligue/lega… Jednodenní „4. kolo české ligy“ je normální turnaj.
 - **Méně než 2 hráči** nebo **méně než 2 odehraná kola** (testovací turnaj; kola se berou z výsledků, u BCP i ze
   stavu turnaje). Turnaje s vyplněným umístěním se ponechávají vždy, kromě případu, kdy mají všichni hráči stejné
-  umístění – BCP dává všem 1. místo v turnaji, který nikdy nezačal.
+  umístění – BCP dává všem 1. místo v turnaji, který nikdy nezačal. Ponechávají se i turnaje z T³ bez zveřejněných
+  výsledků (viz níže).
 - **Nedohrané nebo zrušené** turnaje se vůbec nenačítají.
 - **Duplicity** (níže).
 
@@ -298,7 +300,8 @@ každou odstraněnou duplicitu.
 
 Statistiky frakcí nezahrnují (do počtu turnajů a účastí se vše počítá dál):
 
-- turnaje se skrytými výsledky (`hidePlacings`);
+- turnaje se skrytými výsledky (BCP `hidePlacings`, turnaje z T³, které nemají zveřejněné výsledky – počítají se
+  s počtem registrovaných hráčů);
 - turnaje s méně než 6 hráči (jeden výsledek by příliš pohnul percentilem);
 - turnaje, kde má aspoň 75 % hráčů (a aspoň 5) stejnou frakci – frakce nebyly vyplněné (BCP pak ukáže první frakci
   hry, třeba v Age of Sigmar „Beasts of Chaos“), nebo šlo o tematický turnaj (generátor je vypíše);
@@ -463,6 +466,7 @@ není v žádném seznamu, generátor vypíše a zobrazí se jen pod volbou „V
 | [Best Coast Pairings](https://www.bestcoastpairings.com) | BCP | neoficiální API (`newprod-api.bestcoastpairings.com`): hledání turnajů, hráči turnaje s umístěním, párování kol; u Warhammer Underworlds i army listy (prémiový účet, viz [Přístupové tokeny](#přístupové-tokeny)) |
 | [ChampionsHub](https://championshub.app) | CH | veřejné API webové aplikace (`api.championshub.app`): ukončené turnaje, detail turnaje, přihlášení hráči s konečnými výsledky. Seznam her se čte přímo z webové aplikace, takže hry, které ChampionsHub přidá později, se najdou automaticky. |
 | [New Recruit](https://www.newrecruit.eu) | NR | otevřené RPC API tvůrce armád (`newrecruit.eu/api/rpc`): ukončené turnaje, detail turnaje, zápisy zápasů (skóre a frakce obou hráčů) a soupisky |
+| [T³ TableTop Tournaments](https://www.tabletoptournaments.net) | T3 | HTML stránky webu (API nemá): seznam proběhlých turnajů hry a u každého skončeného turnaje stránky Overview (data, popis, místo konání s PSČ a polohou na mapě), Results (konečné pořadí: umístění a armáda) a Information/Rules. Hlavně Německo, Rakousko a Švýcarsko. |
 | [Shadeglass](https://shadeglass.eu) | SG | API webové aplikace (`shadeglass.eu`): turnaje s hráči (výhry/remízy/prohry, body, glory, warbanda). Jen Warhammer Underworlds (hlavně Polsko, 2018–2026); u jiných her se zdroj přeskočí. Potřebuje váš přístupový token, viz [Přístupové tokeny](#přístupové-tokeny). |
 
 Zvláštnosti zdrojů:
@@ -475,6 +479,12 @@ Zvláštnosti zdrojů:
 - **Shadeglass** neukládá konečné pořadí; dopočítá se z turnajových bodů a rozhodovacího kritéria turnaje (výsledky
   soupeřů nebo rozdíl glory). Použije se i formát zvolený pořadatelem: Nemesis a Rivals přímo, Championship jen když
   název ani popis formát nezmiňují (je to nejspíš výchozí volba formuláře).
+- **T³** zveřejňuje jen konečné pořadí (umístění a armádu) – žádná kola, párování ani výhry/remízy/prohry. Jeho
+  turnaje přidávají účasti, umístění a pódia, ale nic k win rate, a nikdy nejsou Grand Tournament (počet kol
+  neznámý). Turnaje bez zveřejněných výsledků („no tournament results yet“) se přesto počítají do počtu turnajů
+  a účastí s počtem registrovaných hráčů; stahují se znovu až do 30 dnů po skončení, kdyby výsledky přibyly později.
+  Zrušené turnaje se vynechávají. T³ pojmenovává hry jinak („Warhammer 40K: Kill Team“); se všemi zdroji dostane hra
+  název z BCP a T³ se přidá do stejného dashboardu.
 
 ## Denní aktualizace a publikování
 
@@ -593,7 +603,7 @@ zůstane).
 |---|---|
 | `crawl.py` | Stahování dat ze všech zdrojů do SQLite |
 | `generate.py` | Spojení zdrojů (ligy, duplicity), výpočty a sestavení dashboardu a Excelu |
-| `sources/` | Modul pro každý zdroj (`bcp.py`, `championshub.py`, `shadeglass.py`, `newrecruit.py`) a společné rozhraní (`__init__.py`) |
+| `sources/` | Modul pro každý zdroj (`bcp.py`, `championshub.py`, `shadeglass.py`, `newrecruit.py`, `t3.py`) a společné rozhraní (`__init__.py`) |
 | `common.py` | HTTP klient (omezení rychlosti, opakování při chybě), databáze, párování názvů |
 | `countries.py` | Normalizace zemí, kontinentů a měst |
 | `formats.py` | Definice formátů her a jejich rozpoznávání |
@@ -639,9 +649,9 @@ zastaví. V každém klonu ho jednou zapněte: `git config core.hooksPath hooks`
 
 ## Upozornění
 
-Projekt není spojený s Best Coast Pairings, ChampionsHub, New Recruit, Shadeglass, UnderworldsDB ani Games Workshop,
-ani jimi podporovaný či schválený. Všechny zdroje jsou neoficiální API; jejich podoba se může kdykoli změnit nebo
-mohou přestat fungovat. Názvy her a frakcí jsou ochranné známky svých vlastníků.
+Projekt není spojený s Best Coast Pairings, ChampionsHub, New Recruit, T³ TableTop Tournaments, Shadeglass,
+UnderworldsDB ani Games Workshop, ani jimi podporovaný či schválený. Všechny zdroje jsou neoficiální API nebo webové
+stránky; jejich podoba se může kdykoli změnit nebo mohou přestat fungovat. Názvy her a frakcí jsou ochranné známky svých vlastníků.
 
 ## Licence
 
@@ -655,4 +665,5 @@ Vydáno pod licencí [WTFPL](http://www.wtfpl.net/) – Do What The F*ck You Wan
 - [pypdf](https://pypdf.readthedocs.io/) za čtení Tournament Companion Kill Teamu
 - [UnderworldsDB](https://www.underworldsdb.com) za katalog karet Warhammer Underworlds
 - [Best Coast Pairings](https://www.bestcoastpairings.com), [ChampionsHub](https://championshub.app),
-  [New Recruit](https://www.newrecruit.eu) a [Shadeglass](https://shadeglass.eu) za data turnajů
+  [New Recruit](https://www.newrecruit.eu), [T³ TableTop Tournaments](https://www.tabletoptournaments.net) a
+  [Shadeglass](https://shadeglass.eu) za data turnajů
