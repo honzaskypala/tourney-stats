@@ -440,6 +440,35 @@ def faction_map_warcry():
     return {name_key(b): (name_key(o), o) for o, bs in _WARCRY_NAMES.items() for b in bs}
 
 
+# Age of Sigmar: T³'s outdated army catalogue (agreed with the user) – the 1st/2nd-edition armies later merged into
+# today's factions, and old names T³ still offers (Legions of Nagash = Soulblight Gravelords since AoS 3; the Forge
+# World Chaos Dwarfs = Helsmiths of Hashut). Old Warhammer armies without a clear successor stay as they are.
+_AOS_NAMES = {
+    "Skaven": ["Clans Skyre", "Clans Pestilens", "Clans Verminus", "Clans Moulder"],
+    "Blades of Khorne": ["Khorne Bloodbound", "Daemons of Khorne"],
+    "Maggotkin of Nurgle": ["Nurgle Rotbringers", "Daemons of Nurgle"],
+    "Disciples of Tzeentch": ["Daemons of Tzeentch"],
+    "Ogor Mawtribes": ["Gutbusters"],
+    "Gloomspite Gitz": ["Moonclan Grots", "Spiderfang Grots", "Gitmob Grots"],
+    "Cities of Sigmar": ["Dispossessed", "Darkling Covens", "Order Serpentis", "Shadowblades", "Scourge Privateers",
+                         "Phoenix Temple", "Order Draconis", "Eldritch Council", "Swifthawk Agents"],
+    "Stormcast Eternals": ["Extremis Chambers"],
+    "Beasts of Chaos": ["Brayherds", "Warherds"],
+    "Soulblight Gravelords": ["Legions of Nagash", "Deathrattle", "Deadwalkers"],
+    "Helsmiths of Hashut": ["The Legion of Azgorh", "Tamurkhan's Horde"],
+}
+# a Grand Alliance is no army (T³ offers "Grand Alliance Order"… – agreed with the user)
+_AOS_NO_FACTION = ["Grand Alliance Order", "Grand Alliance Chaos", "Grand Alliance Death", "Grand Alliance Destruction"]
+
+
+def faction_map_aos():
+    """{name key → (official key, official name)} for Age of Sigmar (_AOS_NAMES), {name key → None} for names that
+    mean no faction (_AOS_NO_FACTION)."""
+    out = {name_key(b): (name_key(o), o) for o, bs in _AOS_NAMES.items() for b in bs}
+    out.update({name_key(n): None for n in _AOS_NO_FACTION})
+    return out
+
+
 # The Old World: the Armies of Infamy are factions of their own (agreed with the user); official names of BCP's
 # spellings (official name → other names)
 _OLD_WORLD_NAMES = {

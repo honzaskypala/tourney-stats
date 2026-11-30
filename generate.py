@@ -1023,7 +1023,7 @@ def faction_map_of(name):
         return common.faction_map_40k()
     return {"blood bowl": common.faction_map_blood_bowl, "horus heresy": common.faction_map_horus_heresy,
             "warhammer the old world": common.faction_map_old_world,
-            "warcry": common.faction_map_warcry}.get(common.norm(name), lambda: None)()
+            "warcry": common.faction_map_warcry, "age of sigmar": common.faction_map_aos}.get(common.norm(name), lambda: None)()
 
 
 def load_game(db, g):

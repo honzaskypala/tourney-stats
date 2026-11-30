@@ -82,6 +82,16 @@ def test_name_key():
                          ("Hedonites of Slaanesh - Sybarites", "Slaanesh Sybarites")]:
         assert wc[common.name_key(t3)] == (common.name_key(official), official), t3
     assert generate.faction_map_of("Warcry") == wc
+    # Age of Sigmar: T³'s outdated catalogue (agreed with the user)
+    aos = common.faction_map_aos()
+    for t3, official in [("Clans Skyre", "Skaven"), ("Daemons of Khorne", "Blades of Khorne"), ("Gutbusters", "Ogor Mawtribes"),
+                         ("Moonclan Grots", "Gloomspite Gitz"), ("Dispossessed", "Cities of Sigmar"),
+                         ("Legions of Nagash", "Soulblight Gravelords"), ("Tamurkhan’s Horde", "Helsmiths of Hashut"),
+                         ("The Legion of Azgorh", "Helsmiths of Hashut")]:
+        assert aos[common.name_key(t3)] == (common.name_key(official), official), t3
+    assert aos[common.name_key("Grand Alliance Order")] is None                      # an alliance is no army
+    assert common.name_key("Vampire Counts") not in aos                              # no clear successor: kept
+    assert generate.faction_map_of("Age of Sigmar") == aos
     assert common.norm("40k") == "40000"
     # The Old World: Armies of Infamy stay factions of their own, BCP's spellings → official names
     tow = common.faction_map_old_world()

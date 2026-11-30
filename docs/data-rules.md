@@ -118,7 +118,15 @@ Imperial Militia and Cults), Sons of Horus (T³'s Lunar Wolves, the legion's ear
 the other sources' warband or faction ("Stormcast Eternals: Vanguard Chamber" and the other chambers = Stormcast
 Eternals, "…: Questor Soulsworn" = Questor Soulsworn, "Blades of Khorne: Bloodbound / Daemons" = Khorne Bloodbound /
 Daemons of Khorne, Tzeentch likewise, "Hedonites of Slaanesh - Daemons / Sybarites" = Hedonites of Slaanesh / Slaanesh
-Sybarites, "Maggotkin of Nurgle: Rotbringers" = Nurgle Rotbringers) – `common.faction_map_warcry`, agreed 2026-11-30. Warhammer 40,000's chapter aliases
+Sybarites, "Maggotkin of Nurgle: Rotbringers" = Nurgle Rotbringers) – `common.faction_map_warcry`, agreed 2026-11-30. Age of Sigmar (`common.faction_map_aos`, agreed 2026-11-30 – T³'s army
+catalogue is outdated): "Grand Alliance Order / Chaos / Death / Destruction" is no faction; 1st/2nd-edition armies
+merged later are today's factions (Clans Skyre/Pestilens/Verminus/Moulder = Skaven, Khorne Bloodbound and Daemons of
+Khorne = Blades of Khorne, Nurgle Rotbringers and Daemons of Nurgle = Maggotkin of Nurgle, Daemons of Tzeentch =
+Disciples of Tzeentch, Gutbusters = Ogor Mawtribes, Moonclan/Spiderfang/Gitmob Grots = Gloomspite Gitz, Dispossessed,
+Darkling Covens, Order Serpentis, Shadowblades, Scourge Privateers, Phoenix Temple, Order Draconis, Eldritch Council,
+Swifthawk Agents = Cities of Sigmar, Extremis Chambers = Stormcast Eternals, Brayherds and Warherds = Beasts of Chaos,
+Legions of Nagash, Deathrattle, Deadwalkers = Soulblight Gravelords), and T³'s Legion of Azgorh and Tamurkhan's Horde
+= Helsmiths of Hashut; old Warhammer armies without a clear successor (Vampire Counts, The Empire…) stay. Warhammer 40,000's chapter aliases
 (Ultramarines… = Space Marines (Astartes), `common.FACTION_ALIASES_40K`) apply only to 40K – in Horus Heresy they are
 separate legions. The Old World: the Armies of Infamy (Royal Clan, Bretonnian Exiles, Wolves of the Sea…) are factions
 of their own, as BCP lists them; New Recruit's book "Dwarfen Mountain Holds - Royal Clan" gives the last part, but its
