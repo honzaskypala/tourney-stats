@@ -63,8 +63,12 @@ def test_name_key():
     hh = common.faction_map_horus_heresy()
     for bcp, official in [("Deathguard", "Death Guard"), ("Solar Auxillia", "Solar Auxilia"), ("Thagmata", "Mechanicum Taghmata"),
                           ("Ordo Reductor", "Mechanicum Taghmata"), ("Questoris Familia", "Questoris Knights"),
-                          ("Legio Custodes", "Talons of the Emperor"), ("Imperialis Militia & Cults", "Imperialis Militia")]:
+                          ("Legio Custodes", "Talons of the Emperor"), ("Imperialis Militia & Cults", "Imperialis Militia"),
+                          # T³'s names (agreed with the user)
+                          ("Taghmata Omnissiah", "Mechanicum Taghmata"), ("Imperial Militia and Cults", "Imperialis Militia"),
+                          ("Lunar Wolves", "Sons of Horus")]:
         assert hh[common.name_key(bcp)] == (common.name_key(official), official), bcp
+    assert hh[common.name_key("Legiones Astartes (unnamed)")] is None              # T³'s generic legion: no faction
     assert common.norm("40k") == "40000"
     # The Old World: Armies of Infamy stay factions of their own, BCP's spellings → official names
     tow = common.faction_map_old_world()

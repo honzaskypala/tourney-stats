@@ -397,16 +397,23 @@ def faction_map_blood_bowl():
 _HORUS_HERESY_NAMES = {
     "Death Guard": ["Deathguard"], "Imperial Fists": ["Imperial Fist"], "Raven Guard": ["Ravenguard"],
     "Solar Auxilia": ["Solar Auxillia"],
-    "Mechanicum Taghmata": ["Thagmata", "Taghmata", "Mechanicum", "Ordo Reductor", "Legio Cybernetica"],
+    "Mechanicum Taghmata": ["Thagmata", "Taghmata", "Mechanicum", "Ordo Reductor", "Legio Cybernetica",
+                            "Taghmata Omnissiah"],
     "Questoris Knights": ["Questoris Knight Crusade", "Questoris Familia", "Questoris Household"],
     "Talons of the Emperor": ["Custodes", "Legio Custodes", "Sisters of Silence", "Anathema Psykana"],
-    "Imperialis Militia": ["Imperialis Militia & Cults"],
+    "Imperialis Militia": ["Imperialis Militia & Cults", "Imperial Militia and Cults"],
+    "Sons of Horus": ["Lunar Wolves"],          # the XVIth Legion's earlier name (T³)
 }
+# Horus Heresy names that are no particular army: no faction (T³'s generic legion; agreed with the user)
+_HORUS_HERESY_NO_FACTION = ["Legiones Astartes (unnamed)"]
 
 
 def faction_map_horus_heresy():
-    """{name key → (official key, official name)} for Horus Heresy (_HORUS_HERESY_NAMES)."""
-    return {name_key(b): (name_key(o), o) for o, bs in _HORUS_HERESY_NAMES.items() for b in bs}
+    """{name key → (official key, official name)} for Horus Heresy (_HORUS_HERESY_NAMES), {name key → None} for
+    names that mean no faction (_HORUS_HERESY_NO_FACTION)."""
+    out = {name_key(b): (name_key(o), o) for o, bs in _HORUS_HERESY_NAMES.items() for b in bs}
+    out.update({name_key(n): None for n in _HORUS_HERESY_NO_FACTION})
+    return out
 
 
 # The Old World: the Armies of Infamy are factions of their own (agreed with the user); official names of BCP's
