@@ -26,7 +26,8 @@
   2 players, round 1, 0 games). E.g. BCP "Not Real" (2018, 8 players, round 1, never ended);
 - duplicates – the same event in another source (see below).
 Events with hidden placings stay in event counts but have no faction results. The same holds for T³ events without
-results ("no tournament results yet", "results can be found soon", a disabled or unreadable Results tab): they count
+results ("no tournament results yet", "results can be found soon", a disabled or unreadable Results tab, team events –
+their table lists teams with their players, not single players; stored as "team" and not downloaded again): they count
 with `players` = the registrations from the overview's seats ("14/16" → 14), with the address and map position from
 their Overview page, and no faction results – the source marks them `standings_hidden`, so the missing placings
 do not make them test events (fewer than 2 rounds); canceled T³ events are left out entirely. Events whose details

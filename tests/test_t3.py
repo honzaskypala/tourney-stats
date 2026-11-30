@@ -292,7 +292,18 @@ def test_t3_results_page_state():
     assert t3._parse_results(results_page(NO_RESULTS_YET))[0] == t3.STATUS_NO_RESULTS
     assert t3._parse_results(results_page(RESULTS_SOON, RESULTS_TAB_DISABLED))[0] == t3.STATUS_NO_RESULTS
     assert t3._parse_results(results_page(RESULTS_TABLE))[0] == t3.STATUS_RESULTS
-    # anything else (a team event, a changed site): unknown – not stored, so it is tried again next time
+    # a team event (Underworlds 25388, MESBG doubles 41214): a team row (place, team name over three columns, points),
+    # then its players without a place – no results of single players; not tried again (unlike "no results yet")
+    team = """<h2>Single Player Results:</h2>
+<div class="table-responsive"><table class="std table-responsive">
+<tr><th>No.</th><th class="sorta"><a href="?order=1">Place</a></th><th>Name</th><th>Origin</th>
+<th class="sorta"><a href="?order=4">Army</a></th><th>Total</th></tr>
+<tr><td class="ctr">1.</td><td class="ctr"><span class="bold">1.</span></td><td colspan="3"><span class="inf">MoTToM</span></td>
+<td class="ctr"><span class="inf">8</span></td></tr>
+<tr><td></td><td></td><td>Romain</td><td>Rodez</td><td>Steelheart&#039;s Champions</td><td class="res">8</td></tr>
+</table></div>"""
+    assert t3._parse_results(results_page(team)) == (t3.STATUS_TEAM, {"results": []})
+    # anything else (another kind of table, a changed site): unknown – not stored, so it is tried again next time
     assert t3._parse_results(results_page("<h2>Team Results:</h2><table></table>")) is None
     assert t3._parse_results("<html>Maintenance</html>") is None
 
@@ -671,3 +682,14 @@ def test_t3_spearhead_armies():
     game = {"id": "241", "name": "Warhammer Age of Sigmar: Spearhead"}
     [event] = t3.SOURCE.load(db, game, "2026-01-01", "2026-12-31")
     assert [r["fname"] for r in event["results"]][:2] == ["", "Helsmiths of Hashut – Helforge Host"], event["results"]
+
+
+def test_t3_team_events_not_retried():
+    # "no results yet" is tried again until 30 days after the end, a team event never (its results stay a team table)
+    db = sqlite3.connect(":memory:")
+    db.executescript(common.SCHEMA)
+    day = (dt.date.today() - dt.timedelta(days=3)).isoformat()
+    for tid, version in (("1", t3.STATUS_NO_RESULTS), ("2", t3.STATUS_TEAM)):
+        db.execute("INSERT INTO event_details VALUES (?,?,?,?,?)", ("t3", tid, version, "{}", "t"))
+    events = [{"tid": tid, "name": "E", "date": day, "seats": "8/8"} for tid in ("1", "2")]
+    assert [e["tid"] for e in t3.SOURCE._details_todo(db, events, refresh=False)] == ["1"]

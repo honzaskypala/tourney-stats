@@ -26,6 +26,7 @@ FALLBACK_COUNTRIES = ["de", "at", "ch", "nl", "be", "lu", "pl", "fr", "uk", "it"
 
 STATUS_NO_RESULTS = "no-results"
 STATUS_RESULTS = "results"
+STATUS_TEAM = "team"
 CANCELED = "canceled"
 
 TOURNAMENT_NOT_ENDED = "results can be found soon"
@@ -105,8 +106,8 @@ def _results_table(table):
 
 
 def _parse_results(page):
-    """(STATUS_RESULTS or STATUS_NO_RESULTS, {"results": [{"place", "army", "total"}]}) from a results page,
-    or None for a page we do not recognise (not stored, tried again next time)."""
+    """(STATUS_RESULTS or STATUS_NO_RESULTS or STATUS_TEAM, {"results": [{"place", "army", "total"}]}) from
+    a results page, or None for a page we do not recognise (not stored, tried again next time)."""
     if page is None:
         return None
     if TOURNAMENT_NOT_ENDED in page or TOURNAMENT_NO_RESULTS in page:
@@ -114,6 +115,8 @@ def _parse_results(page):
     results_table = re.search(re.escape(TOURNAMENT_RESULTS) + r'.*?<table[^>]*>(.*?)</table>', page, re.S)
     if results_table is None:
         return None
+    if 'colspan="3"' in results_table.group(1):
+        return STATUS_TEAM, {"results": []}
     results = _results_table(results_table.group(1))
     if not results:
         return None
