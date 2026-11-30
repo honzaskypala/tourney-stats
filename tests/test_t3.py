@@ -171,6 +171,47 @@ def test_t3_overview_until_the_last_page():
     assert len(events) == 3, events
 
 
+
+class CappedClient(PagedClient):
+    """T³ lists at most N pages: any page past the last one returns the last page again (40K, AoS: 25 pages)."""
+
+    def __init__(self, pages, last):
+        super().__init__(pages)
+        self.last = last
+
+    def request(self, url, *, query=None, raw=False, **kw):
+        asked = int((query or {}).get("page") or 1)
+        assert asked <= self.last + 5, f"endless paging: page {asked} asked for"
+        page = super().request(url, query=dict(query or {}, page=min(asked, self.last)), raw=raw, **kw)
+        self.asked[-1] = asked          # the page number asked for, not the one served
+        return page
+
+
+def test_t3_overview_page_limit():
+    # The period starts before the oldest listed event and page 3 repeats page 2: stop there with a warning naming
+    # the oldest event T³ still shows (no endless loop, no event twice).
+    import contextlib
+    import io
+    db = sqlite3.connect(":memory:")
+    db.executescript(common.SCHEMA)
+    pages = {1: OVERVIEW_PAGES[1], 2: OVERVIEW_PAGES[2]}
+    client = CappedClient(pages, last=2)
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        events = t3.SOURCE._crawl_events(db, client, "177", dt.date(2000, 1, 1), dt.date(2026, 10, 31))
+    assert client.asked == [1, 2, 3], client.asked              # page 3 = page 2 again: stop
+    tids = [e["tid"] for e in events]
+    assert len(tids) == len(set(tids)), tids                    # every event once
+    page2 = t3._event_rows(OVERVIEW_TABLE.format(rows="\n".join(OVERVIEW_PAGES[2])), 2)
+    oldest = [e for e in map(t3._parse_event_row, page2) if e][-1]["date"]
+    assert "repeats an earlier page" in out.getvalue() and f"events before {oldest} are missing" in out.getvalue(), \
+        out.getvalue()
+    # the normal end of the list (an empty page) gives no such warning
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        t3.SOURCE._crawl_events(db, PagedClient(OVERVIEW_PAGES), "177", dt.date(2000, 1, 1), dt.date(2026, 10, 31))
+    assert "repeats" not in out.getvalue(), out.getvalue()
+
 # Trimmed t3_tournament_results.php?tid=N: the header with the dates, the tab navigation and the state.
 RESULTS_PAGE = """<h1 class="summary">{name}</h1>
 <span class="tnt-hero-date"><abbr class="datetimeFixed" title="{start}T09:00:00Z">{start} 10:00</abbr> -

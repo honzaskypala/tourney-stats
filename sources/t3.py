@@ -251,6 +251,14 @@ def _event(e, det, date):
     }
 
 
+def _page_events(client, game_id, page_num):
+    """The readable events of one page of the past-events list; an empty list past the last page."""
+    page = client.request(SITE + "overview", query={"action": "showold",
+                                                    "gid": game_id, "page": page_num}, raw=True)
+    rows = _event_rows(page, page_num)
+    return [ev for ev in (_parse_event_row(row) for row in rows) if ev is not None]
+
+
 class TableTopTournaments:
     key = "t3"
     label = "T³ TableTop Tournaments"
@@ -281,15 +289,19 @@ class TableTopTournaments:
         page_num = 1
         events = []
         done = False
+        seen = set()
         while not done:
-            page = client.request(SITE + "overview", query={"action": "showold",
-                                                            "gid": game_id, "page": page_num}, raw=True)
-            rows = _event_rows(page, page_num)
-            if not rows:
-                break  # possibly no more events for the game system, break the loop
-            for row in rows:
-                event = _parse_event_row(row)
-                if event is None or event["date"] > end.isoformat():
+            page_events = _page_events(client, game_id, page_num)
+            if not page_events:
+                break
+            tids = {ev["tid"] for ev in page_events}
+            if tids <= seen:          # every tid on this page was already seen
+                print(f"  ! {tag} page {page_num} repeats an earlier page – T3 lists no older events;"
+                      f" events before {page_events[-1]['date']} are missing")
+                break
+            seen |= tids
+            for event in page_events:
+                if event["date"] > end.isoformat():
                     continue
                 elif event["date"] < start.isoformat():
                     done = True
