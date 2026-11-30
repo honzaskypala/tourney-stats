@@ -393,6 +393,9 @@ Spearhead has its own dashboard (`--game spearhead`). Its data:
 
 - **BCP category "Age of Sigmar: Spearhead"** – downloaded by the crawler, the factions are the Spearhead armies
   shown as "AoS faction – army" ("Skaven – Crixxit’s Kill-Pack", "Skaven – Gnawfeast Clawpack"…, whatever way BCP writes them).
+- **T³ game "Warhammer Age of Sigmar: Spearhead"** – downloaded by the crawler. T³ mostly gives only the Age of Sigmar
+  faction ("Skaven"), which is no Spearhead army: such results count in event statistics, not in faction statistics
+  (except "Helsmiths of Hashut", which has a single army, Helforge Host).
 - **Spearhead events entered as Age of Sigmar** on BCP, ChampionsHub and New Recruit (recognised by the name, the
   same rule that leaves them out of AoS) – not downloaded for Spearhead, only taken from Age of Sigmar data already in
   the database (e.g. for the AoS dashboard). They count in event statistics (events, attendance, countries), but not in

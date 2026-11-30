@@ -570,7 +570,7 @@ def test_t3_load():
     store("7", "Kill Team Tuesday", "2026-06-02", "6/8", detail("2026-06-02", "2026-06-02", results))
     db.commit()
 
-    events = {e["id"]: e for e in t3.SOURCE.load(db, {"id": "177"}, "2026-05-01", "2026-06-30")}
+    events = {e["id"]: e for e in t3.SOURCE.load(db, {"id": "177", "name": "Warhammer 40K: Kill Team"}, "2026-05-01", "2026-06-30")}
     # canceled: never; the period is tested on the real start, not on the overview (end) date
     assert sorted(events, key=int) == ["1", "2", "3", "6", "7"], sorted(events)
 
@@ -596,10 +596,10 @@ def test_t3_load():
     assert (events["6"]["date"], events["6"]["end"], events["6"]["description"]) == ("2026-05-01", "2026-06-30", "")
 
     # only: a test of the name
-    only = t3.SOURCE.load(db, {"id": "177"}, "2026-05-01", "2026-06-30", only=lambda name: "Kill Team" in name)
+    only = t3.SOURCE.load(db, {"id": "177", "name": "Warhammer 40K: Kill Team"}, "2026-05-01", "2026-06-30", only=lambda name: "Kill Team" in name)
     assert [e["id"] for e in only] == ["7"]
     # another game: nothing
-    assert list(t3.SOURCE.load(db, {"id": "3"}, "2026-01-01", "2026-12-31")) == []
+    assert list(t3.SOURCE.load(db, {"id": "3", "name": "Warhammer 40K"}, "2026-01-01", "2026-12-31")) == []
 
 
 def test_t3_games_join_the_dashboards_of_other_sources():
@@ -629,3 +629,29 @@ def test_t3_games_join_the_dashboards_of_other_sources():
     for query, (name, t3_id) in expected.items():
         canonical, found = sources.resolve(db, query, both)
         assert (canonical, found["t3"]["id"]) == (name, t3_id), (query, canonical, found.get("t3"))
+
+
+def test_t3_spearhead_armies():
+    # Spearhead (agreed rule, common.spearhead_army): "<AoS faction> – <army>"; T³ mostly gives only the AoS faction –
+    # no army then (a faction has several), except a faction with a single army (Helsmiths of Hashut = Helforge Host)
+    detail = {"results": [{"place": 1, "army": "Stormcast Eternals", "total": "9"},
+                          {"place": 2, "army": "Helsmiths of Hashut", "total": "8"},
+                          {"place": 3, "army": "Skaven: Crixxit's Kill-Pack", "total": "7"},
+                          {"place": 4, "army": None, "total": "6"}]}
+    names = [r["fname"] for r in t3._results(detail, spearhead=True)]
+    assert names == ["", "Helsmiths of Hashut – Helforge Host", "Skaven – Crixxit’s Kill-Pack", ""], names
+    keys = [r["fkey"] for r in t3._results(detail, spearhead=True)]
+    assert keys[0] is None and keys[3] is None and keys[1] and keys[2], keys     # no army: no faction key either
+    # other games: the army as T³ gives it
+    assert [r["fname"] for r in t3._results(detail)][:3] == ["Stormcast Eternals", "Helsmiths of Hashut",
+                                                             "Skaven: Crixxit's Kill-Pack"]
+    # load tells Spearhead by the game's name
+    db = sqlite3.connect(":memory:")
+    db.executescript(common.SCHEMA)
+    e = {"tid": "1", "name": "Spearhead Cup", "date": "2026-06-06", "country": "Germany", "location": "", "seats": "4/8"}
+    db.execute("INSERT INTO events VALUES (?,?,?,?,?,?,?)", ("t3", "1", "241", e["date"], e["seats"], json.dumps(e), "t"))
+    db.execute("INSERT INTO event_details VALUES (?,?,?,?,?)", ("t3", "1", t3.STATUS_RESULTS,
+                                                                 json.dumps(dict(detail, start="2026-06-06")), "t"))
+    game = {"id": "241", "name": "Warhammer Age of Sigmar: Spearhead"}
+    [event] = t3.SOURCE.load(db, game, "2026-01-01", "2026-12-31")
+    assert [r["fname"] for r in event["results"]][:2] == ["", "Helsmiths of Hashut – Helforge Host"], event["results"]

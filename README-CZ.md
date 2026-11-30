@@ -386,6 +386,9 @@ Spearhead má vlastní dashboard (`--game spearhead`). Jeho data:
 
 - **Kategorie BCP „Age of Sigmar: Spearhead“** – stahuje ji crawler, frakce jsou armády Spearheadu
   zobrazené jako „frakce AoS – armáda“ („Skaven – Crixxit’s Kill-Pack“, „Skaven – Gnawfeast Clawpack“…, ať je BCP zapisuje jakkoli).
+- **Hra T³ „Warhammer Age of Sigmar: Spearhead“** – stahuje ji crawler. T³ většinou uvádí jen frakci Age of Sigmar
+  („Skaven“), což není armáda Spearheadu: takové výsledky se počítají do statistik turnajů, ne do statistik frakcí
+  (kromě „Helsmiths of Hashut“, která má jedinou armádu, Helforge Host).
 - **Spearhead turnaje zapsané jako Age of Sigmar** na BCP, ChampionsHubu a New Recruitu (poznané podle názvu, stejným
   pravidlem, které je vyřazuje z AoS) – pro Spearhead se nestahují, berou se jen z dat Age of Sigmar, která už v databázi
   jsou (např. kvůli dashboardu AoS). Počítají se do statistik turnajů (turnaje, účast, země), ale ne do statistik frakcí:

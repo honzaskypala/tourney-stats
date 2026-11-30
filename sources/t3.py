@@ -194,12 +194,12 @@ def _fetch_details(client, tid):
     return status, detail
 
 
-def _results(detail):
+def _results(detail, spearhead=False):
     """The results in the normalised shape (sources/__init__.py); T3 has only the final standings, so no wins,
     draws or losses."""
     results = []
     for result in detail["results"]:
-        fname = result["army"] or ""
+        fname = common.spearhead_army(result["army"]) if spearhead else (result["army"] or "")
         results.append({"fname": fname,
                         "fkey": common.name_key(fname) or None,
                         "placing": result["place"],
@@ -220,11 +220,11 @@ def _registered(seats):
     return int(m.group(1)) if m else None
 
 
-def _event(e, det, date):
+def _event(e, det, date, spearhead=False):
     """Normalises an event into the standard shape."""
     fetched = det is not None
     det = det or {}
-    results = _results(det) if det else []
+    results = _results(det, spearhead) if det else []
     return {
         "source": "t3",
         "id": e["tid"],
@@ -374,6 +374,7 @@ class TableTopTournaments:
     def load(self, db, game, start, end, only=None):
         """`only`: a test of the event name – other events are left out before their details are read."""
         rows = common.event_rows(db, self.key, game["id"])
+        spearhead = "spearhead" in game["name"].lower()
         for ev_raw, det_raw in rows:
             e = json.loads(ev_raw)
             if e["seats"] == CANCELED or (only and not only(e["name"])):
@@ -382,7 +383,7 @@ class TableTopTournaments:
             date = (det or {}).get("start") or e["date"]
             if not (start <= date <= end):
                 continue
-            yield _event(e, det, date)
+            yield _event(e, det, date, spearhead)
 
 
 SOURCE = TableTopTournaments()

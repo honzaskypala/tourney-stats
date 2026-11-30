@@ -50,7 +50,9 @@ New Recruit skips `walkover` matches. Mirror matches are removed for BCP, Shadeg
 Recruit – ChampionsHub would need a pairings download per round.
 
 **Spearhead from Age of Sigmar data** (`generate.HOST_GAMES`, `resolve_host`; agreed with the user): the Spearhead
-dashboard crawls only the BCP category "Age of Sigmar: Spearhead" (factions = Spearhead armies, kept whole by
+dashboard crawls the BCP category "Age of Sigmar: Spearhead" and T³'s game "Warhammer Age of Sigmar: Spearhead"
+(T³ mostly gives only the AoS faction – then no army, by the rule below; `t3.load` applies `common.spearhead_army`
+when the game's name has "Spearhead") (factions = Spearhead armies, kept whole by
 `sources/bcp.py` – they have no parent faction, the AoS 3rd-edition `split(": ")` would make them "Skaven"), always shown as
 "<AoS faction> – <army>" (`common.spearhead_army`: BCP's ":", ";", " – ", " - " separators; armies listed without their
 faction via `SPEARHEAD_ARMY_FACTION` – a new such army must be added there; a bare AoS faction ("Skaven") is no
