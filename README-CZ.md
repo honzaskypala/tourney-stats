@@ -484,8 +484,11 @@ Zvláštnosti zdrojů:
   neznámý). Turnaje bez zveřejněných výsledků („no tournament results yet“) se přesto počítají do počtu turnajů
   a účastí s počtem registrovaných hráčů; stahují se znovu až do 30 dnů po skončení, kdyby výsledky přibyly později.
   Zrušené turnaje se vynechávají. Seznam proběhlých turnajů má nejvýš 25 stránek (po 75 turnajích; další stránka
-  ukáže znovu stránku 25), takže u velkých her jsou dostupné jen nejnovější turnaje – k 30. 11. 2026 u Warhammer
-  40,000 zpět do června 2024 a u Age of Sigmar do listopadu 2021; crawler tam skončí s varováním. Jednou stažené
+  ukáže znovu stránku 25) – k 30. 11. 2026 u Warhammer 40,000 zpět do června 2024 a u Age of Sigmar do listopadu
+  2021. Když období sahá dál, crawler přečte i seznamy zemí z přepínače zemí na T³ (Německo, Rakousko, Švýcarsko,
+  Benelux, Polsko, Francie, Velká Británie, Itálie, Srbsko, Maďarsko, USA, Rumunsko; každý také nejvýš 25 stránek –
+  německý 40K zpět do července 2022); seznam, který i tak skončí na limitu, ohlásí varováním, a starší turnaje
+  ostatních zemí dostupné nejsou. Jednou stažené
   turnaje v databázi zůstávají, proto databázi při přechodu na jiný stroj zkopírujte, nestahujte znovu. T³ pojmenovává hry jinak („Warhammer 40K: Kill Team“); se všemi zdroji dostane hra
   název z BCP a T³ se přidá do stejného dashboardu.
 

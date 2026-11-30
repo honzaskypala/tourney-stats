@@ -172,45 +172,92 @@ def test_t3_overview_until_the_last_page():
 
 
 
-class CappedClient(PagedClient):
-    """T³ lists at most N pages: any page past the last one returns the last page again (40K, AoS: 25 pages)."""
+# The country switch on every T³ page (trimmed): International = the list without a country code.
+COUNTRY_SWITCH = """<div id="fancyCountries" class="ui-dialog"><span>Choose your country:</span><ul>
+<li><a href="/eu/overview" title="Change to T&sup3;-International"><img src="/gfx/countries/eu.png" />&nbsp;International</a></li>
+<li><a href="/de/overview" title="Change to T&sup3;-Germany"><img src="/gfx/countries/de.png" />&nbsp;Germany</a></li>
+<li><a href="/at/overview" title="Change to T&sup3;-Austria"><img src="/gfx/countries/at.png" />&nbsp;Austria</a></li>
+<li><a href="/ch/overview" title="Change to T&sup3;-Switzerland"><img src="/gfx/countries/ch.png" />&nbsp;Switzerland</a></li>
+</ul></div>"""
 
-    def __init__(self, pages, last):
-        super().__init__(pages)
-        self.last = last
+
+def kt_row(date, tid, flag="de", country="Germany"):
+    return overview_row(date, tid, f"Event {tid}", flag, country, "10789 Berlin", "8/16")
+
+
+class ListsClient:
+    """T³'s past-events lists: international (no code) and per country ("de/overview"). A list has `last` pages at
+    most – a page past it shows the last page again (40K, AoS: 25) – or ends with an empty page. A plain /overview
+    without a query is the page with the country switch. Records ("list", page) asked for."""
+
+    def __init__(self, lists):
+        self.lists = lists              # {None or code: (pages {n: [rows]}, last page or None = empty page after)}
+        self.asked = []
 
     def request(self, url, *, query=None, raw=False, **kw):
-        asked = int((query or {}).get("page") or 1)
-        assert asked <= self.last + 5, f"endless paging: page {asked} asked for"
-        page = super().request(url, query=dict(query or {}, page=min(asked, self.last)), raw=raw, **kw)
-        self.asked[-1] = asked          # the page number asked for, not the one served
-        return page
+        assert raw, "an HTML page must be requested with raw=True"
+        path = url[len(t3.SITE):]
+        if not query:
+            assert path == "overview", url
+            self.asked.append(("switch", 0))
+            return COUNTRY_SWITCH
+        assert str(query.get("action")) == "showold" and str(query.get("gid")) == "177", query
+        code = path[:-len("/overview")] if path != "overview" else None
+        assert path in ("overview", f"{code}/overview"), url
+        page = int(query.get("page") or 1)
+        self.asked.append((code or "intl", page))
+        assert len(self.asked) < 40, f"endless paging: {self.asked}"
+        pages, last = self.lists.get(code, ({}, None))
+        served = min(page, last) if last else page
+        return OVERVIEW_TABLE.format(rows="\n".join(pages.get(served, [])))
 
 
-def test_t3_overview_page_limit():
-    # The period starts before the oldest listed event and page 3 repeats page 2: stop there with a warning naming
-    # the oldest event T³ still shows (no endless loop, no event twice).
+def crawl_lists(lists, start=dt.date(2000, 1, 1), end=dt.date(2026, 10, 31)):
     import contextlib
     import io
     db = sqlite3.connect(":memory:")
     db.executescript(common.SCHEMA)
-    pages = {1: OVERVIEW_PAGES[1], 2: OVERVIEW_PAGES[2]}
-    client = CappedClient(pages, last=2)
-    out = io.StringIO()
+    client, out = ListsClient(lists), io.StringIO()
     with contextlib.redirect_stdout(out):
-        events = t3.SOURCE._crawl_events(db, client, "177", dt.date(2000, 1, 1), dt.date(2026, 10, 31))
-    assert client.asked == [1, 2, 3], client.asked              # page 3 = page 2 again: stop
+        events = t3.SOURCE._crawl_events(db, client, "177", start, end)
+    return client, events, db, out.getvalue()
+
+
+def test_t3_overview_page_limit():
+    # The international list ends at T³'s page limit (page 3 = page 2 again): the lists of the countries in the
+    # switch (not "eu" = International) give the older events. Germany ends at its page limit too, Austria with an
+    # empty page, Switzerland is empty. Every event once; the newest German events are already known.
+    intl = ({1: [kt_row("2026-10-20", "9"), kt_row("2026-10-10", "8", "at", "Austria")],
+             2: [kt_row("2026-09-20", "7"), kt_row("2026-09-10", "6", "cz", "Czechia")]}, 2)
+    de = ({1: [kt_row("2026-10-20", "9"), kt_row("2026-09-20", "7")],
+           2: [kt_row("2025-05-01", "5"), kt_row("2024-07-24", "4")]}, 2)
+    at = ({1: [kt_row("2026-10-10", "8", "at", "Austria"), kt_row("2023-03-03", "3", "at", "Austria")]}, None)
+    client, events, db, out = crawl_lists({None: intl, "de": de, "at": at})
+    assert client.asked == [("intl", 1), ("intl", 2), ("intl", 3), ("switch", 0), ("de", 1), ("de", 2), ("de", 3),
+                            ("at", 1), ("at", 2), ("ch", 1)], client.asked
     tids = [e["tid"] for e in events]
-    assert len(tids) == len(set(tids)), tids                    # every event once
-    page2 = t3._event_rows(OVERVIEW_TABLE.format(rows="\n".join(OVERVIEW_PAGES[2])), 2)
-    oldest = [e for e in map(t3._parse_event_row, page2) if e][-1]["date"]
-    assert "repeats an earlier page" in out.getvalue() and f"events before {oldest} are missing" in out.getvalue(), \
-        out.getvalue()
-    # the normal end of the list (an empty page) gives no such warning
-    out = io.StringIO()
-    with contextlib.redirect_stdout(out):
-        t3.SOURCE._crawl_events(db, PagedClient(OVERVIEW_PAGES), "177", dt.date(2000, 1, 1), dt.date(2026, 10, 31))
-    assert "repeats" not in out.getvalue(), out.getvalue()
+    assert tids == ["9", "8", "7", "6", "5", "4", "3"], tids                      # newest first, every event once
+    assert sorted(r[0] for r in db.execute("SELECT id FROM events")) == sorted(tids)
+    assert "international list: page 3 repeats an earlier page – trying the lists of countries" in out, out
+    assert "de list: page 3 repeats an earlier page – T3 lists no older events; events before 2024-07-24 are " \
+           "missing" in out, out
+    assert "at list" not in out and "ch list" not in out, out                      # ended normally
+
+    # The period starts after the oldest international event: no country lists (no extra requests).
+    client, events, db, out = crawl_lists({None: intl, "de": de}, start=dt.date(2026, 9, 15))
+    assert client.asked == [("intl", 1), ("intl", 2)], client.asked
+    assert [e["tid"] for e in events] == ["9", "8", "7"] and "repeats" not in out
+
+    # A list that ends with an empty page (most games) gives no warning and no country lists.
+    client, events, db, out = crawl_lists({None: (intl[0], None)})
+    assert client.asked == [("intl", 1), ("intl", 2), ("intl", 3)] and "repeats" not in out, (client.asked, out)
+
+
+def test_t3_countries():
+    assert t3._countries(COUNTRY_SWITCH) == ["de", "at", "ch"]                     # page order, no International
+    assert t3._countries(None) == t3.FALLBACK_COUNTRIES
+    assert t3._countries("<html>Maintenance</html>") == t3.FALLBACK_COUNTRIES
+    assert "eu" not in t3.FALLBACK_COUNTRIES and isinstance(t3.FALLBACK_COUNTRIES, list)
 
 # Trimmed t3_tournament_results.php?tid=N: the header with the dates, the tab navigation and the state.
 RESULTS_PAGE = """<h1 class="summary">{name}</h1>

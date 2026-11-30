@@ -493,9 +493,11 @@ Source specifics:
   Events whose results are not published ("no tournament results yet") still count in event and attendance numbers
   with the number of registered players; they are downloaded again until 30 days after their end, in case the
   results come later. Cancelled events are left out. The list of past events has at most 25 pages (75 events
-  each; a later page shows page 25 again), so for big games only the newest events are reachable – on 2026-11-30
-  Warhammer 40,000 back to June 2024 and Age of Sigmar back to November 2021; the crawler stops there with a
-  warning. Events once downloaded stay in the database, so keep the database (copy it, do not download again) when
+  each; a later page shows page 25 again) – on 2026-11-30 Warhammer 40,000 back to June 2024 and Age of Sigmar
+  back to November 2021. When the period reaches further back, the crawler also reads the lists of the countries in
+  T³'s country switch (Germany, Austria, Switzerland, the Benelux, Poland, France, the UK, Italy, Serbia, Hungary,
+  the USA, Romania; 25 pages each – Germany's 40K back to July 2022); a list that still ends at the limit is reported
+  with a warning, and older events of other countries are not reachable. Events once downloaded stay in the database, so keep the database (copy it, do not download again) when
   moving to another machine. T³ names games differently ("Warhammer 40K: Kill Team"); with
   all sources the game takes the name from BCP and T³ joins the same dashboard.
 

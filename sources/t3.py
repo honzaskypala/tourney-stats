@@ -7,7 +7,6 @@ import datetime as dt
 import html
 import json
 import re
-from tracemalloc import start
 
 import common
 
@@ -23,6 +22,7 @@ FALLBACK_GAMES = {
     "241": "Warhammer Age of Sigmar: Spearhead", "187": "Warhammer Age of Sigmar: Warcry",
     "8": "Blood Bowl", "157": "Warhammer 30K: The Horus Heresy",
 }
+FALLBACK_COUNTRIES = ["de", "at", "ch", "nl", "be", "lu", "pl", "fr", "uk", "it", "rs", "hu", "us", "ro"]
 
 STATUS_NO_RESULTS = "no-results"
 STATUS_RESULTS = "results"
@@ -251,12 +251,21 @@ def _event(e, det, date):
     }
 
 
-def _page_events(client, game_id, page_num):
+def _page_events(client, game_id, page_num, country=None):
     """The readable events of one page of the past-events list; an empty list past the last page."""
-    page = client.request(SITE + "overview", query={"action": "showold",
-                                                    "gid": game_id, "page": page_num}, raw=True)
+    page = client.request(SITE + (country + "/" if country else "") + "overview",
+                          query={"action": "showold", "gid": game_id, "page": page_num}, raw=True)
     rows = _event_rows(page, page_num)
     return [ev for ev in (_parse_event_row(row) for row in rows) if ev is not None]
+
+
+def _countries(page):
+    """Extracts the country codes of the country switch (without International "eu"),
+    in the page's order; the built-in list when they cannot be read."""
+    if page is None:
+        return FALLBACK_COUNTRIES
+    m = re.findall(r'href="/([a-z]{2})/[^"]*" title="Change to T&sup3;-', page)
+    return [c for c in m if c != "eu"] if m else FALLBACK_COUNTRIES
 
 
 class TableTopTournaments:
@@ -281,36 +290,52 @@ class TableTopTournaments:
         events = self._crawl_events(db, client, game["id"], start, end)   # part 1: the overview
         self._crawl_details(db, client, events, refresh)                  # part 2: Overview, Results, Rules
 
-    def _crawl_events(self, db, client, game_id, start, end):
-        """The finished events of the game in the period from start to end."""
-        tag = f"[{self.label}]"
-        print(f"{tag} downloading the list of finished events {start} – {end}…")
-        t = common.now_iso()
+    def _crawl_list(self, db, client, game_id, start, end, seen, events, country=None):
+        """Add the not yet seen events of one past-events list (international, or of country) in the period to
+        events and store them; True when the list ended at T3's page limit (older events not reachable)."""
         page_num = 1
-        events = []
+        prev_tids = set()
+        t = common.now_iso()
+        tag = f"[{self.label}]"
         done = False
-        seen = set()
         while not done:
-            page_events = _page_events(client, game_id, page_num)
+            page_events = _page_events(client, game_id, page_num, country)
             if not page_events:
                 break
             tids = {ev["tid"] for ev in page_events}
-            if tids <= seen:          # every tid on this page was already seen
-                print(f"  ! {tag} page {page_num} repeats an earlier page – T3 lists no older events;"
-                      f" events before {page_events[-1]['date']} are missing")
-                break
-            seen |= tids
+            if tids == prev_tids:          # the same events as the previous page: past the last page
+                rest = (f"T3 lists no older events; events before {page_events[-1]['date']} are missing" if country
+                        else "trying the lists of countries")
+                print(f"  ! {tag} {country or 'international'} list: "
+                      f"page {page_num} repeats an earlier page – {rest}")
+                return True
+            prev_tids = tids
             for event in page_events:
                 if event["date"] > end.isoformat():
                     continue
                 elif event["date"] < start.isoformat():
                     done = True
                     break
+                if event["tid"] in seen:
+                    continue
+                seen.add(event["tid"])
                 events.append(event)
                 db.execute("INSERT OR REPLACE INTO events VALUES (?,?,?,?,?,?,?)",
                            (self.key, event["tid"], str(game_id),
                             event["date"], event["seats"], json.dumps(event), t))
             page_num += 1
+        return False
+
+    def _crawl_events(self, db, client, game_id, start, end):
+        """The finished events of the game in the period from start to end."""
+        tag = f"[{self.label}]"
+        print(f"{tag} downloading the list of finished events {start} – {end}…")
+        events = []
+        seen = set()
+        if self._crawl_list(db, client, game_id, start, end, seen, events):
+            page = client.request(SITE + "overview", raw=True)
+            for country in _countries(page):
+                self._crawl_list(db, client, game_id, start, end, seen, events, country)
         db.commit()
         print(f"{tag}   found {len(events)} events")
         return events
