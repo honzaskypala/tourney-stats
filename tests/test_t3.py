@@ -578,7 +578,8 @@ def test_t3_load():
     assert e == {
         "source": "t3", "id": "1", "url": t3.SITE + "t3_tournament.php?tid=1", "name": "With results",
         "description": "Swiss, 3 rounds\n\nBring a mat", "format_hint": None, "format_fallback": None,
-        "date": "2026-06-06", "end": "2026-06-07", "city": "Oberndorf", "postcode": "5110", "raw_country": "Austria",
+        "date": "2026-06-06", "end": "2026-06-07", "city": "Oberndorf", "postcode": "5110", "address": None,
+        "raw_country": "Austria",
         "lat": 47.9506, "lon": 12.9367, "online": False, "league": False, "test": False,
         "players": 2, "fetched": True, "faction_label": None, "results": t3._results({"results": results}),
         "standings_hidden": False}, e
@@ -592,6 +593,8 @@ def test_t3_load():
     assert (e["date"], e["end"], e["raw_country"], e["city"], e["lat"], e["players"], e["fetched"]) == (
         "2026-06-20", "2026-06-20", "Germany", "", None, 9, False), e
     assert e["description"] == "" and e["results"] == [] and e["standings_hidden"] is False
+    # no town: the overview row's "postcode town" as the address – the generator finds the town in it (text_town)
+    assert e["address"] == "10789 Berlin", e
     # a long event keeps its real end (the generator tells leagues by it); no overview text, no rules: empty
     assert (events["6"]["date"], events["6"]["end"], events["6"]["description"]) == ("2026-05-01", "2026-06-30", "")
 

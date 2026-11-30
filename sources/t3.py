@@ -237,6 +237,7 @@ def _event(e, det, date, spearhead=False):
         "end": det.get("end") or date,
         "city": det.get("town") or "",
         "postcode": det.get("postcode"),
+        "address": e["location"] if not det.get("town") else None,
         "raw_country": det.get("country") or e["country"],
         "lat": det.get("lat"),
         "lon": det.get("lon"),

@@ -338,7 +338,7 @@ Lamenters, holé Khorne / Nurgle / Tzeentch, Adeptus Titanicus…), se berou jak
   New Recruit pole pro město nemá, jen místo konání jako volný text („Location“): město je to za PSČ, kde se PSČ
   píše před městem („…, 37000 Tours“; české PSČ 1xx xx = Praha), pokud ho známe (z kteréhokoli zdroje a hry v databázi), jinak
   známé město uvedené v textu jako poslední („Olomouc, Stupkova 952/18“ → Olomouc), jinak i neznámé město za PSČ
-  („1815 Montreux“). Adresa, která je jen odkaz na Discord nebo mapu, město nedá.
+  („1815 Montreux“). Starší turnaje z T³ bez místa konání dostanou město stejně, z „PSČ město“ v seznamu turnajů T³. Adresa, která je jen odkaz na Discord nebo mapu, město nedá.
   Polohu na mapě takových měst berou z míst konání v celé databázi.
   Anglický nebo přepsaný název města s místním názvem se u všech zdrojů mění na místní (Pilsen → Plzeň,
   Moscow / Moskva → Москва).

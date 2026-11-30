@@ -23,6 +23,10 @@ only (2026-11: ~1 170 of 1 924 such BCP events resolved). BCP's `towns(db)` give
 town field, UK postcode, address) – with only the town field "602 00" found no town, and New Recruit now also knows
 towns named only in BCP addresses (The Old World: "…Walsall, Willenhall, WV12 5QU" → Willenhall, was Walsall).
 
+**T³ towns without a venue** (2026-11-30): older T³ events have no venue on their Overview page; `t3.load` then passes
+the overview row's location ("34000 Montpellier", "Congleton SK11 9") as `address`, resolved like New Recruit's
+below (Blood Bowl: 112 events without a town → 3).
+
 **New Recruit towns** (agreed with the user 2026-11-27): NR has no town field, only the venue `address` as free HTML
 text (the event's "Location", 879 of 1572 events in 2026-11). `newrecruit.load` passes it as lines of plain text
 (`address`); `generate.address_towns` resolves it **before dedupe** (the town takes part in duplicate detection and
