@@ -32,6 +32,10 @@ def test_name_key():
     assert common.name_key("Ylthári’s Guardians") == common.name_key("ylthari's guardians")
     assert common.name_key("Garrek's Blood Reavers") == common.name_key("Garrek's Reavers")   # FACTION_ALIASES
     assert common.name_key("Wraithcreepers") == common.name_key("Drepur’s Wraithcreepers")    # T³'s short name
+    # Kill Team: T³'s names (agreed with the user)
+    for t3, other in [("Troupes", "Void-Dancer Troupe"), ("Cadre Mercenaries", "Cadre Mercenary"),
+                      ("Space Marine Scouts", "Scout Squad")]:
+        assert common.name_key(t3) == common.name_key(other), t3
     assert common.name_key("Legionaries") == common.name_key("Legionary")   # Kill Team: New Recruit vs BCP
     for old, new in [("Ork Kommandos", "Kommandos"), ("Intercession", "Intercession Squad"), ("The Gellerpox", "Gellerpox Infected"),
                      ("Chaos Cultists", "Chaos Cult"), ("Kill Team Justinian", "Strike Force Justian"),

@@ -279,6 +279,10 @@ FACTION_ALIASES = {
     "starstriders": "elucidianstarstriders",
     "bloodedtraitors": "blooded",
     "troupe": "voiddancertroupe",
+    # Kill Team: T³'s names (agreed with the user; "Troupes" 2018–2022 too, for the quality of the recent statistics)
+    "troupes": "voiddancertroupe",
+    "cadremercenaries": "cadremercenary",
+    "spacemarinescouts": "scoutsquad",
     "veteranguardsmen": "deathkorps",             # KT 2021 name; BCP kept it for the KT 2024 team "Death Korps" (agreed with the user)
     "hernkynyaegir": "hernkynyaegirs",            # BCP's singular; one key for the official spelling below
     # Age of Sigmar: the 4th edition split Orruk Warclans – "Orruk Warclans - Ironjawz" is Ironjawz (confirmed by the user)
