@@ -201,7 +201,8 @@ def _results(detail, spearhead=False):
     draws or losses."""
     results = []
     for result in detail["results"]:
-        army = None if result["army"] == UNKNOWN_ARMY else result["army"]
+        army = re.sub("[\u200b-\u200d\ufeff]", "", result["army"]) if result["army"] else result["army"]
+        army = None if army == UNKNOWN_ARMY else army
         fname = common.spearhead_army(army) if spearhead else (army or "")
         results.append({"fname": fname,
                         "fkey": common.name_key(fname) or None,

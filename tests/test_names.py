@@ -1,5 +1,6 @@
 """Game and faction names (common.py, sources, wu_nemesis.warband_legal)."""
 import common
+import generate
 from games import wu_nemesis
 from sources import newrecruit
 
@@ -69,6 +70,14 @@ def test_name_key():
                           ("Lunar Wolves", "Sons of Horus")]:
         assert hh[common.name_key(bcp)] == (common.name_key(official), official), bcp
     assert hh[common.name_key("Legiones Astartes (unnamed)")] is None              # T³'s generic legion: no faction
+    # Warcry: T³'s split factions → the other sources' warband or faction (agreed with the user)
+    wc = common.faction_map_warcry()
+    for t3, official in [("Stormcast Eternals: Vanguard Chamber", "Stormcast Eternals"),
+                         ("Stormcast Eternals: Questor Soulsworn", "Questor Soulsworn"),
+                         ("Blades of Khorne: Bloodbound", "Khorne Bloodbound"), ("Blades of Khorne: Daemons", "Daemons of Khorne"),
+                         ("Hedonites of Slaanesh - Sybarites", "Slaanesh Sybarites")]:
+        assert wc[common.name_key(t3)] == (common.name_key(official), official), t3
+    assert generate.faction_map_of("Warcry") == wc
     assert common.norm("40k") == "40000"
     # The Old World: Armies of Infamy stay factions of their own, BCP's spellings → official names
     tow = common.faction_map_old_world()

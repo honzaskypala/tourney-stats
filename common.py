@@ -416,6 +416,26 @@ def faction_map_horus_heresy():
     return out
 
 
+# Warcry: T³ splits some factions ("Stormcast Eternals: Vanguard Chamber", "Blades of Khorne: Daemons"), the other
+# sources name one warband or faction (agreed with the user)
+_WARCRY_NAMES = {
+    "Stormcast Eternals": ["Stormcast Eternals: Sacrosanct Chamber", "Stormcast Eternals: Warrior Chamber",
+                           "Stormcast Eternals: Vanguard Chamber", "Stormcast Eternals: Thunderstrike Stormcasts"],
+    "Questor Soulsworn": ["Stormcast Eternals: Questor Soulsworn"],
+    "Khorne Bloodbound": ["Blades of Khorne: Bloodbound"], "Daemons of Khorne": ["Blades of Khorne: Daemons"],
+    "Tzeentch Arcanites": ["Disciples of Tzeentch: Arcanites"],
+    "Daemons of Tzeentch": ["Disciples of Tzeentch: Daemons"],
+    "Hedonites of Slaanesh": ["Hedonites of Slaanesh - Daemons"],
+    "Slaanesh Sybarites": ["Hedonites of Slaanesh - Sybarites"],
+    "Nurgle Rotbringers": ["Maggotkin of Nurgle: Rotbringers"],
+}
+
+
+def faction_map_warcry():
+    """{name key → (official key, official name)} for Warcry (_WARCRY_NAMES)."""
+    return {name_key(b): (name_key(o), o) for o, bs in _WARCRY_NAMES.items() for b in bs}
+
+
 # The Old World: the Armies of Infamy are factions of their own (agreed with the user); official names of BCP's
 # spellings (official name → other names)
 _OLD_WORLD_NAMES = {

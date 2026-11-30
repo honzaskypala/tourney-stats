@@ -111,7 +111,11 @@ Guard, Solar Auxilia and merges the same army under its 2nd / 3rd edition or oth
 (Thagmata, Mechanicum, Ordo Reductor, Legio Cybernetica, T³'s Taghmata Omnissiah), Questoris Knights (Knight Crusade,
 Familia, Household), Talons of the Emperor (Custodes, Legio Custodes, Sisters of Silence), Imperialis Militia (& Cults, T³'s
 Imperial Militia and Cults), Sons of Horus (T³'s Lunar Wolves, the legion's earlier name); T³'s generic "Legiones Astartes
-(unnamed)" is no faction – `common.faction_map_horus_heresy`, agreed with the user. Warhammer 40,000's chapter aliases
+(unnamed)" is no faction – `common.faction_map_horus_heresy`, agreed with the user. Warcry: T³'s split factions are
+the other sources' warband or faction ("Stormcast Eternals: Vanguard Chamber" and the other chambers = Stormcast
+Eternals, "…: Questor Soulsworn" = Questor Soulsworn, "Blades of Khorne: Bloodbound / Daemons" = Khorne Bloodbound /
+Daemons of Khorne, Tzeentch likewise, "Hedonites of Slaanesh - Daemons / Sybarites" = Hedonites of Slaanesh / Slaanesh
+Sybarites, "Maggotkin of Nurgle: Rotbringers" = Nurgle Rotbringers) – `common.faction_map_warcry`, agreed 2026-11-30. Warhammer 40,000's chapter aliases
 (Ultramarines… = Space Marines (Astartes), `common.FACTION_ALIASES_40K`) apply only to 40K – in Horus Heresy they are
 separate legions. The Old World: the Armies of Infamy (Royal Clan, Bretonnian Exiles, Wolves of the Sea…) are factions
 of their own, as BCP lists them; New Recruit's book "Dwarfen Mountain Holds - Royal Clan" gives the last part, but its
