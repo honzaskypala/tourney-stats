@@ -38,9 +38,9 @@ import sys
 
 import common
 import countries
-from . import bcp, championshub, newrecruit, shadeglass
+from . import bcp, championshub, newrecruit, shadeglass, t3
 
-SOURCES = [bcp.SOURCE, championshub.SOURCE, shadeglass.SOURCE, newrecruit.SOURCE]
+SOURCES = [bcp.SOURCE, championshub.SOURCE, shadeglass.SOURCE, newrecruit.SOURCE, t3.SOURCE]
 
 
 SAMPLE = 9   # venues kept per town for its median position: little memory (the NAS has 256 MB)

@@ -1,0 +1,424 @@
+"""T3 (TableTop Tournaments): tests of sources/t3.py on trimmed copies of real pages (no internet)."""
+import datetime as dt
+import json
+import sqlite3
+
+import common
+from sources import t3
+
+# Trimmed /overview?action=showold&gid=177: two identical game selects (header + search form), a month select
+# in between, an entity in a name, an accented name and a selected option.
+OVERVIEW_PAGE = """
+<form action="/overview" method="get">
+      <select class="big" name="gid" size="1" onchange="submit();">
+        <option value="0">All Game systems</option>
+        <option value="176">A Song of Ice &amp; Fire</option>
+        <option value="71">Âge des Escarmouches</option>
+        <option value="3">Warhammer 40K</option>
+        <option value="177" selected="selected">Warhammer 40K: Kill Team</option>
+        <option value="167">Warhammer Underworlds</option>
+      </select>
+</form>
+<div class="tnt-search-field">
+            <select class="large" name="month" size="1" title="Select a month to look for tournaments taking place then.">
+  <option value="0">All months</option>
+  <option value="12">December</option>
+</select>
+            <select class="large" name="gid" size="1" title="Select a specific game system to limit your search.">
+  <option value="0">All Game systems</option>
+  <option value="176">A Song of Ice &amp; Fire</option>
+  <option value="71">Âge des Escarmouches</option>
+  <option value="3">Warhammer 40K</option>
+  <option value="177" selected="selected">Warhammer 40K: Kill Team</option>
+  <option value="167">Warhammer Underworlds</option>
+</select>
+</div>
+"""
+
+
+class FakeClient:
+    """Answers every request with `page`; records the URLs. The page is HTML, so it must be asked for raw."""
+
+    def __init__(self, page):
+        self.page = page
+        self.urls = []
+
+    def request(self, url, *, query=None, raw=False, **kw):
+        assert raw, "an HTML page must be requested with raw=True"
+        self.urls.append((url, query))
+        return self.page
+
+
+def test_t3_source_identity():
+    assert t3.SOURCE.key == "t3"
+    assert t3.SOURCE.label == "T³ TableTop Tournaments"
+    assert t3.SOURCE.short == "T3"
+
+
+def test_t3_list_games():
+    client = FakeClient(OVERVIEW_PAGE)
+    games = t3.SOURCE.list_games(client)
+    assert len(client.urls) == 1, client.urls           # one request is enough
+    assert "tabletoptournaments.net" in client.urls[0][0], client.urls
+    by_id = {str(g["id"]): g["name"] for g in games}
+    assert len(by_id) == len(games), games              # each game once, although the page has two selects
+    assert by_id == {
+        "176": "A Song of Ice & Fire",                   # entity decoded
+        "71": "Âge des Escarmouches",
+        "3": "Warhammer 40K",
+        "177": "Warhammer 40K: Kill Team",               # the selected option too
+        "167": "Warhammer Underworlds",
+    }, by_id                                             # no "All Game systems", nothing from the month select
+
+
+def test_t3_list_games_fallback():
+    # no game select (a changed site, an error page) or no page at all (404 → None): the built-in list
+    # with at least the games of our dashboards
+    for page in ("<html><body>Maintenance</body></html>", None):
+        games = t3.SOURCE.list_games(FakeClient(page))
+        ids = {str(g["id"]) for g in games}
+        assert {"3", "142", "167", "177"} <= ids, (page, games)   # 40K, Age of Sigmar, Underworlds, Kill Team
+        assert all(g["name"] for g in games), games
+
+
+# Trimmed /overview?action=showold&gid=177&page=N. Rows as on the site: the end date of the event (newest first),
+# "today" instead of today's date, an event that ends in the future (a months-long campaign), a canceled one.
+OVERVIEW_TABLE = """<h2>Please select a game system:</h2>
+<h2>past &quot;<a href="/game/Warhammer-40K-Kill-Team">Warhammer 40K: Kill Team</a>&quot;-Tournaments:</h2>
+<div class="table-responsive"><table class="std" style="width:90%;margin-left:5%;margin-right:5%;">
+<tr><th>Date</th><th>Tournament</th><th>Location</th><th>Seats</th></tr>
+{rows}
+<tr><td colspan="4"><span class="inf">Pages:</span> 1 | <a href="/overview?gid=177&amp;action=showold&amp;page=2">2</a></td></tr>
+<tr><td colspan="4">&gt;<a href="/overview?gid=177">Back to the overview</a></td></tr>
+</table>
+<h2>Other</h2><table><tr><td class="ctr">2020-01-01</td><td><a href="/t3_tournament.php?tid=1">not an event row</a></td></tr></table>
+"""
+
+
+def overview_row(date, tid, name, flag, country, place, seats):
+    seats = seats if seats == "canceled" else f'<a href="/t3_tournament_list.php?tid={tid}">{seats}</a>'
+    return (f'<tr><td class="ctr">{date}</td><td class="wrap-md"><a href="/t3_tournament.php?tid={tid}">{name}</a>'
+            f'</td><td><img class="flag" src="/gfx/countries/{flag}.png" width="16" height="11" title="{country}" '
+            f'alt="X" />{place}</td><td class="ctr">{seats}</td></tr>')
+
+
+OVERVIEW_PAGES = {
+    1: [overview_row("2999-02-02", "40882", "And the Ground still bleeds", "at", "Austria", "5110 Oberndorf", "10/16"),
+        overview_row('<span class="inf">today</span>', "40210", "LEIPZIG MAJOR KILL TEAM 2026", "de", "Germany",
+                     "04435 Schkeuditz", "22/32"),
+        overview_row("2026-11-28", "41738", "L&euml;tz Play Killteam", "lu", "Luxembourg", "1490 Luxembourg",
+                     "canceled"),
+        overview_row("2026-11-21", "41929", "KT Puppet Show V", "de", "Germany", "10789 Berlin", "16/16")],
+    2: [overview_row("2026-10-17", "41472", "Orks&#039;n&#039;Roll", "fr", "France", "42000 Saint Etienne", "0/16"),
+        overview_row("2026-01-31", "39648", "Sidequest #1", "de", "Germany", "27580 Bremerhaven", "6/16"),
+        overview_row("2026-01-25", "38796", "HAMBURG MAJOR 2025", "de", "Germany", "22457 Hamburg", "23/32")],
+    3: [],                                  # past the last page: the table without event rows
+}
+
+
+class PagedClient:
+    """Answers /overview by the `page` parameter; records the pages asked for."""
+
+    def __init__(self, pages):
+        self.pages = pages
+        self.asked = []
+
+    def request(self, url, *, query=None, raw=False, **kw):
+        assert raw, "an HTML page must be requested with raw=True"
+        assert url.startswith(t3.SITE) and "/overview" in url, url
+        query = query or {}
+        assert str(query.get("action")) == "showold" and str(query.get("gid")) == "177", query
+        page = int(query.get("page") or 1)
+        self.asked.append(page)
+        return OVERVIEW_TABLE.format(rows="\n".join(self.pages.get(page, [])))
+
+
+def crawl_overview(start, end):
+    db = sqlite3.connect(":memory:")
+    db.executescript(common.SCHEMA)
+    client = PagedClient(OVERVIEW_PAGES)
+    events = t3.SOURCE._crawl_events(db, client, "177", start, end)
+    stored = {r[0]: r[1:] for r in db.execute("SELECT id, source, game_id, start, version, raw FROM events")}
+    return client, events, stored
+
+
+def test_t3_overview_stops_at_start():
+    today = dt.date.today()
+    client, events, stored = crawl_overview(dt.date(2026, 2, 1), today)
+    # page 2 has an event older than the start: no further page is downloaded
+    assert client.asked == [1, 2], client.asked
+    # the future campaign is skipped, today's and the canceled event are kept, the events older than the start not
+    assert sorted(stored) == ["40210", "41472", "41738", "41929"], sorted(stored)
+    assert sorted(e["tid"] for e in events) == sorted(stored), events
+    assert all(r[0] == "t3" and r[1] == "177" for r in stored.values()), stored
+    assert stored["40210"][2] == today.isoformat(), stored["40210"]     # "today" → today's date, no time
+    assert stored["41929"][2] == "2026-11-21", stored["41929"]
+    raw = json.loads(stored["41929"][4])
+    assert raw == {"tid": "41929", "name": "KT Puppet Show V", "date": "2026-11-21", "country": "Germany",
+                   "location": "10789 Berlin", "seats": "16/16"}, raw
+    assert json.loads(stored["41738"][4])["name"] == "Lëtz Play Killteam"            # entities decoded
+    assert json.loads(stored["41738"][4])["seats"] == "canceled"
+    assert json.loads(stored["41472"][4])["name"] == "Orks'n'Roll"
+
+
+def test_t3_overview_until_the_last_page():
+    # a start older than every event: all pages up to the empty one past the last
+    client, events, stored = crawl_overview(dt.date(2000, 1, 1), dt.date(2026, 10, 31))
+    assert client.asked == [1, 2, 3], client.asked
+    # the range end excludes the events of November, "today" and the future campaign
+    assert sorted(stored) == ["38796", "39648", "41472"], sorted(stored)
+    assert len(events) == 3, events
+
+
+# Trimmed t3_tournament_results.php?tid=N: the header with the dates, the tab navigation and the state.
+RESULTS_PAGE = """<h1 class="summary">{name}</h1>
+<span class="tnt-hero-date"><abbr class="datetimeFixed" title="{start}T09:00:00Z">{start} 10:00</abbr> -
+<abbr class="datetimeFixed" title="{end}T18:00:00Z">{end} 19:00</abbr></span>
+<div class="tnt-subnav">
+<a href="/t3_tournament.php?tid=1" class="tnt-subnav-link">Overview</a>
+{results_tab}
+</div>
+{body}
+"""
+RESULTS_TAB = '<a href="/t3_tournament_results.php?tid=1" class="tnt-subnav-link active">Results</a>'
+RESULTS_TAB_DISABLED = '<span class="tnt-subnav-link disabled active">Results</span>'
+NO_RESULTS_YET = '<span class="inf">Info:</span> There are no tournament results yet.<br /><br />'
+RESULTS_SOON = ('<span class="inf">Info:</span> The results can be found soon after the end of the tournament.'
+                '<br /><br />')
+RESULTS_TABLE = """<h2>Single Player Results:</h2>
+<div class="table-responsive"><table class="std table-responsive">
+<tr><th>No.</th><th class="sorta"><a href="?order=1">Place</a></th><th>Name</th><th>Origin</th><th>Team</th>
+<th class="sorta"><a href="?order=4">Army</a></th><th>Total</th></tr>
+<tr><td class="ctr">1.</td><td class="ctr"><span class="bold">1.</span></td><td>Somebody</td><td>Berlin</td><td></td>
+<td>Hierotek Circle</td><td class="res"><span class="bold">9</span></td></tr>
+</table></div>"""
+
+
+def results_page(body, tab=RESULTS_TAB, start="2026-11-21", end="2026-11-21"):
+    return RESULTS_PAGE.format(name="Event", start=start, end=end, results_tab=tab, body=body)
+
+
+def test_t3_results_page_state():
+    assert t3._parse_results(None) is None
+    assert t3._parse_results(results_page(NO_RESULTS_YET))[0] == t3.STATUS_NO_RESULTS
+    assert t3._parse_results(results_page(RESULTS_SOON, RESULTS_TAB_DISABLED))[0] == t3.STATUS_NO_RESULTS
+    assert t3._parse_results(results_page(RESULTS_TABLE))[0] == t3.STATUS_RESULTS
+    # anything else (a team event, a changed site): unknown – not stored, so it is tried again next time
+    assert t3._parse_results(results_page("<h2>Team Results:</h2><table></table>")) is None
+    assert t3._parse_results("<html>Maintenance</html>") is None
+
+
+class DetailsClient:
+    """Answers the Overview, Results and Information/Rules pages by tid from `overviews` / `results` / `rules`
+    (a missing tid: 404 → None); records the requests as ("overview" | "results" | "rules", tid)."""
+
+    delay = 0       # common.progress estimates the time from it
+    URLS = {t3.SITE + "t3_tournament.php": "overview", t3.SITE + "t3_tournament_results.php": "results",
+            t3.SITE + "t3_tournament_rules.php": "rules"}
+
+    def __init__(self, overviews, results, rules=None):
+        self.pages = {"overview": overviews, "results": results, "rules": rules or {}}
+        self.asked = []
+
+    def request(self, url, *, query=None, raw=False, **kw):
+        assert raw, "an HTML page must be requested with raw=True"
+        assert url in self.URLS, url
+        tid = str((query or {}).get("tid"))
+        if self.URLS[url] == "rules":
+            assert str(query.get("type")) == "0", query     # type=1 is Schedule/Scoring
+        self.asked.append((self.URLS[url], tid))
+        return self.pages[self.URLS[url]].get(tid)
+
+
+def asked(client, kind):
+    return sorted((tid for k, tid in client.asked if k == kind), key=int)
+
+
+def test_t3_details_selection():
+    today = dt.date.today()
+    day = lambda n: (today - dt.timedelta(days=n)).isoformat()  # noqa: E731
+    db = sqlite3.connect(":memory:")
+    db.executescript(common.SCHEMA)
+    for tid, version in (("10", t3.STATUS_RESULTS), ("11", t3.STATUS_NO_RESULTS), ("12", t3.STATUS_NO_RESULTS)):
+        db.execute("INSERT INTO event_details VALUES (?,?,?,?,?)", ("t3", tid, version, "{}", "2026-01-01T00:00:00Z"))
+    events = [
+        {"tid": "1", "name": "new, results", "date": day(3), "seats": "16/16"},
+        {"tid": "2", "name": "new, no results yet", "date": day(3), "seats": "14/16"},
+        {"tid": "3", "name": "new, unknown results page", "date": day(3), "seats": "8/8"},
+        {"tid": "4", "name": "canceled", "date": day(3), "seats": "canceled"},
+        {"tid": "5", "name": "today – not finished", "date": today.isoformat(), "seats": "22/32"},
+        {"tid": "6", "name": "new, Results tab disabled", "date": day(3), "seats": "9/16"},
+        {"tid": "7", "name": "new, results 404", "date": day(3), "seats": "12/16"},
+        {"tid": "10", "name": "stored with results", "date": day(3), "seats": "16/16"},
+        {"tid": "11", "name": "stored without results, ended 10 days ago", "date": day(10), "seats": "10/16"},
+        {"tid": "12", "name": "stored without results, ended 40 days ago", "date": day(40), "seats": "10/16"},
+        {"tid": "13", "name": "new, overview 404", "date": day(3), "seats": "6/16"},
+        {"tid": "14", "name": "new, unknown overview page", "date": day(3), "seats": "6/16"},
+    ]
+    berlin = address("10789", "Berlin", True, "Germany")
+    pin = PIN % ("13.337500,52.503700", "13.337500,52.503700")
+    # 6: Results disabled and no Information/Rules tab
+    no_results_tab = [("Overview", False), ("Participants", False), ("Results", True), ("Rating", True)]
+    overviews = {tid: overview_page(["2026-11-21 10:00"], ALL_TABS, "Text", berlin, pin)
+                 for tid in ("1", "2", "3", "7", "10", "11", "12")}
+    overviews["6"] = overview_page(["2026-11-21 10:00"], no_results_tab, "Text", berlin, pin)
+    overviews["14"] = "<html>Maintenance</html>"
+    results = {"1": results_page(RESULTS_TABLE), "2": results_page(NO_RESULTS_YET), "3": results_page("<p>?</p>"),
+               "10": results_page(RESULTS_TABLE), "11": results_page(RESULTS_TABLE),
+               "12": results_page(RESULTS_TABLE)}
+    for e in events:
+        e.update(country="Germany", location="10789 Berlin")
+    rules = {"1": '<article><p>Rule one.<br />Rule two.</p></article>', "2": "<article> </article>"}
+    client = DetailsClient(overviews, results, rules)
+    t3.SOURCE._crawl_details(db, client, events, refresh=False)
+    # the Overview of every new or retried event; Results only when its tab is active and the Overview known
+    assert asked(client, "overview") == ["1", "2", "3", "6", "7", "11", "13", "14"], client.asked
+    assert asked(client, "results") == ["1", "2", "3", "7", "11"], client.asked
+    assert asked(client, "rules") == ["1", "2", "3", "7", "11"], client.asked      # 6 has no Rules tab
+    # each Results and Rules page right after its own Overview (Rules after Results when both are asked)
+    for i, (kind, tid) in enumerate(client.asked):
+        if kind != "overview":
+            assert i > 0 and client.asked[i - 1][1] == tid, client.asked
+    stored = dict(db.execute("SELECT event_id, version FROM event_details WHERE source = 't3'"))
+    # an unknown Overview is not stored (13, 14); an unknown or missing Results page is stored without results
+    assert stored == {"1": t3.STATUS_RESULTS, "2": t3.STATUS_NO_RESULTS, "3": t3.STATUS_NO_RESULTS,
+                      "6": t3.STATUS_NO_RESULTS, "7": t3.STATUS_NO_RESULTS, "10": t3.STATUS_RESULTS,
+                      "11": t3.STATUS_RESULTS, "12": t3.STATUS_NO_RESULTS}, stored
+    raw = {tid: json.loads(r) for tid, r in db.execute("SELECT event_id, raw FROM event_details WHERE source = 't3'")}
+    assert raw["1"]["town"] == "Berlin" and raw["1"]["lat"] == 52.5037 and raw["1"]["start"] == "2026-11-21"
+    assert raw["1"]["results"] == [{"place": 1, "army": "Hierotek Circle", "total": "9"}]
+    for tid in ("2", "3", "6", "7"):   # one shape for every event without results, address kept
+        assert raw[tid]["results"] == [] and raw[tid]["town"] == "Berlin", (tid, raw[tid])
+    # rules: the text; None for empty rules (2), a missing page (3, 7) and no Rules tab (6) – never a missing key
+    assert raw["1"]["rules"] == "Rule one.\nRule two."
+    for tid in ("2", "3", "6", "7"):
+        assert "rules" in raw[tid] and raw[tid]["rules"] is None, (tid, raw[tid])
+
+    # refresh: everything finished and not canceled again
+    client = DetailsClient(overviews, results, rules)
+    t3.SOURCE._crawl_details(db, client, events, refresh=True)
+    assert asked(client, "overview") == ["1", "2", "3", "6", "7", "10", "11", "12", "13", "14"], client.asked
+
+
+def test_t3_results_detail():
+    # the columns found by the header: an extra "PR" column between Army and Total; a tie (two 2nd places);
+    # an empty army; a row without a place number (skipped); the legend row (colspan, skipped); entities decoded
+    table = """<h2>Single Player Results:</h2>
+<div class="table-responsive"><table class="std table-responsive">
+<tr><th>No.</th><th class="sorta"><a href="?order=1">Place</a></th><th>Name</th><th>Origin</th><th>Team</th>
+<th class="sorta"><a href="?order=4">Army</a></th><th>PR</th><th>Total</th></tr>
+<tr><td class="ctr">1.</td><td class="ctr"><span class="bold">1.</span></td><td>A</td><td></td><td></td>
+<td>Hierotek Circle</td><td>5</td><td class="res"><span class="bold">9</span></td></tr>
+<tr><td class="ctr">2.</td><td class="ctr"><span class="bold">2.</span></td><td>B</td><td></td><td></td>
+<td>Farstalker Kinband</td><td>4</td><td class="res"><span class="bold">7.50</span></td></tr>
+<tr><td class="ctr">3.</td><td class="ctr"><span class="bold">2.</span></td><td>C</td><td></td><td></td>
+<td>Blades of Khaine &amp; Co</td><td>3</td><td class="res"><span class="bold">7.50</span></td></tr>
+<tr><td class="ctr">4.</td><td class="ctr"><span class="bold">4.</span></td><td>(anonym)</td><td></td><td></td>
+<td></td><td></td><td class="res"><span class="bold">3</span></td></tr>
+<tr><td class="ctr">5.</td><td class="ctr"></td><td>D</td><td></td><td></td>
+<td>Kasrkin</td><td></td><td class="res">0</td></tr>
+<tr><td colspan="8"><span class="sml">Description of the used abbreviations: PR=Paint Rating</span></td></tr>
+</table></div>"""
+    status, detail = t3._parse_results(results_page(table))
+    assert status == t3.STATUS_RESULTS
+    assert detail == {"results": [
+        {"place": 1, "army": "Hierotek Circle", "total": "9"},
+        {"place": 2, "army": "Farstalker Kinband", "total": "7.50"},
+        {"place": 2, "army": "Blades of Khaine & Co", "total": "7.50"},
+        {"place": 4, "army": None, "total": "3"},
+    ]}, detail
+    assert "Name" not in str(detail) and "anonym" not in str(detail)       # no player names stored
+
+    # no results yet: the same shape with an empty list (dates come from the Overview page, not from here)
+    assert t3._parse_results(results_page(NO_RESULTS_YET)) == (t3.STATUS_NO_RESULTS, {"results": []})
+    # not a page we know: a results heading without a table or without a player row
+    assert t3._parse_results(results_page("<h2>Single Player Results:</h2><p>soon</p>")) is None
+    empty = table.split("<tr><td class=\"ctr\">1.")[0] + "</table></div>"
+    assert t3._parse_results(results_page(empty)) is None
+
+
+def overview_page(dates, tabs, description, place, pin):
+    """A trimmed tournament Overview page: header dates, the tab bar, description, mode, address and map."""
+    header = " - ".join('<abbr class="datetimeFixed" title="UTC">%s</abbr>' % d for d in dates)
+    nav = "\n".join('<span class="tnt-subnav-link disabled">%s</span>' % name if disabled else
+                    '<a href="/t3_tournament_x.php?tid=1" class="tnt-subnav-link%s">%s</a>'
+                    % (" active" if name == "Overview" else "", name)
+                    for name, disabled in tabs)
+    return ('<span class="tnt-hero-date">%s <a href="/t3_tournament_date.php?tid=1" class="tnt-ics-link">'
+            '</a></span>\n%s\n'
+            '<span id="tnt_description" class="description">%s</span><br /><br />\n'
+            '<div><span class="inf">Tournament mode:</span> Single player</div>\n%s\n%s'
+            % (header, nav, description, place, pin))
+
+
+def address(postcode, town, flag, country):
+    return ('<span itemprop="streetAddress">Street 2</span><br /><span itemprop="postalCode">%s</span> '
+            '<span itemprop="addressLocality">%s</span><br /><span class="country" itemprop="addressCountry">'
+            '<img class="flag" src="/gfx/countries/x.png" width="16" height="11" title="%s" alt="X" />%s</span>'
+            % (postcode, town, country, country if flag else ""))
+
+
+PIN = ('<img src="https://api.mapbox.com/styles/v1/mapbox/streets-v12/static/'
+       'pin-s-marker+E77817(%s)/%s,5/300x300" alt="Location" />')
+ALL_TABS = [("Overview", False), ("Information/Rules", False), ("Schedule/Scoring", False),
+            ("Participants", False), ("Results", False), ("Rating", False)]
+
+
+def test_t3_overview_detail():
+    # One-day event (Berlin): every tab active, <br /> lines and an entity in the description.
+    page = overview_page(["2026-11-21 10:00", "2026-11-21 19:00"], ALL_TABS,
+                         'Casual Turnier.<br />Offen f&uuml;r alle.<br /><br />Nur auf &quot;bezahlt&quot;.',
+                         address("10789", "Berlin", True, "Germany"),
+                         PIN % ("13.337500,52.503700", "13.337500,52.503700"))
+    assert t3._parse_overview(page) == {
+        "start": "2026-11-21", "end": "2026-11-21",
+        "overview": 'Casual Turnier.\nOffen für alle.\n\nNur auf "bezahlt".', "mode": "Single player",
+        "postcode": "10789", "town": "Berlin", "country": "Germany", "lat": 52.5037, "lon": 13.3375,
+        "tabs": ["Overview", "Information/Rules", "Schedule/Scoring", "Participants", "Results", "Rating"]}
+
+    # Event not finished yet (Oberndorf, 40882): Results and Rating disabled, no Schedule/Scoring tab,
+    # a negative coordinate.
+    tabs = [("Overview", False), ("Information/Rules", False), ("Participants", False),
+            ("Results", True), ("Rating", True)]
+    detail = t3._parse_overview(overview_page(["2026-06-02 17:00", "2027-02-02 20:00"], tabs, "siehe Regeln",
+                                              address("5110", "Oberndorf", True, "Austria"),
+                                              PIN % ("-3.703800,40.416800", "-3.703800,40.416800")))
+    assert (detail["start"], detail["end"]) == ("2026-06-02", "2027-02-02")
+    assert detail["tabs"] == ["Overview", "Information/Rules", "Participants"]
+    assert (detail["lat"], detail["lon"]) == (40.4168, -3.7038)
+    assert detail["overview"] == "siehe Regeln"
+
+    # Tags in the description are removed (only their text stays), an escaped "<b>" is kept as text.
+    detail = t3._parse_overview(overview_page(["2026-01-01 10:00"], ALL_TABS,
+                                              'A &lt;b&gt;<br /><b>bold</b> <a href="https://x.y/z">link</a>',
+                                              address("", "", False, ""), ""))
+    assert detail["overview"] == "A <b>\nbold link"
+    # Empty values and a missing map are None.
+    assert (detail["postcode"], detail["town"], detail["country"]) == (None, None, None)
+    assert (detail["lat"], detail["lon"]) == (None, None)
+    # Nothing found on the page: every key is there, None (tabs an empty list).
+    bare = t3._parse_overview('<abbr class="datetimeFixed" title="UTC">2026-01-01 10:00</abbr>')
+    assert bare == {"start": "2026-01-01", "end": "2026-01-01", "overview": None, "mode": None, "postcode": None,
+                    "town": None, "country": None, "lat": None, "lon": None, "tabs": []}, bare
+    assert t3._parse_overview(overview_page(["2026-01-01 10:00"], ALL_TABS, "", "", ""))["overview"] is None
+
+    # A page without the header dates is unknown; no page at all too.
+    assert t3._parse_overview(overview_page([], ALL_TABS, "x", "", "")) is None
+    assert t3._parse_overview(None) is None
+
+
+def test_t3_rules_detail():
+    # The rules of the Berlin sample: <br /> lines, an entity; the page around the <article> is ignored.
+    page = ('<h1>Event</h1><div class="tnt-subnav"></div>\n<article><p>Willkommen zur 5. Puppet Show.<br /><br />'
+            '- 3 Runden Swiss.<br />- Ihr seid dabei, wenn ihr auf &quot;bezahlt&quot; steht.<br /></p></article>\n'
+            '<footer>Imprint</footer>')
+    assert t3._parse_rules(page) == ('Willkommen zur 5. Puppet Show.\n\n- 3 Runden Swiss.\n'
+                                     '- Ihr seid dabei, wenn ihr auf "bezahlt" steht.')
+    # Headings, lists and paragraphs end a line; other tags are removed, an escaped "<b>" stays as text.
+    page = ('<article>\n<h3>Rules</h3><ul><li>A</li><li>B</li></ul><p>C &amp; D</p>'
+            '<p><b>bold</b> &lt;b&gt;</p>\n</article>')
+    assert t3._parse_rules(page) == "Rules\nA\nB\nC & D\nbold <b>"
+    # Empty rules, no rules article, no page: None.
+    assert t3._parse_rules("<article> <p></p> </article>") is None
+    assert t3._parse_rules("<html>Maintenance</html>") is None
+    assert t3._parse_rules(None) is None
