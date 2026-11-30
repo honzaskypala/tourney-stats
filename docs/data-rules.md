@@ -122,7 +122,9 @@ separate legions. The Old World: the Armies of Infamy (Royal Clan, Bretonnian Ex
 of their own, as BCP lists them; New Recruit's book "Dwarfen Mountain Holds - Royal Clan" gives the last part, but its
 "Skaven - Renegades v2.0" lists are the army (`newrecruit.faction_name`); ChampionsHub knows only the armies; BCP's
 "Cathay", "City-State ofNuln", "Minotaur Brayherds", "SeaGuard Garrison" are shown under the official names –
-`common.faction_map_old_world`, agreed with the user. Middle-earth: BCP gives only the alignment "Good" / "Evil", not the army – no faction (`bcp.load`
+`common.faction_map_old_world`, agreed with the user. Middle-earth: T³'s army catalogue was not updated for the 2024 edition (its lists are used 2018–2026, the other
+sources' 2024 lists not at all), so T³'s armies count until 2024 and its results from 2025 have no faction
+(`t3.MESBG_NO_FACTION_FROM`, agreed 2026-11-30). BCP gives only the alignment "Good" / "Evil", not the army – no faction (`bcp.load`
 `alignment_only`; its events and players count, its games are not mirrors; the footer lists its results as left out
 of the faction statistics, `alignmentOnly`), armies from ChampionsHub and New Recruit;
 the dashboard's title is "Middle-earth SBG" (`generate.GAME_TITLE`) – agreed with the user. BCP uses the parent faction (without one, the name before ": " – AoS 3rd

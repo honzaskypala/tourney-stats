@@ -483,6 +483,9 @@ Zvláštnosti zdrojů:
 - **Shadeglass** neukládá konečné pořadí; dopočítá se z turnajových bodů a rozhodovacího kritéria turnaje (výsledky
   soupeřů nebo rozdíl glory). Použije se i formát zvolený pořadatelem: Nemesis a Rivals přímo, Championship jen když
   název ani popis formát nezmiňují (je to nejspíš výchozí volba formuláře).
+- **T³** pojmenovává armády Middle-earth podle vlastního katalogu, který nebyl aktualizován pro edici 2024: do roku
+  2024 se počítají do statistik frakcí, výsledky Middle-earth z T³ od roku 2025 frakci nemají (turnaje a účasti se
+  počítají dál).
 - **T³** zveřejňuje jen konečné pořadí (umístění a armádu) – žádná kola, párování ani výhry/remízy/prohry. Jeho
   turnaje přidávají účasti, umístění a pódia, ale nic k win rate, a nikdy nejsou Grand Tournament (počet kol
   neznámý). Turnaje bez zveřejněných výsledků („no tournament results yet“) se přesto počítají do počtu turnajů

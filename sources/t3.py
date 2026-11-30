@@ -36,6 +36,10 @@ TOURNAMENT_RESULTS = "<h2>Single Player Results:</h2>"
 
 UNKNOWN_ARMY = "(unknown)"
 
+# Middle-earth: T³'s army catalogue was not updated for the 2024 edition (its lists are used 2018–2026, the other
+# sources' 2024 lists not at all) – from 2025 its armies are no faction (agreed with the user)
+MESBG_NO_FACTION_FROM = "2025-01-01"
+
 
 def _text(s):
     """Plain text from an HTML fragment: line breaks and ends of blocks become new lines; None when empty."""
@@ -200,14 +204,14 @@ def _fetch_details(client, tid):
     return status, detail
 
 
-def _results(detail, spearhead=False):
+def _results(detail, spearhead=False, no_faction=False):
     """The results in the normalised shape (sources/__init__.py); T3 has only the final standings, so no wins,
     draws or losses."""
     results = []
     for result in detail["results"]:
         army = re.sub("[\u200b-\u200d\ufeff]", "", result["army"]) if result["army"] else result["army"]
         army = None if army == UNKNOWN_ARMY else army
-        fname = common.spearhead_army(army) if spearhead else (army or "")
+        fname = "" if no_faction else common.spearhead_army(army) if spearhead else (army or "")
         results.append({"fname": fname,
                         "fkey": common.name_key(fname) or None,
                         "placing": result["place"],
@@ -228,11 +232,11 @@ def _registered(seats):
     return int(m.group(1)) if m else None
 
 
-def _event(e, det, date, spearhead=False):
+def _event(e, det, date, spearhead=False, no_faction=False):
     """Normalises an event into the standard shape."""
     fetched = det is not None
     det = det or {}
-    results = _results(det, spearhead) if det else []
+    results = _results(det, spearhead, no_faction) if det else []
     return {
         "source": "t3",
         "id": e["tid"],
@@ -385,6 +389,7 @@ class TableTopTournaments:
         """`only`: a test of the event name – other events are left out before their details are read."""
         rows = common.event_rows(db, self.key, game["id"])
         spearhead = "spearhead" in game["name"].lower()
+        middle_earth = "middle-earth" in game["name"].lower()
         for ev_raw, det_raw in rows:
             e = json.loads(ev_raw)
             if e["seats"] == CANCELED or (only and not only(e["name"])):
@@ -393,7 +398,8 @@ class TableTopTournaments:
             date = (det or {}).get("start") or e["date"]
             if not (start <= date <= end):
                 continue
-            yield _event(e, det, date, spearhead)
+            no_faction = middle_earth and date >= MESBG_NO_FACTION_FROM
+            yield _event(e, det, date, spearhead, no_faction)
 
 
 SOURCE = TableTopTournaments()

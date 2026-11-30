@@ -493,6 +493,8 @@ Source specifics:
   (opponents' results or glory difference). The organiser's format choice is used as well: Nemesis and Rivals
   directly, Championship only when the name and description do not mention a format (it is probably the form's
   default).
+- **T³** names Middle-earth armies after its own catalogue, not updated for the 2024 edition: they count in faction
+  statistics until 2024; T³'s Middle-earth results from 2025 have no faction (events and attendance still count).
 - **T³** publishes only the final standings (place and army) – no rounds, pairings or wins/draws/losses. Its events
   add entries, placings and podiums but nothing to win rate, and they are never Grand Tournaments (rounds unknown).
   Events whose results are not published ("no tournament results yet") still count in event and attendance numbers

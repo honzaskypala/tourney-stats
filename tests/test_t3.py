@@ -701,3 +701,23 @@ def test_t3_team_events_not_retried():
         db.execute("INSERT INTO event_details VALUES (?,?,?,?,?)", ("t3", tid, version, "{}", "t"))
     events = [{"tid": tid, "name": "E", "date": day, "seats": "8/8"} for tid in ("1", "2")]
     assert [e["tid"] for e in t3.SOURCE._details_todo(db, events, refresh=False)] == ["1"]
+
+
+def test_t3_middle_earth_armies_until_2024():
+    # Middle-earth: T³'s army catalogue was not updated for the 2024 edition – its armies count until 2024, from 2025
+    # the results have no faction (placings and attendance stay; agreed with the user); other games are not touched
+    db = sqlite3.connect(":memory:")
+    db.executescript(common.SCHEMA)
+    detail = {"results": [{"place": 1, "army": "The Wizards", "total": "9"}, {"place": 2, "army": "Moria", "total": "6"}]}
+    for tid, day, game_id in (("1", "2024-12-31", "9"), ("2", "2025-01-01", "9"), ("3", "2025-06-01", "177")):
+        e = {"tid": tid, "name": "Event", "date": day, "country": "Germany", "location": "", "seats": "2/8"}
+        db.execute("INSERT INTO events VALUES (?,?,?,?,?,?,?)", ("t3", tid, game_id, day, e["seats"], json.dumps(e), "t"))
+        db.execute("INSERT INTO event_details VALUES (?,?,?,?,?)",
+                   ("t3", tid, t3.STATUS_RESULTS, json.dumps(dict(detail, start=day)), "t"))
+    load = lambda gid, name: list(t3.SOURCE.load(db, {"id": gid, "name": name}, "2024-01-01", "2026-12-31"))  # noqa: E731
+    [y2024, y2025] = load("9", "Middle-earth Strategy Battle Game")
+    assert [r["fname"] for r in y2024["results"]] == ["The Wizards", "Moria"], y2024["results"]
+    assert [(r["fname"], r["fkey"], r["placing"]) for r in y2025["results"]] == [("", None, 1), ("", None, 2)]
+    assert y2025["players"] == 2 and y2025["standings_hidden"] is False         # placings are known
+    [kill_team] = load("177", "Warhammer 40K: Kill Team")
+    assert [r["fname"] for r in kill_team["results"]] == ["The Wizards", "Moria"]
