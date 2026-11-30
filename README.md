@@ -292,8 +292,9 @@ The same tournament may be published in more than one source. Events from differ
 neighbouring day, in the same country are counted once when they have a similar name, or the same number of
 players (at least 4) and the same city or a largely identical field of factions (e.g. "Faraos Casual turnering
 april 2026" on Shadeglass = "CPH Monthly April 2026" on BCP) – but never when their places are known and at least
-10 km apart ("Store Championship Brno" and "Store Championship Praha" stay two events). The copy with more results
-is kept. The generator prints every duplicate it removes.
+10 km apart ("Store Championship Brno" and "Store Championship Praha" stay two events). The copy with played games is
+kept (a source that runs the event – pairings, results of rounds – wins over T³, which has only the final standings),
+then the one with more results. The generator prints every duplicate it removes.
 
 ### Metrics
 

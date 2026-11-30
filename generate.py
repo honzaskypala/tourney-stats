@@ -284,13 +284,15 @@ def _same_event(a, b, position):
 def dedupe(events):
     """The same tournament may be published in more than one source. Events of different sources
     on the same or neighbouring day, in the same country, with a similar name are one event – unless
-    their known places are SAME_PLACE_KM or more apart; the copy with more results is kept (on a tie
-    the source listed first in sources.SOURCES)."""
+    their known places are SAME_PLACE_KM or more apart; the copy with played games is kept (a source that runs the
+    event – pairings, results of rounds – over one with only the final standings, e.g. T³), then the one with more
+    results, then more players (on a tie the source listed first in sources.SOURCES)."""
     order = {s.key: i for i, s in enumerate(sources.SOURCES)}
     position = dict(zip(map(id, events), countries.event_positions(events)))
     keep, dropped = [], []
     by_day = collections.defaultdict(list)
-    for e in sorted(events, key=lambda e: (-_results_count(e), -(e["players"] or 0), order[e["source"]])):
+    for e in sorted(events, key=lambda e: (rounds_known(e) == 0, -_results_count(e), -(e["players"] or 0),
+                                           order[e["source"]])):
         day = common.parse_date(e["date"])
         country = countries.lookup(e["raw_country"])
         dup = next((k for d in (-1, 0, 1) for k in by_day[day + dt.timedelta(days=d)]
@@ -440,6 +442,8 @@ def compact(e, rules):
         out["address"] = e["address"]
     if e.get("postcode") and not e["city"] and not e["online"]:
         out["postcode"] = e["postcode"]
+    if e.get("rounds_hint"):
+        out["rounds_hint"] = e["rounds_hint"]       # dedupe: a copy with played games wins (rounds_known)
     out.update(format=fmt, from_decks=from_decks, has_results=any(r["placing"] for r in e["results"]), gt=is_gt(e),
                gt_unknown=(e["players"] or len(e["results"])) >= GT_MIN_PLAYERS and not rounds_known(e),
                mirrors=sum(r.get("mirrors") or 0 for r in e["results"]), alignment_only=bool(e.get("alignment_only")),

@@ -68,8 +68,10 @@ whole), or the
 same player count ≥4 with the same city or a ≥60 % identical faction field – never when both places are known
 and ≥10 km apart (`SAME_PLACE_KM`; place = BCP venue coordinates, else the town: the median of the BCP venues in
 that town, else `countries.CITY_COORDS` – `countries.event_positions`; the user's rule for "Store Championship
-Brno" vs "… Praha", whose words alone give Jaccard 0.5; merged duplicates so far are ≤2 km apart). The copy with more
-results wins, then more players, then source order. When unsure, prefer one event too many over
+Brno" vs "… Praha", whose words alone give Jaccard 0.5; merged duplicates so far are ≤2 km apart). The copy with played
+games wins (agreed 2026-11-30: BCP and the others run the event – pairings, results of rounds – while T³ has only the
+final standings; e.g. Underworlds "Fight For The Glass Vol. I–IV" 2019 is kept from BCP although T³ lists more
+players), then the one with more results, then more players, then source order. When unsure, prefer one event too many over
 merging two different events (e.g. SG "Tabletop Gaming Center Underworlds" Connecticut vs BCP
 Newington, 2024-07-14, is intentionally left unmerged – BCP has no results for it).
 

@@ -129,6 +129,25 @@ def test_duplicates():
               results=[result("x", placing=1), result("y", placing=2)])
     keep, dropped = generate.dedupe([a, b])
     assert keep == [b] and dropped == [(a, b)]          # neighbouring day, similar name; more results wins
+    # a copy with played games wins over one with only the final standings (T³), even with fewer results
+    games = event("bcp", "Fight For The Glass Vol 1", country="FR", results=[result("x", placing=1, w=3),
+                                                                              result("y", placing=2, w=2, l=1)])
+    standings = event("t3", "Fight For The Glass Vol. 1", country="FR",
+                      results=[result("x", placing=p) for p in (1, 2, 3, 4)])
+    for order in ([games, standings], [standings, games]):
+        assert generate.dedupe(order) == ([games], [(standings, games)])
+    # BCP with hidden placings: no per-player games, but the event status says rounds were played – it wins, also
+    # after compact() (which keeps rounds_hint for this)
+    hidden = event("bcp", "Fight For The Glass Vol 1", country="FR", players=12, rounds_hint=4)
+    assert generate.dedupe([standings, hidden]) == ([hidden], [(standings, hidden)])
+    rules = generate.Rules(game_formats=None, catalog=None, kill_team=False, classified=None, default_format=None,
+                           faction_map={})
+    small = lambda e: generate.compact(e, rules)  # noqa: E731
+    kept, dropped = generate.dedupe([small(standings), small(hidden)])
+    assert [e["source"] for e in kept] == ["bcp"], kept
+    # without games on either side, more results still wins
+    few = event("bcp", "Fight For The Glass Vol 1", country="FR", results=[result("x", placing=1)])
+    assert generate.dedupe([few, standings]) == ([standings], [(few, standings)])
     # generic words ("Warhammer Underworlds Tournament") are ignored when comparing the names' words
     assert len(generate.dedupe([event("bcp", "Warhammer Underworlds Tournament Kraków Spring"),
                                 event("shadeglass", "Kraków Spring")])[0]) == 1

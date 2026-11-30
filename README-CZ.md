@@ -286,7 +286,8 @@ Stejný turnaj může být zveřejněný ve více zdrojích. Turnaje z různých
 stejné zemi se počítají jednou, když mají podobný název, nebo stejný počet hráčů (aspoň 4) a k tomu stejné město
 či z velké části stejné složení frakcí (např. „Faraos Casual turnering april 2026“ na Shadeglass = „CPH Monthly
 April 2026“ na BCP) – nikdy ale, když je známé místo konání obou a je od sebe aspoň 10 km („Store Championship
-Brno“ a „Store Championship Praha“ zůstanou dva turnaje). Ponechá se kopie s více výsledky. Generátor vypíše
+Brno“ a „Store Championship Praha“ zůstanou dva turnaje). Ponechá se kopie s odehranými hrami (zdroj, ve kterém se turnaj
+řídí – párování, výsledky kol – má přednost před T³, který má jen konečné pořadí), pak kopie s více výsledky. Generátor vypíše
 každou odstraněnou duplicitu.
 
 ### Ukazatele
