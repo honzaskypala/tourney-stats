@@ -603,6 +603,11 @@ def test_t3_load():
     assert e["description"] == "" and e["results"] == [] and e["standings_hidden"] is False
     # no town: the overview row's "postcode town" as the address – the generator finds the town in it (text_town)
     assert e["address"] == "10789 Berlin", e
+    # an online event: no flag in the event list and no venue (e.g. "1. Online Underworld Turnier", 2020)
+    assert all(ev["online"] is False for ev in events.values()), events
+    online = t3._event({"tid": "9", "name": "1. Online Underworld Turnier", "date": "2020-12-22", "country": None,
+                        "location": None, "seats": "8/18"}, {"start": "2020-12-22", "results": []}, "2020-12-22")
+    assert online["online"] is True and online["raw_country"] is None and online["city"] == "", online
     # a long event keeps its real end (the generator tells leagues by it); no overview text, no rules: empty
     assert (events["6"]["date"], events["6"]["end"], events["6"]["description"]) == ("2026-05-01", "2026-06-30", "")
 

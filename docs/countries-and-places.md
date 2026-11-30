@@ -3,7 +3,7 @@
 **Countries** (`countries.py`): sources write countries inconsistently (ISO2, ISO3, IOC codes, English
 or local names: "ES", "España", "POL", "DEN", "Россия"…). Unknown values are guessed from the nearest
 event with a known country (≤300 km) and printed by the generator – add them to the alias table.
-"Vassal/Tabletop Simulator", "Online" and the country "International" (`ONLINE_COUNTRIES`) mean an online event. A BCP region
+"Vassal/Tabletop Simulator", "Online" and the country "International" (`ONLINE_COUNTRIES`) mean an online event. T³ marks no online events; an event with no flag in its event list and no venue on its Overview page is online. A BCP region
 that is one city (`region_town`) beats the venue's town field, which may name a district ("Praha 14" made a second Prague
 on the 40K map); a Czech town's district ("Liberec-Nové Město", "Pardubice II-Polabiny", "Plzeň Předměstí" from
 "Plzeň 3-Jižní Předměstí") is merged on the map into the longest leading words that are a Czech town of their own

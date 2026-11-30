@@ -245,7 +245,7 @@ def _event(e, det, date, spearhead=False):
         "raw_country": det.get("country") or e["country"],
         "lat": det.get("lat"),
         "lon": det.get("lon"),
-        "online": False,
+        "online": not e["country"] and not det.get("town"),
         "league": False,
         "test": False,
         "players": len(results) if results else _registered(e["seats"]),
