@@ -22,6 +22,8 @@ Normalised event (a dict, the same for every source):
     events of the country with that postcode, known_towns),
     rounds_hint (optional, BCP: rounds played according to the event status – the generator takes
     the larger of it and the most games one player played; fewer than 2 rounds = a test event),
+    standings_hidden (optional, T³: True when the event took place but its standings are not published – the
+    generator then does not take the missing results for a test event; `players` are the registrations),
     results: [{fkey, fname, placing, field, w, t, l, dropped, mirrors, opp, decklist}]
              (w/t/l without byes and mirror matches where the source allows telling them apart;
              dropped = the player did not finish the event; mirrors = mirror matches left out;

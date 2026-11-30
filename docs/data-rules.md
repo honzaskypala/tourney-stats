@@ -19,13 +19,18 @@
 - fewer than 2 rounds played = a test event (`rounds_played`: the most games one player played – byes are
   not games – or more by the BCP event status `rounds_hint` = `currentRound` when ended, else
   `currentRound − 1`; team and old BCP events have no per-player games). Events with placings (the
-  organiser may have entered only the final standings) and events whose details are not downloaded
-  are kept – but ≥2 players all placed equal are no placings (BCP and ChampionsHub put everyone 1st in an event
-  that never started, e.g. the empty second copy of BCP "Thunderworlds Clash! - July", 2026-07-23), and neither are BCP placings
+  organiser may have entered only the final standings), events whose details are not downloaded and events whose
+  source says the standings are not published (`standings_hidden`, T³) are kept – but ≥2 players all placed equal
+  are no placings (BCP and ChampionsHub put everyone 1st in an event that never started, e.g. the empty second copy of BCP "Thunderworlds Clash! - July", 2026-07-23), and neither are BCP placings
   computed by BCP itself with no game, no non-zero score and no `manualPlacing` (BCP "asdfa", Warcry 2026-09-04:
   2 players, round 1, 0 games). E.g. BCP "Not Real" (2018, 8 players, round 1, never ended);
 - duplicates – the same event in another source (see below).
-Events with hidden placings stay in event counts but have no faction results. Events whose details are not
+Events with hidden placings stay in event counts but have no faction results. The same holds for T³ events without
+results ("no tournament results yet", "results can be found soon", a disabled or unreadable Results tab): they count
+with `players` = the registrations from the overview's seats ("14/16" → 14), with the address and map position from
+their Overview page, and no faction results – the source marks them `standings_hidden`, so the missing placings
+do not make them test events (fewer than 2 rounds); canceled T³ events are left out entirely. Events whose details
+are not
 downloaded yet also stay (events, attendance); they are not an exclusion reason but reported separately
 (`meta.notFetched`, the footer line `notFetched` in `i18n.js`, the generator's "results not downloaded yet").
 
@@ -130,6 +135,8 @@ What factions are called: BCP's `factionLabel` (Warband, Faction…), overridden
 events since Dec 2024. Shadeglass is Underworlds only, mostly Poland, 2018–2026 (~900 events) – it is
 the only source of 1st-edition history. New Recruit has very few tournaments (AoS: 45 in total, 22 of
 them 3.0 in 2022–2024 and 23 of them 4.0 since 2024); each edition is its own system there, and all editions of a
-game are taken together.
+game are taken together. T³ (TableTop Tournaments) is mostly German, Austrian and Swiss; it has only the final
+standings (place and army, no rounds or wins/draws/losses), so its events add entries, placings and podiums but
+no win rate, and they are never Grand Tournaments (rounds unknown).
 
 

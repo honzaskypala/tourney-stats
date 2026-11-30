@@ -105,6 +105,13 @@ def test_rounds():
     # everyone 1st and no games: an event that never started (empty copy of BCP "Thunderworlds Clash! - July")
     assert generate.rounds_played(event(players=3, results=[result("a", placing=1)] * 3, rounds_hint=0)) == 0
     assert generate.rounds_played(event(fetched=False)) is None
+    # downloaded but no placings at all: no games → a test event ...
+    assert generate.rounds_played(event(players=12)) == 0
+    assert generate.skip_reason(event(name="Kill Team Open", players=12), "2099-01-01", re.compile("^$")) == "fewRounds"
+    # ... unless the source says the standings are not published (T³ "no tournament results yet"): kept
+    hidden = dict(event(source="t3", name="Kill Team Open", players=12), standings_hidden=True)
+    assert generate.rounds_played(hidden) is None
+    assert generate.skip_reason(hidden, "2099-01-01", re.compile("^$")) is None
 
 
 def test_grand_tournament():

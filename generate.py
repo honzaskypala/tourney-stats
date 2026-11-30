@@ -202,12 +202,13 @@ LEAGUE_WORD = re.compile(r"\b(?:leagues?|liga|ligy|ligi|ligii|lize|ligue|lega|li
 def rounds_played(e):
     """Rounds with results: the most games one player played (a bye is not a game), or more when the
     source's event status says so (BCP `rounds_hint` – team events and old events have no per-player
-    games). None = nothing is known (details not downloaded) or the event has placings – the organiser
+    games). None = nothing is known (details not downloaded, or the source says the standings are not published –
+    `standings_hidden`, T³ events without results) or the event has placings – the organiser
     may have entered only the final standings, so it is kept. Two or more players all placed equal are no
     standings: BCP and ChampionsHub put everyone 1st in an event that never started (an empty second copy
     of BCP "Thunderworlds Clash! - July")."""
     placings = [r["placing"] for r in e["results"] if r["placing"]]
-    if not e["fetched"] or len(placings) == 1 or len(set(placings)) > 1:
+    if not e["fetched"] or e.get("standings_hidden") or len(placings) == 1 or len(set(placings)) > 1:
         return None
     return rounds_known(e)
 

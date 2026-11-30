@@ -4,6 +4,7 @@ import json
 import sqlite3
 
 import common
+import sources
 from sources import t3
 
 # Trimmed /overview?action=showold&gid=177: two identical game selects (header + search form), a month select
@@ -388,6 +389,14 @@ def test_t3_overview_detail():
     assert (detail["lat"], detail["lon"]) == (40.4168, -3.7038)
     assert detail["overview"] == "siehe Regeln"
 
+    # The map from HERE instead of Mapbox (what the crawler gets, 41865 Hohenmölsen): "point:lat,lon" – the opposite
+    # order to Mapbox's "(lon,lat)"; the "center" of the view is not the venue.
+    here = ('<img src="https://image.maps.hereapi.com/mia/v3/base/mc/center:51.0000,12.0000;zoom=5/300x300/png'
+            '?apiKey=x&overlay=point:51.1561,12.0974" height="300" width="300" />')
+    detail = t3._parse_overview(overview_page(["2026-10-03 10:00"], ALL_TABS, "Local kill team Event",
+                                              address("06679", "Hohenmölsen", True, "Germany"), here))
+    assert (detail["lat"], detail["lon"]) == (51.1561, 12.0974), detail
+
     # Tags in the description are removed (only their text stays), an escaped "<b>" is kept as text.
     detail = t3._parse_overview(overview_page(["2026-01-01 10:00"], ALL_TABS,
                                               'A &lt;b&gt;<br /><b>bold</b> <a href="https://x.y/z">link</a>',
@@ -422,3 +431,113 @@ def test_t3_rules_detail():
     assert t3._parse_rules("<article> <p></p> </article>") is None
     assert t3._parse_rules("<html>Maintenance</html>") is None
     assert t3._parse_rules(None) is None
+
+
+def test_t3_normalised_results():
+    # The stored final standings become normalised results: no games known, every player in one field.
+    detail = {"results": [{"place": 1, "army": "Hierotek Circle", "total": "9"},
+                          {"place": 2, "army": "Blades of Khaine", "total": "7.50"},
+                          {"place": 2, "army": None, "total": "7.50"}]}
+    results = t3._results(detail)
+    assert results[0] == {"fkey": common.name_key("Hierotek Circle"), "fname": "Hierotek Circle", "placing": 1,
+                          "field": 3, "w": 0, "t": 0, "l": 0, "dropped": False, "mirrors": 0, "opp": None,
+                          "decklist": None}, results[0]
+    assert [(r["placing"], r["field"]) for r in results] == [(1, 3), (2, 3), (2, 3)]   # ties kept
+    assert (results[2]["fname"], results[2]["fkey"]) == ("", None)                     # no army: a string, no key
+    assert all("total" not in r for r in results)                                       # points are not used
+    assert t3._results({"results": []}) == []
+
+
+def test_t3_registered():
+    # Registered players from the overview seats "registered/max"; anything else is unknown.
+    assert t3._registered("14/16") == 14 and t3._registered("22/32") == 22
+    assert t3._registered("0/18") == 0          # nobody registered on T3 – the generator drops it (< 2 players)
+    assert t3._registered(t3.CANCELED) is None
+    assert t3._registered(None) is None and t3._registered("") is None
+
+
+def test_t3_load():
+    db = sqlite3.connect(":memory:")
+    db.executescript(common.SCHEMA)
+
+    def store(tid, name, date, seats, detail=None, status=t3.STATUS_RESULTS):
+        """An overview row (`date` = the END date, as on T3) and optionally its stored detail."""
+        e = {"tid": tid, "name": name, "date": date, "country": "Germany", "location": "10789 Berlin", "seats": seats}
+        db.execute("INSERT INTO events VALUES (?,?,?,?,?,?,?)", ("t3", tid, "177", date, seats, json.dumps(e), "t"))
+        if detail is not None:
+            db.execute("INSERT INTO event_details VALUES (?,?,?,?,?)", ("t3", tid, status, json.dumps(detail), "t"))
+
+    def detail(start, end, results=(), rules=None, overview="Swiss, 3 rounds"):
+        return {"start": start, "end": end, "overview": overview, "mode": "Single player", "postcode": "5110",
+                "town": "Oberndorf", "country": "Austria", "lat": 47.9506, "lon": 12.9367, "tabs": ["Overview"],
+                "results": list(results), "rules": rules}
+
+    results = [{"place": 1, "army": "Hierotek Circle", "total": "9"}, {"place": 2, "army": "Kasrkin", "total": "6"}]
+    store("1", "With results", "2026-06-07", "2/16", detail("2026-06-06", "2026-06-07", results, rules="Bring a mat"))
+    store("2", "No results", "2026-06-13", "14/16", detail("2026-06-13", "2026-06-13"), t3.STATUS_NO_RESULTS)
+    store("3", "Not downloaded", "2026-06-20", "9/16")
+    store("4", "Canceled", "2026-06-21", t3.CANCELED)
+    store("5", "Starts before the period", "2026-05-02", "8/8", detail("2026-04-30", "2026-05-02", results))
+    store("6", "League", "2026-06-30", "10/10", detail("2026-05-01", "2026-06-30", results, overview=None))
+    store("7", "Kill Team Tuesday", "2026-06-02", "6/8", detail("2026-06-02", "2026-06-02", results))
+    db.commit()
+
+    events = {e["id"]: e for e in t3.SOURCE.load(db, {"id": "177"}, "2026-05-01", "2026-06-30")}
+    # canceled: never; the period is tested on the real start, not on the overview (end) date
+    assert sorted(events, key=int) == ["1", "2", "3", "6", "7"], sorted(events)
+
+    e = events["1"]
+    assert e == {
+        "source": "t3", "id": "1", "url": t3.SITE + "t3_tournament.php?tid=1", "name": "With results",
+        "description": "Swiss, 3 rounds\n\nBring a mat", "format_hint": None, "format_fallback": None,
+        "date": "2026-06-06", "end": "2026-06-07", "city": "Oberndorf", "postcode": "5110", "raw_country": "Austria",
+        "lat": 47.9506, "lon": 12.9367, "online": False, "league": False, "test": False,
+        "players": 2, "fetched": True, "faction_label": None, "results": t3._results({"results": results}),
+        "standings_hidden": False}, e
+
+    # agreed rule: an event without results counts with its registrations, but has no faction results
+    # (standings_hidden: the generator must not take it for a test event without games)
+    e = events["2"]
+    assert (e["players"], e["results"], e["fetched"], e["standings_hidden"]) == (14, [], True, True), e
+    # not downloaded yet: the overview row only (date = its end date, country from the flag, no town)
+    e = events["3"]
+    assert (e["date"], e["end"], e["raw_country"], e["city"], e["lat"], e["players"], e["fetched"]) == (
+        "2026-06-20", "2026-06-20", "Germany", "", None, 9, False), e
+    assert e["description"] == "" and e["results"] == [] and e["standings_hidden"] is False
+    # a long event keeps its real end (the generator tells leagues by it); no overview text, no rules: empty
+    assert (events["6"]["date"], events["6"]["end"], events["6"]["description"]) == ("2026-05-01", "2026-06-30", "")
+
+    # only: a test of the name
+    only = t3.SOURCE.load(db, {"id": "177"}, "2026-05-01", "2026-06-30", only=lambda name: "Kill Team" in name)
+    assert [e["id"] for e in only] == ["7"]
+    # another game: nothing
+    assert list(t3.SOURCE.load(db, {"id": "3"}, "2026-01-01", "2026-12-31")) == []
+
+
+def test_t3_games_join_the_dashboards_of_other_sources():
+    # T³ names its games differently ("Warhammer 40K: Kill Team"); with every source the first one (BCP) gives the
+    # game's name – the dashboard folder, its tint, Kill Team Classified – and T³ must find the same game by it.
+    # T³ is the last source, so it never names a game another source knows.
+    from sources import bcp
+    assert sources.SOURCES[-1] is t3.SOURCE
+    db = sqlite3.connect(":memory:")
+    db.executescript(common.SCHEMA)
+    bcp_games = {"OY8FCPBf6O": "Age of Sigmar", "7T4AAHWA8b": "Age of Sigmar: Spearhead",
+                 "5hX6tOfDHv": "Age of Sigmar: Champions", "8pva9b91NJ": "Warcry", "WGMSzfKFYA": "Warhammer 40,000",
+                 "kQGCslQaL7": "Kill Team", "pLmYM0zV1m": "Horus Heresy", "Z8rcM0GCLw": "Warhammer Underworlds",
+                 "pd0PejEmWE": "Warhammer The Old World", "NogdsFot9Q": "Middle Earth", "VxekqWJWRW": "Blood Bowl"}
+    for key, catalogue in (("bcp", bcp_games), ("t3", t3.FALLBACK_GAMES)):
+        for gid, name in catalogue.items():
+            db.execute("INSERT INTO games VALUES (?,?,?,?,?)",
+                       (key, gid, name, json.dumps({"id": gid, "name": name}), "t"))
+    both = [bcp.SOURCE, t3.SOURCE]
+    expected = {   # dashboard query → (the name from BCP, the T³ game id)
+        "kill team": ("Kill Team", "177"), "warhammer 40,000": ("Warhammer 40,000", "3"),
+        "age of sigmar": ("Age of Sigmar", "142"), "spearhead": ("Age of Sigmar: Spearhead", "241"),
+        "warcry": ("Warcry", "187"), "underworlds": ("Warhammer Underworlds", "167"),
+        "the old world": ("Warhammer The Old World", "231"), "horus heresy": ("Horus Heresy", "157"),
+        "middle earth": ("Middle Earth", "9"), "blood bowl": ("Blood Bowl", "8"),
+    }
+    for query, (name, t3_id) in expected.items():
+        canonical, found = sources.resolve(db, query, both)
+        assert (canonical, found["t3"]["id"]) == (name, t3_id), (query, canonical, found.get("t3"))

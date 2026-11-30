@@ -7,6 +7,7 @@ import datetime as dt
 import html
 import json
 import re
+from tracemalloc import start
 
 import common
 
@@ -43,6 +44,18 @@ def _field(pattern, page):
     return _text(m.group(1)) if m else None
 
 
+def _coordinates(page):
+    """(lat, lon) of the venue from the map image – HERE overlay=point:lat,lon or
+    Mapbox pin-s-marker…(lon,lat) – or (None, None)"""
+    m = re.search(r'overlay=point:([-\d.]+),([-\d.]+)', page)
+    if m:
+        return (float(m.group(1)), float(m.group(2)))
+    m = re.search(r'pin-s-marker[^(]*\(([-\d.]+),([-\d.]+)\)', page)
+    if m:
+        return (float(m.group(2)), float(m.group(1)))
+    return (None, None)
+
+
 def _parse_overview(page):
     """{"start", "end", "overview", "mode", "postcode", "town", "country", "lat", "lon", "tabs"}
     or None if the page cannot be parsed or there are no dates in the page. Items not found in
@@ -59,8 +72,7 @@ def _parse_overview(page):
     postcode = _field(r'itemprop="postalCode">([^<]*)', page)
     town = _field(r'itemprop="addressLocality">([^<]*)', page)
     country = _field(r'itemprop="addressCountry">(?:<img[^>]*>)?([^<]*)', page)
-    m = re.search(r'pin-s-marker[^(]*\(([-\d.]+),([-\d.]+)\)', page, re.S)
-    lat, lon = (float(m.group(2)), float(m.group(1))) if m else (None, None)
+    lat, lon = _coordinates(page)
     m = re.findall(r'class="tnt-subnav-link( [^"]*)?">([^<]+)<', page, re.S)
     tabs = [html.unescape(tab[1]).strip() for tab in m if "disabled" not in (tab[0] or "")]
     return {"start": start, "end": end, "overview": overview, "mode": mode, "postcode": postcode,
@@ -182,6 +194,63 @@ def _fetch_details(client, tid):
     return status, detail
 
 
+def _results(detail):
+    """The results in the normalised shape (sources/__init__.py); T3 has only the final standings, so no wins,
+    draws or losses."""
+    results = []
+    for result in detail["results"]:
+        fname = result["army"] or ""
+        results.append({"fname": fname,
+                        "fkey": common.name_key(fname) or None,
+                        "placing": result["place"],
+                        "field": len(detail["results"]),
+                        "w": 0,
+                        "t": 0,
+                        "l": 0,
+                        "dropped": False,
+                        "mirrors": 0,
+                        "opp": None,
+                        "decklist": None})
+    return results
+
+
+def _registered(seats):
+    """The number of registered players for an event based on the seats."""
+    m = re.match(r'(\d+)/', seats or "")
+    return int(m.group(1)) if m else None
+
+
+def _event(e, det, date):
+    """Normalises an event into the standard shape."""
+    fetched = det is not None
+    det = det or {}
+    results = _results(det) if det else []
+    return {
+        "source": "t3",
+        "id": e["tid"],
+        "url": SITE + "t3_tournament.php?tid=" + e["tid"],
+        "name": e["name"],
+        "description": "\n\n".join(t for t in (det.get("overview"), det.get("rules", "")) if t),
+        "format_hint": None,
+        "format_fallback": None,
+        "date": date,
+        "end": det.get("end") or date,
+        "city": det.get("town") or "",
+        "postcode": det.get("postcode"),
+        "raw_country": det.get("country") or e["country"],
+        "lat": det.get("lat"),
+        "lon": det.get("lon"),
+        "online": False,
+        "league": False,
+        "test": False,
+        "players": len(results) if results else _registered(e["seats"]),
+        "fetched": fetched,
+        "faction_label": None,
+        "results": results,
+        "standings_hidden": fetched and not results
+    }
+
+
 class TableTopTournaments:
     key = "t3"
     label = "T³ TableTop Tournaments"
@@ -264,6 +333,19 @@ class TableTopTournaments:
                            (self.key, e["tid"], status, json.dumps(detail), t))
             except common.ServerError as err:
                 common.skipped(tag, e["tid"], label(e), err)
+
+    def load(self, db, game, start, end, only=None):
+        """`only`: a test of the event name – other events are left out before their details are read."""
+        rows = common.event_rows(db, self.key, game["id"])
+        for ev_raw, det_raw in rows:
+            e = json.loads(ev_raw)
+            if e["seats"] == CANCELED or (only and not only(e["name"])):
+                continue
+            det = json.loads(det_raw) if det_raw else None
+            date = (det or {}).get("start") or e["date"]
+            if not (start <= date <= end):
+                continue
+            yield _event(e, det, date)
 
 
 SOURCE = TableTopTournaments()
