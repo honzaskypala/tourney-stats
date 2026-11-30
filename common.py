@@ -268,6 +268,7 @@ def spearhead_army(name):
 # Faction names that differ too much to be matched automatically (key → key of the official name).
 FACTION_ALIASES = {
     "garreksbloodreavers": "garreksreavers",
+    "wraithcreepers": "drepurswraithcreepers",     # Underworlds: T³'s short name of Drepur's Wraithcreepers (user)
     "legionaries": "legionary",        # Kill Team: New Recruit "Legionaries" = BCP "Legionary"
     # Kill Team: older or shorter names of the same team (confirmed by the user)
     "orkkommandos": "kommandos",
