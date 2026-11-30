@@ -53,6 +53,11 @@ def test_name_key():
     for bcp, official in [("Chaos Pact", "Chaos Renegade"), ("Chaos Renegades", "Chaos Renegade"), ("Elf", "Elven Union"),
                           ("Khemri", "Tomb Kings"), ("Undead", "Shambling Undead"), ("Chaos", "Chaos Chosen")]:
         assert bb[common.name_key(bcp)] == (common.name_key(official), official), bcp
+    # T³'s LRB-era names (agreed with the user)
+    for t3, official in [("Dark Elves", "Dark Elf"), ("Dwarves", "Dwarf"), ("Wood Elves", "Wood Elf"),
+                         ("High Elves", "High Elf"), ("Elves", "Elven Union"), ("Necromancers", "Necromantic Horror"),
+                         ("Nurgle's Rotters", "Nurgle"), ("Halfings", "Halfling")]:
+        assert bb[common.name_key(t3)] == (common.name_key(official), official), t3
     assert common.name_key("Chaos") == "chaos" and common.name_key("Undead") == "undead"     # other games keep them
     # Horus Heresy: official names and one army under its 2nd / 3rd edition and other sources' names
     hh = common.faction_map_horus_heresy()

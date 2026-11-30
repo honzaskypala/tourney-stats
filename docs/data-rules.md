@@ -103,7 +103,9 @@ own codex stay apart, agreed with the user; BCP's 40K "Slaanesh" of January 2025
 `common.FACTION_SPELLING` says – confirmed by the user); BCP's Warcry typo "Kharadron Overloards" = "Kharadron Overlords",
 shown so (agreed with the user); Blood Bowl teams are shown under their official names instead of BCP's short ones
 ("Elf" = Elven Union, "Khemri" = Tomb Kings, "Undead" = Shambling Undead, "Chaos" = Chaos Chosen…) and "Chaos Pact"
-= "Chaos Renegade" (its newer name) – `common.faction_map_blood_bowl`, only for Blood Bowl (agreed with the user); Horus Heresy
+= "Chaos Renegade" (its newer name), also T³'s LRB-era names ("Dark Elves", "Dwarves", "Wood Elves", "High Elves",
+"Elves" = Elven Union, "Necromancers" = Necromantic Horror, "Nurgle's Rotters" = Nurgle, the typo "Halfings";
+agreed 2026-11-30) – `common.faction_map_blood_bowl`, only for Blood Bowl (agreed with the user); Horus Heresy
 shows BCP's "Deathguard", "Imperial Fist", "Ravenguard", "Solar Auxillia", "Thagmata" as Death Guard, Imperial Fists, Raven
 Guard, Solar Auxilia and merges the same army under its 2nd / 3rd edition or other source's names: Mechanicum Taghmata
 (Thagmata, Mechanicum, Ordo Reductor, Legio Cybernetica), Questoris Knights (Knight Crusade, Familia, Household), Talons of

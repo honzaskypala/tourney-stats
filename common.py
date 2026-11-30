@@ -371,13 +371,17 @@ def faction_map_40k():
     return out
 
 
-# Blood Bowl: BCP's short team names → the official Games Workshop names (Third Season / Teams of Legend);
-# "Chaos Pact" is the older name of the Chaos Renegade team (agreed with the user)
+# Blood Bowl: BCP's short team names and T³'s LRB-era names → the official Games Workshop names (Third Season /
+# Teams of Legend); "Chaos Pact" is the older name of the Chaos Renegade team, T³'s "Elves" (LRB Pro Elves) is the
+# Elven Union, "Necromancers" the Necromantic Horror, "Nurgle's Rotters" the Nurgle team, "Halfings" a typo
+# (agreed with the user)
 _BLOOD_BOWL_TEAMS = {
     "Black Orc": ["Black Orks"], "Bretonnian": ["Bretonnians"], "Chaos Chosen": ["Chaos"],
-    "Chaos Dwarf": ["Chaos Dwarves"], "Chaos Renegade": ["Chaos Renegades", "Chaos Pact"], "Elven Union": ["Elf"],
-    "Necromantic Horror": ["Necromantic"], "Shambling Undead": ["Undead"], "Snotling": ["Snotlings"],
-    "Tomb Kings": ["Khemri"], "Underworld Denizens": ["Underworld"],
+    "Chaos Dwarf": ["Chaos Dwarves"], "Chaos Renegade": ["Chaos Renegades", "Chaos Pact"],
+    "Elven Union": ["Elf", "Elves"], "Necromantic Horror": ["Necromantic", "Necromancers"],
+    "Shambling Undead": ["Undead"], "Snotling": ["Snotlings"], "Tomb Kings": ["Khemri"],
+    "Underworld Denizens": ["Underworld"], "Dark Elf": ["Dark Elves"], "Dwarf": ["Dwarves"], "Wood Elf": ["Wood Elves"],
+    "High Elf": ["High Elves"], "Nurgle": ["Nurgle's Rotters"], "Halfling": ["Halfings"],
 }
 
 
