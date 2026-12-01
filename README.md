@@ -561,6 +561,9 @@ uploads it with `publish.py`.
   `dashboards.json` with the same parent directory, `<lastmod>` = the day it was last generated, from its local
   `about.json`) are made from `dashboards.json` at every upload and go to the web root like `favicon.ico` – only when
   they changed. A dashboard without `url` has neither. The parent of `remote` must be the web root of the domain.
+  The optional top-level `"sitemap_extra"` (a list of URLs) adds pages that are not dashboards (e.g. a page of a
+  single event) to the sitemap of their domain, after the dashboards and without `<lastmod>` – every upload writes
+  them again, so they stay there.
 
 - **Other dashboards**: beside the game's name every dashboard has a drop-down with the other dashboards. A folder in
   `dashboards/` lists the others there (`about.json` + `dashboards.js` in every folder, rewritten by `generate.py`;
@@ -575,6 +578,10 @@ uploads it with `publish.py`.
   ("Best Coast Pairings, ChampionsHub, or New Recruit"), `[game]` the game's name ("Kill Team"). The line travels in `dashboards.js` (also locally, by the
   folder's name = `slug`), so changing it needs no regeneration – the next upload sends it. The older form of
   `dashboards.json` (a bare list of the entries) still works, without the line.
+- **Promo strip**: the optional `"banner"` (`{"text": {"en": …, "cs": …}, "url": …, "until": "2026-12-07T00:00:00+01:00"}`,
+  top level or in an entry, chosen like `"footer"`) shows a link above the tiles until `until` (the reader's clock; no
+  `until` = always). It travels in `dashboards.js` like the footer line, so adding or removing it needs no
+  regeneration.
 - **Description for search engines**: the optional `"description"` (`{"en": …, "cs": …}`, top level or in an entry,
   chosen like `"footer"`) becomes `<meta name="description">` in `index.html`, with `[game]` and `[sources]` replaced
   the same way. The page carries the English text (else the first language given); the Czech dashboard switches it to

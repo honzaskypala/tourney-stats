@@ -550,7 +550,9 @@ detaily, třeba decklisty), přegeneruje dashboard (od `start` do dneška) do `d
 - `robots.txt` (povolí všechny roboty, odkaz na sitemap) a `sitemap.xml` (`url` všech dashboardů z `dashboards.json`
   se stejným nadřazeným adresářem, `<lastmod>` = den posledního vygenerování podle jeho lokálního `about.json`) se
   vytvoří z `dashboards.json` při každém uploadu a nahrají se do kořene webu jako `favicon.ico` – jen když se změnily.
-  Dashboard bez `url` je nemá. Nadřazený adresář `remote` musí být kořen webu domény.
+  Dashboard bez `url` je nemá. Nadřazený adresář `remote` musí být kořen webu domény. Nepovinné `"sitemap_extra"`
+  na nejvyšší úrovni (pole adres) přidá do sitemap jejich domény stránky, které nejsou dashboardy (např. stránku
+  jednoho turnaje), za dashboardy a bez `<lastmod>` – každý upload je zapíše znovu, takže tam zůstanou.
 
 - **Další dashboardy**: vedle názvu hry má každý dashboard rozbalovací nabídku s ostatními dashboardy. Složka
   v `dashboards/` v ní nabízí ostatní složky (`about.json` + `dashboards.js` v každé složce, přepisuje je
@@ -564,6 +566,10 @@ detaily, třeba decklisty), přegeneruje dashboard (od `start` do dneška) do `d
   („Best Coast Pairings, ChampionsHub nebo New Recruit“), `[game]` názvem hry („Kill Team“). Řádek se přenáší v `dashboards.js` (i lokálně, podle
   názvu složky = `slug`), takže jeho změna nepotřebuje přegenerování – nahraje ho další upload. Starší tvar
   `dashboards.json` (holé pole položek) dál funguje, jen bez řádku.
+- **Reklamní pruh**: nepovinné `"banner"` (`{"text": {"en": …, "cs": …}, "url": …, "until": "2026-12-07T00:00:00+01:00"}`,
+  na nejvyšší úrovni nebo v položce, vybírá se stejně jako `"footer"`) zobrazí nad dlaždicemi odkaz až do `until`
+  (podle hodin čtenáře; bez `until` = stále). Přenáší se v `dashboards.js` jako řádek patičky, takže jeho přidání nebo
+  odebrání nepotřebuje přegenerování.
 - **Popis pro vyhledávače**: nepovinné `"description"` (`{"en": …, "cs": …}`, na nejvyšší úrovni nebo v položce,
   vybírá se stejně jako `"footer"`) se stane `<meta name="description">` v `index.html`, `[game]` a `[sources]` se
   nahradí stejně. Stránka nese anglický text (jinak první uvedený jazyk); česká verze ho při otevření přepne na `cs`.

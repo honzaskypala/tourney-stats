@@ -40,6 +40,12 @@ not part of the fingerprint – a change is uploaded by the next run without reg
 `TOURNEY_FOOTER[lang] || .en` as the last footer line, `[sources]` replaced by the dashboard's sources
 (`Intl.ListFormat`, disjunction: "A, B, or C" / "A, B nebo C"), `[game]` by `meta.game`.
 
+**Promo strip and extra sitemap pages** (agreed with the user, 2026-12-01): `"banner"` (`{"text": {lang: text}, "url",
+"until"}`, top level or entry, `links.banner_for` like the footer) goes into `dashboards.js` as `window.TOURNEY_BANNER`
+(not part of the fingerprint); `app.js` `renderBanner` shows it as `#promo` above the tiles while
+`Date.now() < Date.parse(until)`. The top-level `"sitemap_extra"` (URLs) is appended by `links.web_root_files` to the
+sitemap of the same site, once, without `<lastmod>`, so pages outside Tourney-stats survive every rewrite.
+
 **Meta description** (agreed with the user): `"description"` (`{lang: text}`) at the top level or in an entry, the entry's
 own one wins (`links.description_for`, like the footer). `links.set_description` puts it into `index.html` as
 `<meta name="description" content="<en, else the first language>" data-<lang>="…">` after the viewport meta,

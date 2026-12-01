@@ -41,8 +41,8 @@ def load_config(path=CONFIG, required=True):
         data = []
     if isinstance(data, list):
         data = {"dashboards": data}
-    return {"footer": data.get("footer"), "description": data.get("description"),
-            "dashboards": data.get("dashboards", [])}
+    return {"footer": data.get("footer"), "description": data.get("description"), "banner": data.get("banner"),
+            "sitemap_extra": data.get("sitemap_extra") or [], "dashboards": data.get("dashboards", [])}
 
 
 def _own_or_global(config, slug, key):
@@ -53,6 +53,12 @@ def _own_or_global(config, slug, key):
 def footer_for(config, slug):
     """The extra footer line of dashboard `slug`: its own "footer", else the global one, else None."""
     return _own_or_global(config, slug, "footer")
+
+
+def banner_for(config, slug):
+    """The promo strip of dashboard `slug` ({"text": {lang: text}, "url", "until"}): its own "banner", else the global
+    one, else None."""
+    return _own_or_global(config, slug, "banner")
 
 
 def description_for(config, slug):
@@ -124,14 +130,17 @@ def label_all(entries):
     return entries
 
 
-def content(entries, own=None, footer=None):
-    """Text of dashboards.js: every entry except `own` (its "key"), sorted by name and start, and the `footer`."""
+def content(entries, own=None, footer=None, banner=None):
+    """Text of dashboards.js: every entry except `own` (its "key"), sorted by name and start, the `footer` and the
+    `banner`."""
     label_all(entries)
     rest = sorted((e for e in entries if e["key"] != own), key=lambda e: (e["name"].lower(), e["start"], e["key"]))
     items = [{"label": e["label"], "href": e["href"]} for e in rest]
     text = "window.TOURNEY_LINKS = " + json.dumps(items, ensure_ascii=False) + ";\n"
     if footer:
         text += "window.TOURNEY_FOOTER = " + json.dumps(footer, ensure_ascii=False) + ";\n"
+    if banner:
+        text += "window.TOURNEY_BANNER = " + json.dumps(banner, ensure_ascii=False) + ";\n"
     return text
 
 
@@ -211,11 +220,13 @@ def write_local(out, root=DASHBOARDS):
     config = local_config(root)
     key = os.path.basename(os.path.abspath(out))
     if os.path.dirname(os.path.abspath(out)) != os.path.abspath(root):
-        write(out, content([], footer=footer_for(config, key)), description_for(config, key), url_for(config, key))
+        write(out, content([], footer=footer_for(config, key), banner=banner_for(config, key)),
+              description_for(config, key), url_for(config, key))
         return
     entries = scan(root, key)
     for e in entries:
-        write(os.path.join(root, e["key"]), content(entries, e["key"], footer_for(config, e["key"])),
+        write(os.path.join(root, e["key"]),
+              content(entries, e["key"], footer_for(config, e["key"]), banner_for(config, e["key"])),
               description_for(config, e["key"]), url_for(config, e["key"]))
 
 
@@ -239,7 +250,8 @@ def web_overrides(slug, folder, config, root=DASHBOARDS):
     index = os.path.join(folder, "index.html")
     if not os.path.isfile(index):
         return {}
-    js = content(web_entries(config["dashboards"], root), slug, footer_for(config, slug)).encode("utf-8")
+    js = content(web_entries(config["dashboards"], root), slug, footer_for(config, slug),
+                 banner_for(config, slug)).encode("utf-8")
     with open(index, encoding="utf-8") as fh:
         page = set_description(set_version(fh.read(), js), description_for(config, slug), read_about(folder),
                                url_for(config, slug))
@@ -257,7 +269,8 @@ def web_root_files(slug, config, root=DASHBOARDS):
     """{file: bytes} for the web root – the directory the dashboard `slug` is in on the hosting (its "remote"'s parent,
     where publish.py puts favicon.ico): robots.txt (every crawler allowed, the sitemap) and sitemap.xml with the "url"
     of every dashboard of dashboards.json in that directory, <lastmod> = the "end" of its local about.json (the day it
-    was generated; left out without a local copy). Empty when the dashboard has no "url"."""
+    was generated; left out without a local copy), then the pages of "sitemap_extra" on the same site that are not listed
+yet (no <lastmod>; pages outside Tourney-stats that must stay in the sitemap). Empty when the dashboard has no "url"."""
     entry = next((d for d in config["dashboards"] if d.get("slug") == slug), {})
     if not entry.get("url") or not entry.get("remote"):
         return {}
@@ -268,6 +281,11 @@ def web_root_files(slug, config, root=DASHBOARDS):
             end = read_about(os.path.join(root, d["slug"])).get("end") or ""
             lastmod = "<lastmod>%s</lastmod>" % end if re.match(r"\d{4}-\d\d-\d\d$", end) else ""
             urls.append("  <url><loc>%s</loc>%s</url>\n" % (html.escape(d["url"]), lastmod))
+    listed = {d.get("url") for d in config["dashboards"]}
+    for url in config.get("sitemap_extra") or []:
+        if url not in listed and url.startswith(site + "/"):
+            listed.add(url)
+            urls.append("  <url><loc>%s</loc></url>\n" % html.escape(url))
     sitemap = ('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
                + "".join(urls) + "</urlset>\n")
     robots = "User-agent: *\nAllow: /\n\nSitemap: %s/sitemap.xml\n" % site

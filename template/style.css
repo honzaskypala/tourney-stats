@@ -391,3 +391,15 @@ footer { color: var(--muted); font-size: 12.5px; margin-top: 10px; line-height: 
      inline element enlarges the tap area without changing the line */
   td.name .pick { padding: 8px 0; }
 }
+
+/* the optional promo strip (window.TOURNEY_BANNER, links.py): a link above the tiles */
+.promo { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; padding: 12px 18px; border-radius: var(--radius);
+  background: var(--well); border: 1px solid var(--led); color: var(--led); text-decoration: none;
+  font: 600 15px/1.35 var(--mono); letter-spacing: .5px; box-shadow: 0 0 14px rgba(62, 230, 242, .25); }
+.promo[hidden] { display: none; }
+.promo:hover { box-shadow: 0 0 20px rgba(62, 230, 242, .45); }
+.promo-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--led); box-shadow: 0 0 8px var(--led);
+  animation: promo-blink 1.6s ease-in-out infinite; }
+.promo-go { margin-left: auto; flex: none; width: 14px; height: 14px; }
+@keyframes promo-blink { 50% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .promo-dot { animation: none; } }

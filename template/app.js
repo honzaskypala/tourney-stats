@@ -1440,6 +1440,7 @@
     const xlsx = M.excel && (M.excel[window.I18N.lang] || M.excel.en);
     if (xlsx) { const a = $("excel"); a.href = xlsx; a.hidden = false; }
     renderFooter();
+    renderBanner();
     document.querySelectorAll("#tabs button").forEach((b) => b.addEventListener("click", () => { state.view = b.dataset.view; render(); }));
     document.querySelectorAll(".panel[data-goto] .led").forEach((l) => l.addEventListener("click", () => {
       state.view = l.closest(".panel").dataset.goto; render(); window.scrollTo({ top: 0 });
@@ -1471,6 +1472,17 @@
       NEM && M.decklists && t("decklistsFooter", { n: nf.format(M.decklists.recognised), nem: nf.format(M.decklists.nemesis) }),
       footerExtra(),
     ].filter(Boolean).map(esc).join("<br>");
+  }
+  // the optional promo strip from dashboards.json (window.TOURNEY_BANNER in dashboards.js, see links.py): a link above
+  // the tiles, shown until its "until" (an ISO date-time with offset; the reader's clock decides)
+  function renderBanner() {
+    const b = window.TOURNEY_BANNER;
+    const text = b && b.text && (b.text[window.I18N.lang] || b.text.en);
+    if (!text || !b.url || (b.until && !(Date.now() < Date.parse(b.until)))) return;
+    const a = $("promo");
+    a.href = b.url;
+    a.innerHTML = '<span class="promo-dot"></span><span>' + esc(text) + '</span><svg class="promo-go" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6h8M6.5 2.5 10 6l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    a.hidden = false;
   }
   // the optional extra line from dashboards.json (window.TOURNEY_FOOTER in dashboards.js, see links.py), the last
   // line of the footer; "[sources]" = this dashboard's sources ("A, B, or C" / "A, B nebo C"), "[game]" = the game's name

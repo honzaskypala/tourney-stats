@@ -111,12 +111,15 @@ def test_load_config_reads_both_forms():
         path = os.path.join(tmp, "dashboards.json")
         with open(path, "w", encoding="utf-8") as fh:
             json.dump([entry], fh)                                   # the older form: a bare list
-        assert links.load_config(path) == {"footer": None, "description": None, "dashboards": [entry]}
+        assert links.load_config(path) == {"footer": None, "description": None, "banner": None, "sitemap_extra": [],
+                                           "dashboards": [entry]}
         with open(path, "w", encoding="utf-8") as fh:
             json.dump({"footer": GLOBAL, "description": None, "dashboards": [entry]}, fh)
-        assert links.load_config(path) == {"footer": GLOBAL, "description": None, "dashboards": [entry]}
+        assert links.load_config(path) == {"footer": GLOBAL, "description": None, "banner": None, "sitemap_extra": [],
+                                           "dashboards": [entry]}
         missing = os.path.join(tmp, "none.json")
-        assert links.load_config(missing, required=False) == {"footer": None, "description": None, "dashboards": []}
+        assert links.load_config(missing, required=False) == {"footer": None, "description": None, "banner": None,
+                                                              "sitemap_extra": [], "dashboards": []}
         try:
             links.load_config(missing)
             assert False, "a missing required config must fail"
@@ -163,7 +166,8 @@ def test_config_without_any_footer():
         with open(os.path.join(tmp, "dashboards.json"), "w", encoding="utf-8") as fh:
             json.dump({"dashboards": entries}, fh)
         config = links.load_config(os.path.join(tmp, "dashboards.json"))
-        assert config == {"footer": None, "description": None, "dashboards": entries}
+        assert config == {"footer": None, "description": None, "banner": None, "sitemap_extra": [],
+                          "dashboards": entries}
         assert links.footer_for(config, "a") is None and links.footer_for(config, "unknown") is None
         root = os.path.join(tmp, "dashboards")
         _make(root, "a", "A", "2020-01-01", "2026-01-01")
@@ -276,6 +280,35 @@ def test_robots_and_sitemap_for_the_web_root():
             '  <url><loc>https://stats.example/bee/</loc></url>\n</urlset>\n')
         assert links.web_root_files("d", config, root) == {} and links.web_root_files("x", config, root) == {}
         assert b"other.example/c/" in links.web_root_files("c", config, root)["sitemap.xml"]
+
+
+def test_sitemap_extra_pages_stay_in_the_sitemap():
+    # agreed with the user (2026-12-01): pages outside Tourney-stats listed in "sitemap_extra" are in every uploaded
+    # sitemap of their site (each dashboard upload rewrites it), after the dashboards, once, without <lastmod>
+    config = {"sitemap_extra": ["https://stats.example/event/", "https://stats.example/a/", "https://other.example/x/",
+                                "https://stats.example/event/"],
+              "dashboards": [{"slug": "a", "remote": "/www/a", "url": "https://stats.example/a/"}]}
+    with tempfile.TemporaryDirectory() as root:
+        sitemap = links.web_root_files("a", config, root)["sitemap.xml"].decode("utf-8")
+        assert sitemap.endswith('  <url><loc>https://stats.example/a/</loc></url>\n'
+                                '  <url><loc>https://stats.example/event/</loc></url>\n</urlset>\n')
+        assert sitemap.count("/a/") == 1 and "other.example" not in sitemap
+
+
+def test_banner_own_beats_global_and_goes_into_dashboards_js():
+    # agreed with the user (2026-12-01): an optional promo strip per dashboard, hidden by app.js after "until"
+    banner = {"text": {"en": "Live", "cs": "Živě"}, "url": "https://stats.example/event/", "until": "2026-12-07T00:00:00+01:00"}
+    config = {"dashboards": [
+        {"slug": "a", "game": "a", "start": "2020-01-01", "url": "http://a.example/", "name": "A", "banner": banner},
+        {"slug": "b", "game": "b", "start": "2020-01-01", "url": "http://b.example/", "name": "B"}]}
+    assert links.banner_for(config, "a") == banner and links.banner_for(config, "b") is None
+    with tempfile.TemporaryDirectory() as tmp:
+        root = os.path.join(tmp, "dashboards")
+        _make(root, "a", "A", "2020-01-01", "2026-01-01")
+        _make(root, "b", "B", "2020-01-01", "2026-01-01")
+        js = links.web_overrides("a", os.path.join(root, "a"), config, root)["dashboards.js"].decode("utf-8")
+        assert "window.TOURNEY_BANNER = " + json.dumps(banner, ensure_ascii=False) + ";\n" in js
+        assert "TOURNEY_BANNER" not in links.web_overrides("b", os.path.join(root, "b"), config, root)["dashboards.js"].decode("utf-8")
 
 
 def _mkdir(root, key):
