@@ -453,6 +453,8 @@ CITY_COORDS = {
     ("PL", "pionki"): (51.477, 21.451), ("PL", "chrzanow"): (50.135, 19.402), ("PL", "piaseczno"): (52.081, 21.024),
     ("PL", "koscierzyna"): (54.122, 17.981), ("PL", "zielonki"): (50.120, 19.924),   # Zielonki by Kraków ("Arena Kraków")
     ("PL", "plock"): (52.547, 19.706), ("PL", "bukowina tatrzanska"): (49.343, 20.110),
+    ("CH", "neuchatel"): (46.990, 6.931), ("FR", "veigne"): (47.286, 0.741), ("FR", "gardanne"): (43.455, 5.469),
+    ("FR", "toulon"): (43.124, 5.928), ("FR", "palaiseau"): (48.714, 2.246), ("DE", "melle"): (52.204, 8.338),
 }
 
 
