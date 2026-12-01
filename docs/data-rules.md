@@ -141,7 +141,7 @@ sources' 2024 lists not at all), so T³'s armies count until 2024 and its result
 (`t3.MESBG_NO_FACTION_FROM`, agreed 2026-11-30). BCP gives only the alignment "Good" / "Evil", not the army – no faction (`bcp.load`
 `alignment_only`; its events and players count, its games are not mirrors; the footer lists its results as left out
 of the faction statistics, `alignmentOnly`), armies from ChampionsHub and New Recruit;
-the dashboard's title is "Middle-earth SBG" (`generate.GAME_TITLE`) – agreed with the user. BCP uses the parent faction (without one, the name before ": " – AoS 3rd
+the dashboard's title (and its name in the other dashboards' drop-down, `about.json`) is "Middle-earth SBG" (`generate.GAME_TITLE`) – agreed with the user. BCP uses the parent faction (without one, the name before ": " – AoS 3rd
 edition events name the sub-faction, "Kharadron Overlords: Barak-Nar", and the similarity merge joined Barak-Nar into
 Barak-Zon), except Warhammer 40,000 (`common.is_40k`), where
 the parent is only a group (Imperium, Chaos, "Space Marines (Astartes)" for Dark Angels, "Forces of the Hive Mind") – the

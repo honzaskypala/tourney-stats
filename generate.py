@@ -1151,7 +1151,7 @@ def write_dashboard(out, g, data, meta):
         fh.write("window.TOURNEY_DATA = ")
         json.dump(data, fh, ensure_ascii=False, separators=(",", ":"))
         fh.write(";\n")
-    links.write_about(out, g.name, g.start, g.end, data["sources"])
+    links.write_about(out, meta["game"], g.start, g.end, data["sources"])
     links.write_local(out)         # before write_index: its ?v= hash of dashboards.js
     write_index(out, meta, data)
     links.write_description(out)   # after write_index: it writes index.html anew from the template
