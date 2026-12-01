@@ -332,6 +332,8 @@ def name_key(s):
 
 # Warhammer 40,000: BCP's 9th-edition faction list names sub-factions, chapters, regiments and warbands as factions
 # (no parent faction in the data). Each is counted as its parent army (parent name → children, agreed with the user).
+# T³'s outdated catalogue too: "Eldar", "The Inquisition", Forge World lists ("Death Korps of Krieg", "Renegades of
+# Vraks"…) and 7th-edition armies ("Khorne Daemonkin", "Tau Farsight Enclave") – agreed with the user 2026-12-01.
 _MERGE_40K = {
     "Tyranids": ["Hive Fleet Leviathan", "Hive Fleet Behemoth", "Hive Fleet Kraken", "Hive Fleet Jormungandr",
                  "Hive Fleet Kronos", "Hive Fleet Gorgon", "Hive Fleet Hyrda"],
@@ -341,18 +343,22 @@ _MERGE_40K = {
                  "Kabal of the Obsidian Rose", "Cult of Strife", "Cult of the Cursed Blade", "Cult of The Red Grief",
                  "Coven of the Twelve", "The Dark Creed", "Prophets of Flesh"],
     "Necrons": ["Sautekh", "Nihilakh", "Maynarkh"],
-    "Orks": ["Goffs", "Bad Moons", "Evil Sunz", "Blood Axe", "Deathskulls", "Snakebites", "Freebooterz"],
-    "T'au Empire": ["Farsight Enclaves", "T'au Sept", "Vior'La Sept"],
+    "Orks": ["Goffs", "Bad Moons", "Evil Sunz", "Blood Axe", "Deathskulls", "Snakebites", "Freebooterz",
+             "Ork Dread Mob"],
+    "T'au Empire": ["Farsight Enclaves", "T'au Sept", "Vior'La Sept", "Tau Farsight Enclave"],
     "Astra Militarum": ["Cadian Shock Troops", "Catachan Jungle Fighters", "Death Korps", "Elysian Drop Troops",
                         "Steel Legion", "Tallarn", "Vostroyan", "Militarum Tempestus", "Militarum Auxilia",
-                        "Officio Prefctus"],
+                        "Officio Prefctus", "Death Korps of Krieg", "Elysian Regiment", "Armored Battlegroup"],
     "Adeptus Mechanicus": ["Cult Mechanicus", "Skitarii"],
     "Adepta Sororitas": ["Adeptus Ministorum"],
     "Adeptus Custodes": ["Sisters of Silence"],
-    "Chaos Space Marines": ["Black Legion", "Iron Warriors", "Alpha Legion", "Night Lords", "Word Bearers", "Red Corsairs"],
+    "Chaos Space Marines": ["Black Legion", "Iron Warriors", "Alpha Legion", "Night Lords", "Word Bearers", "Red Corsairs",
+                            "Khorne Daemonkin", "Renegades and Heretics", "Renegades of Vraks"],
     "Chaos Daemons": ["Khorne Daemons", "Nurgle Daemons", "Tzeentch Daemons", "Slaanesh Daemons"],
     "Chaos Knights": ["Knights Renegades"],
-    "Aeldari": ["Asuryani", "Ynnari", "Harlequins", "Ulthwe", "Iyanden", "Alaitoc", "Craftworlds", "Aeldari Library"],
+    "Aeldari": ["Asuryani", "Ynnari", "Harlequins", "Ulthwe", "Iyanden", "Alaitoc", "Craftworlds", "Aeldari Library",
+                "Eldar", "Eldar Corsairs"],
+    "Imperial Agents": ["The Inquisition"],
     "Dark Angels": ["Deathwing", "Ravenwing"],
     "Blood Angels": ["Flesh Tearers"],
     "Space Marines (Astartes)": ["Adeptus Astartes", "Legion of the Damned", "Exorcists", "Sons of Medusa", "Minotaurs",
@@ -364,7 +370,7 @@ _MERGE_40K = {
 # (the result still counts in the event, like a bare group)
 _UNSURE_40K = ["Astral Claws", "Raptors", "Fallen", "Lamenters", "Khorne", "Nurgle", "Tzeentch", "Daemons",
                "Adeptus Titanticus", "Titan Legions", "Chaos Titan Legions", "Aeronautica Imperialis",
-               "Adeptus Astra Telepathica"]
+               "Adeptus Astra Telepathica", "The Tyrant's Legion"]
 
 
 def faction_map_40k():

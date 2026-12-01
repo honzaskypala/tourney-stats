@@ -126,7 +126,11 @@ Disciples of Tzeentch, Gutbusters = Ogor Mawtribes, Moonclan/Spiderfang/Gitmob G
 Darkling Covens, Order Serpentis, Shadowblades, Scourge Privateers, Phoenix Temple, Order Draconis, Eldritch Council,
 Swifthawk Agents = Cities of Sigmar, Extremis Chambers = Stormcast Eternals, Brayherds and Warherds = Beasts of Chaos,
 Legions of Nagash, Deathrattle, Deadwalkers = Soulblight Gravelords), and T³'s Legion of Azgorh and Tamurkhan's Horde
-= Helsmiths of Hashut; old Warhammer armies without a clear successor (Vampire Counts, The Empire…) stay. Warhammer 40,000's chapter aliases
+= Helsmiths of Hashut; old Warhammer armies without a clear successor (Vampire Counts, The Empire…) stay. Warhammer 40,000 (`common._MERGE_40K`, agreed 2026-12-01 – T³'s
+outdated catalogue): "Eldar" and "Eldar Corsairs" = Aeldari, "The Inquisition" = Imperial Agents, "Tau Farsight
+Enclave" = T'au Empire, "Death Korps of Krieg", "Elysian Regiment", "Armored Battlegroup" = Astra Militarum, "Ork Dread
+Mob" = Orks, "Khorne Daemonkin", "Renegades and Heretics", "Renegades of Vraks" = Chaos Space Marines; "The Tyrant's
+Legion" (a mixed Forge World list) is no faction (`_UNSURE_40K`). Warhammer 40,000's chapter aliases
 (Ultramarines… = Space Marines (Astartes), `common.FACTION_ALIASES_40K`) apply only to 40K – in Horus Heresy they are
 separate legions. The Old World: the Armies of Infamy (Royal Clan, Bretonnian Exiles, Wolves of the Sea…) are factions
 of their own, as BCP lists them; New Recruit's book "Dwarfen Mountain Holds - Royal Clan" gives the last part, but its

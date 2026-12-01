@@ -92,6 +92,13 @@ def test_name_key():
     assert aos[common.name_key("Grand Alliance Order")] is None                      # an alliance is no army
     assert common.name_key("Vampire Counts") not in aos                              # no clear successor: kept
     assert generate.faction_map_of("Age of Sigmar") == aos
+    # Warhammer 40,000: T³'s outdated catalogue (agreed with the user)
+    w40k = common.faction_map_40k()
+    for t3, parent in [("Eldar", "Aeldari"), ("The Inquisition", "Imperial Agents"), ("Tau Farsight Enclave", "T'au Empire"),
+                       ("Death Korps of Krieg", "Astra Militarum"), ("Ork Dread Mob", "Orks"),
+                       ("Khorne Daemonkin", "Chaos Space Marines"), ("Renegades of Vraks", "Chaos Space Marines")]:
+        assert w40k[common.name_key(t3)] == (common.name_key(parent), parent), t3
+    assert w40k[common.name_key("The Tyrant's Legion")] is None                       # a mixed Forge World list
     assert common.norm("40k") == "40000"
     # The Old World: Armies of Infamy stay factions of their own, BCP's spellings → official names
     tow = common.faction_map_old_world()
