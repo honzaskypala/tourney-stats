@@ -111,14 +111,14 @@ def test_load_config_reads_both_forms():
         path = os.path.join(tmp, "dashboards.json")
         with open(path, "w", encoding="utf-8") as fh:
             json.dump([entry], fh)                                   # the older form: a bare list
-        assert links.load_config(path) == {"footer": None, "description": None, "banner": None, "sitemap_extra": [],
+        assert links.load_config(path) == {"footer": None, "description": None, "banner": None, "analytics": None, "sitemap_extra": [],
                                            "dashboards": [entry]}
         with open(path, "w", encoding="utf-8") as fh:
             json.dump({"footer": GLOBAL, "description": None, "dashboards": [entry]}, fh)
-        assert links.load_config(path) == {"footer": GLOBAL, "description": None, "banner": None, "sitemap_extra": [],
+        assert links.load_config(path) == {"footer": GLOBAL, "description": None, "banner": None, "analytics": None, "sitemap_extra": [],
                                            "dashboards": [entry]}
         missing = os.path.join(tmp, "none.json")
-        assert links.load_config(missing, required=False) == {"footer": None, "description": None, "banner": None,
+        assert links.load_config(missing, required=False) == {"footer": None, "description": None, "banner": None, "analytics": None,
                                                               "sitemap_extra": [], "dashboards": []}
         try:
             links.load_config(missing)
@@ -166,7 +166,7 @@ def test_config_without_any_footer():
         with open(os.path.join(tmp, "dashboards.json"), "w", encoding="utf-8") as fh:
             json.dump({"dashboards": entries}, fh)
         config = links.load_config(os.path.join(tmp, "dashboards.json"))
-        assert config == {"footer": None, "description": None, "banner": None, "sitemap_extra": [],
+        assert config == {"footer": None, "description": None, "banner": None, "analytics": None, "sitemap_extra": [],
                           "dashboards": entries}
         assert links.footer_for(config, "a") is None and links.footer_for(config, "unknown") is None
         root = os.path.join(tmp, "dashboards")
@@ -314,3 +314,31 @@ def test_banner_own_beats_global_and_goes_into_dashboards_js():
 def _mkdir(root, key):
     os.makedirs(os.path.join(root, key))
     return os.path.join(root, key)
+
+
+def test_analytics_tag_only_in_the_uploaded_index():
+    config = {"analytics": "G-ABC123", "dashboards": [
+        {"slug": "a", "game": "a", "start": "2020-01-01", "url": "http://a.example/"},
+        {"slug": "b", "game": "b", "start": "2020-01-01", "url": "http://b.example/", "analytics": None}]}
+    assert links.analytics_for(config, "a") == "G-ABC123" and links.analytics_for(config, "b") is None
+    page = links.set_analytics("<head>\n<title>T</title>\n</head>\n", "G-ABC123")
+    assert page == ('<head>\n<title>T</title>\n'
+                    '<script async src="https://www.googletagmanager.com/gtag/js?id=G-ABC123"></script>\n'
+                    "<script>window.dataLayer = window.dataLayer || []; function gtag() { dataLayer.push(arguments); }\n"
+                    "gtag('js', new Date()); gtag('config', 'G-ABC123');</script>\n</head>\n")
+    assert links.set_analytics("<head></head>", None) == "<head></head>"
+    assert links.set_analytics("<head></head>", "G-1'); alert(1)//") == "<head></head>"   # not an ID: no tag
+    with tempfile.TemporaryDirectory() as tmp:
+        root = os.path.join(tmp, "dashboards")
+        for key in ("a", "b"):
+            folder = _mkdir(root, key)
+            links.write_about(folder, key.upper(), "2020-01-01", "2026-01-01")
+            with open(os.path.join(folder, "index.html"), "w", encoding="utf-8") as fh:
+                fh.write(PAGE + "</head>\n")
+        with open(os.path.join(tmp, "dashboards.json"), "w", encoding="utf-8") as fh:
+            json.dump(config, fh)
+        assert b"gtag/js?id=G-ABC123" in links.web_overrides("a", os.path.join(root, "a"), config, root)["index.html"]
+        assert b"gtag" not in links.web_overrides("b", os.path.join(root, "b"), config, root)["index.html"]
+        links.write_local(os.path.join(root, "a"), root)                   # the local dashboard sends nothing
+        with open(os.path.join(root, "a", "index.html"), encoding="utf-8") as fh:
+            assert "gtag" not in fh.read()

@@ -570,6 +570,8 @@ detaily, třeba decklisty), přegeneruje dashboard (od `start` do dneška) do `d
   na nejvyšší úrovni nebo v položce, vybírá se stejně jako `"footer"`) zobrazí nad dlaždicemi odkaz až do `until`
   (podle hodin čtenáře; bez `until` = stále). Přenáší se v `dashboards.js` jako řádek patičky, takže jeho přidání nebo
   odebrání nepotřebuje přegenerování.
+- **Google Analytics**: nepovinné `"analytics"` (měřicí ID GA4, `"G-…"`, na nejvyšší úrovni nebo v položce, vybírá
+  se stejně jako `"footer"`; `null` v položce = bez měření) přidá značku gtag.js jen do `index.html` nahrávaného na web. Neplatné ID jen vypíše varování.
 - **Popis pro vyhledávače**: nepovinné `"description"` (`{"en": …, "cs": …}`, na nejvyšší úrovni nebo v položce,
   vybírá se stejně jako `"footer"`) se stane `<meta name="description">` v `index.html`, `[game]` a `[sources]` se
   nahradí stejně. Stránka nese anglický text (jinak první uvedený jazyk); česká verze ho při otevření přepne na `cs`.

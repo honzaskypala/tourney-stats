@@ -582,6 +582,9 @@ uploads it with `publish.py`.
   top level or in an entry, chosen like `"footer"`) shows a link above the tiles until `until` (the reader's clock; no
   `until` = always). It travels in `dashboards.js` like the footer line, so adding or removing it needs no
   regeneration.
+- **Google Analytics**: the optional `"analytics"` (a GA4 measurement ID, `"G-…"`, top level or in an entry, chosen
+  like `"footer"`; `null` in an entry = none) adds the gtag.js tag to the uploaded `index.html` only – the local
+  dashboard sends nothing. An invalid ID only prints a warning.
 - **Description for search engines**: the optional `"description"` (`{"en": …, "cs": …}`, top level or in an entry,
   chosen like `"footer"`) becomes `<meta name="description">` in `index.html`, with `[game]` and `[sources]` replaced
   the same way. The page carries the English text (else the first language given); the Czech dashboard switches it to

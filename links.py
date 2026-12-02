@@ -20,6 +20,7 @@ import html
 import json
 import os
 import re
+import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DASHBOARDS = os.path.join(HERE, "dashboards")
@@ -42,6 +43,7 @@ def load_config(path=CONFIG, required=True):
     if isinstance(data, list):
         data = {"dashboards": data}
     return {"footer": data.get("footer"), "description": data.get("description"), "banner": data.get("banner"),
+            "analytics": data.get("analytics"),
             "sitemap_extra": data.get("sitemap_extra") or [], "dashboards": data.get("dashboards", [])}
 
 
@@ -53,6 +55,26 @@ def _own_or_global(config, slug, key):
 def footer_for(config, slug):
     """The extra footer line of dashboard `slug`: its own "footer", else the global one, else None."""
     return _own_or_global(config, slug, "footer")
+
+
+def analytics_for(config, slug):
+    """The Google Analytics 4 measurement ID ("G-…") of dashboard `slug`: its own "analytics", else the global one,
+    else None (null in an entry: none for that dashboard)."""
+    return _own_or_global(config, slug, "analytics")
+
+
+def set_analytics(page, measurement_id):
+    """index.html `page` with the Google Analytics 4 tag (gtag.js) before </head> – only in the uploaded copy: the
+    local dashboard sends nothing."""
+    if not measurement_id:
+        return page
+    if not re.match(r"G-[A-Z0-9]+$", measurement_id):   # a typo in dashboards.json must not stop the upload
+        print("WARNING: analytics %r is not a GA4 measurement ID (G-…) – no tag" % measurement_id, file=sys.stderr)
+        return page
+    tag = ('<script async src="https://www.googletagmanager.com/gtag/js?id=%s"></script>\n'
+           "<script>window.dataLayer = window.dataLayer || []; function gtag() { dataLayer.push(arguments); }\n"
+           "gtag('js', new Date()); gtag('config', '%s');</script>\n" % (measurement_id, measurement_id))
+    return page.replace("</head>", tag + "</head>", 1)
 
 
 def banner_for(config, slug):
@@ -245,8 +267,8 @@ def write_description(out, root=DASHBOARDS):
 def web_overrides(slug, folder, config, root=DASHBOARDS):
     """{file: bytes} that replace the local files of dashboard `slug` (in `folder`) when it is uploaded to the web
     hosting: dashboards.js with the public URLs of the other dashboards of dashboards.json (`config`, see load_config)
-    and the dashboard's footer, the index.html that points to it (its ?v=) with the dashboard's description, and
-    robots.txt + sitemap.xml for the web root (web_root_files). Empty when the folder has no index.html."""
+    and the dashboard's footer, the index.html that points to it (its ?v=) with the dashboard's description and its
+    Google Analytics tag (set_analytics), and robots.txt + sitemap.xml for the web root (web_root_files). Empty when the folder has no index.html."""
     index = os.path.join(folder, "index.html")
     if not os.path.isfile(index):
         return {}
@@ -255,6 +277,7 @@ def web_overrides(slug, folder, config, root=DASHBOARDS):
     with open(index, encoding="utf-8") as fh:
         page = set_description(set_version(fh.read(), js), description_for(config, slug), read_about(folder),
                                url_for(config, slug))
+    page = set_analytics(page, analytics_for(config, slug))
     out = {FILE: js, "index.html": page.encode("utf-8")}
     out.update(web_root_files(slug, config, root))
     return out

@@ -46,6 +46,12 @@ not part of the fingerprint – a change is uploaded by the next run without reg
 `Date.now() < Date.parse(until)`. The top-level `"sitemap_extra"` (URLs) is appended by `links.web_root_files` to the
 sitemap of the same site, once, without `<lastmod>`, so pages outside Tourney-stats survive every rewrite.
 
+**Google Analytics** (agreed with the user, 2026-12-02): `"analytics"` (GA4 measurement ID, top level or entry,
+`links.analytics_for` like the footer) – `links.set_analytics` puts gtag.js before `</head>` in `web_overrides` only
+(never in the local folder, not in the fingerprint). An ID not matching `G-[A-Z0-9]+` is skipped with a warning
+(it is written into a script, and a typo must not stop `daily.py`). No custom events; whether GA4's enhanced
+measurement counts the tab changes (`location.hash`) as page views depends on its "browser history events" setting.
+
 **Meta description** (agreed with the user): `"description"` (`{lang: text}`) at the top level or in an entry, the entry's
 own one wins (`links.description_for`, like the footer). `links.set_description` puts it into `index.html` as
 `<meta name="description" content="<en, else the first language>" data-<lang>="…">` after the viewport meta,
