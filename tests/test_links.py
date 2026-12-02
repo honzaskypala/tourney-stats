@@ -111,14 +111,14 @@ def test_load_config_reads_both_forms():
         path = os.path.join(tmp, "dashboards.json")
         with open(path, "w", encoding="utf-8") as fh:
             json.dump([entry], fh)                                   # the older form: a bare list
-        assert links.load_config(path) == {"footer": None, "description": None, "banner": None, "analytics": None, "sitemap_extra": [],
+        assert links.load_config(path) == {"footer": None, "description": None, "banner": None, "analytics": None, "owner": None, "sitemap_extra": [],
                                            "dashboards": [entry]}
         with open(path, "w", encoding="utf-8") as fh:
             json.dump({"footer": GLOBAL, "description": None, "dashboards": [entry]}, fh)
-        assert links.load_config(path) == {"footer": GLOBAL, "description": None, "banner": None, "analytics": None, "sitemap_extra": [],
+        assert links.load_config(path) == {"footer": GLOBAL, "description": None, "banner": None, "analytics": None, "owner": None, "sitemap_extra": [],
                                            "dashboards": [entry]}
         missing = os.path.join(tmp, "none.json")
-        assert links.load_config(missing, required=False) == {"footer": None, "description": None, "banner": None, "analytics": None,
+        assert links.load_config(missing, required=False) == {"footer": None, "description": None, "banner": None, "analytics": None, "owner": None,
                                                               "sitemap_extra": [], "dashboards": []}
         try:
             links.load_config(missing)
@@ -135,6 +135,22 @@ def test_footer_own_beats_global_and_none_without_both():
     assert links.footer_for({"footer": None, "dashboards": [{"slug": "b"}]}, "b") is None
     assert links.footer_for({"footer": GLOBAL, "dashboards": [{"slug": "c", "footer": None}]}, "c") is None   # own null: no line
     assert links.footer_for({"footer": None, "dashboards": [{"slug": "a", "footer": OWN}]}, "a") == OWN
+
+
+def test_footer_owner_and_marks_placeholders():
+    # one template for all dashboards: "[owner]" and "[marks]" come from dashboards.json (the entry, else the global owner)
+    template = {"en": "Unofficial. [marks] are TM of [owner].", "cs": "Neoficiální. [marks] jsou TM [owner]."}
+    config = {"footer": template, "owner": "Games Workshop Limited", "dashboards": [
+        {"slug": "a", "marks": "Warhammer, Blood Bowl"},
+        {"slug": "b", "marks": "Other Game", "owner": "Other Company"},
+        {"slug": "c", "marks": "X", "footer": {"en": "Own [marks] of [owner]"}},
+        {"slug": "d"}]}
+    assert links.footer_for(config, "a") == {"en": "Unofficial. Warhammer, Blood Bowl are TM of Games Workshop Limited.",
+                                             "cs": "Neoficiální. Warhammer, Blood Bowl jsou TM Games Workshop Limited."}
+    assert links.footer_for(config, "b")["en"] == "Unofficial. Other Game are TM of Other Company."      # the entry's owner wins
+    assert links.footer_for(config, "c") == {"en": "Own X of Games Workshop Limited"}                    # an own footer is filled too
+    assert links.footer_for(config, "d")["en"] == "Unofficial. [game] are TM of Games Workshop Limited."  # no marks: the game's name
+    assert config["footer"] == template                                                                  # the config is not changed
 
 
 def test_footer_in_web_and_local_dashboards_js():
@@ -166,7 +182,7 @@ def test_config_without_any_footer():
         with open(os.path.join(tmp, "dashboards.json"), "w", encoding="utf-8") as fh:
             json.dump({"dashboards": entries}, fh)
         config = links.load_config(os.path.join(tmp, "dashboards.json"))
-        assert config == {"footer": None, "description": None, "banner": None, "analytics": None, "sitemap_extra": [],
+        assert config == {"footer": None, "description": None, "banner": None, "analytics": None, "owner": None, "sitemap_extra": [],
                           "dashboards": entries}
         assert links.footer_for(config, "a") is None and links.footer_for(config, "unknown") is None
         root = os.path.join(tmp, "dashboards")

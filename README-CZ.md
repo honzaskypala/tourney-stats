@@ -505,8 +505,9 @@ Veřejné dashboardy lze aktualizovat jednou denně. Jejich seznam je v `dashboa
 zkopírujte `dashboards.json-example` a upravte ho):
 
 ```json
-{"footer": {"en": "This website is not affiliated with or endorsed by Games Workshop, [sources].",
-            "cs": "Tento web není nijak spojen se společnostmi Games Workshop, [sources] ani jimi není podporován."},
+{"footer": {"en": "This is an unofficial fan project, not affiliated with or endorsed by [owner], [sources]. [marks] and all associated names, logos and artwork are either ® or TM, and/or © [owner], variably registered around the world.",
+            "cs": "Toto je neoficiální fanouškovský projekt, který není nijak spojen se společnostmi [owner], [sources] ani jimi není podporován. [marks] a všechny související názvy, loga a ilustrace jsou ® nebo TM, případně © [owner], variabilně registrované po celém světě."},
+ "owner": "Games Workshop Limited",
  "description": {"en": "[game] tournament statistics – events, players, factions, win rates and trends. Data from tournaments run on [sources].",
                  "cs": "Statistiky turnajů ve hře [game] – akce, hráči, frakce, úspěšnost a vývoj v čase. Data z turnajů pořádaných přes [sources]."},
  "dashboards": [
@@ -563,7 +564,13 @@ detaily, třeba decklisty), přegeneruje dashboard (od `start` do dneška) do `d
 - **Extra řádek v patičce**: nepovinné `"footer"` (`{"en": …, "cs": …}`) přidá do patičky dashboardů řádek –
   na nejvyšší úrovni pro všechny dashboardy, v položce jen pro ten dashboard (pak nahradí ten globální; `null` tam
   znamená žádný řádek). Česká verze použije `cs`, jinak `en`. `[sources]` v textu se nahradí zdroji dashboardu
-  („Best Coast Pairings, ChampionsHub nebo New Recruit“), `[game]` názvem hry („Kill Team“). Řádek se přenáší v `dashboards.js` (i lokálně, podle
+  („Best Coast Pairings, ChampionsHub nebo New Recruit“), `[game]` názvem hry („Kill Team“). `[owner]` je
+  vlastník ochranných známek hry (`"owner"` na nejvyšší úrovni nebo v položce, např. „Games Workshop Limited“)
+  a `[marks]` položkové `"marks"` – chráněné názvy té hry („GW, Games Workshop, Warhammer, Warhammer Underworlds“);
+  bez `"marks"` se použije název hry a vypíše se varování. Jedna šablona tak platí pro všechny dashboardy, i pro hry
+  jiných vydavatelů (vlastní `"owner"` a `"marks"`, nebo vlastní `"footer"`, kde se znění liší, např. u Middle-earth,
+  jehož známky jsou licencované). Zásady Games Workshopu pro fan weby chtějí, aby web jasně uvedl, že je neoficiální
+  (proto to slovo v šabloně), nepoužíval jeho loga a nekopíroval oficiální texty ani pravidla. Řádek se přenáší v `dashboards.js` (i lokálně, podle
   názvu složky = `slug`), takže jeho změna nepotřebuje přegenerování – nahraje ho další upload. Starší tvar
   `dashboards.json` (holé pole položek) dál funguje, jen bez řádku.
 - **Reklamní pruh**: nepovinné `"banner"` (`{"text": {"en": …, "cs": …}, "url": …, "until": "2026-12-07T00:00:00+01:00"}`,

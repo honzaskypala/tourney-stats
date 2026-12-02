@@ -1,8 +1,9 @@
 {
   "footer": {
-    "en": "This website is not affiliated with or endorsed by Games Workshop, [sources].",
-    "cs": "Tento web není nijak spojen se společnostmi Games Workshop, [sources] ani jimi není podporován."
+    "en": "This is an unofficial fan project, not affiliated with or endorsed by [owner], [sources]. [marks] and all associated names, logos and artwork are either ® or TM, and/or © [owner], variably registered around the world.",
+    "cs": "Toto je neoficiální fanouškovský projekt, který není nijak spojen se společnostmi [owner], [sources] ani jimi není podporován. [marks] a všechny související názvy, loga a ilustrace jsou ® nebo TM, případně © [owner], variabilně registrované po celém světě."
   },
+  "owner": "Games Workshop Limited",
   "description": {
     "en": "[game] tournament statistics – events, players, factions, win rates and trends. Data from tournaments run on [sources].",
     "cs": "Statistiky turnajů ve hře [game] – akce, hráči, frakce, úspěšnost a vývoj v čase. Data z turnajů pořádaných přes [sources]."
@@ -16,7 +17,8 @@
       "start": "2018-01-01",
       "excel": true,
       "remote": "/www/underworlds",
-      "url": "https://example.com/underworlds/"
+      "url": "https://example.com/underworlds/",
+      "marks": "GW, Games Workshop, Warhammer, Warhammer Underworlds"
     },
     {
       "slug": "warhammer-40000",
@@ -28,8 +30,9 @@
       "url": "https://example.com/warhammer-40000/",
       "manual": false,
       "footer": {
-        "en": "An own line of this dashboard only (replaces the global one)"
-      }
+        "en": "An own line of this dashboard only (replaces the global one); [owner] and [marks] work in it too"
+      },
+      "marks": "GW, Games Workshop, Warhammer, Warhammer 40,000"
     }
   ]
 }

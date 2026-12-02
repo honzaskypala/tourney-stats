@@ -43,7 +43,7 @@ def load_config(path=CONFIG, required=True):
     if isinstance(data, list):
         data = {"dashboards": data}
     return {"footer": data.get("footer"), "description": data.get("description"), "banner": data.get("banner"),
-            "analytics": data.get("analytics"),
+            "analytics": data.get("analytics"), "owner": data.get("owner"),
             "sitemap_extra": data.get("sitemap_extra") or [], "dashboards": data.get("dashboards", [])}
 
 
@@ -53,8 +53,22 @@ def _own_or_global(config, slug, key):
 
 
 def footer_for(config, slug):
-    """The extra footer line of dashboard `slug`: its own "footer", else the global one, else None."""
-    return _own_or_global(config, slug, "footer")
+    """The extra footer line of dashboard `slug` ({lang: text}): its own "footer", else the global one, else None.
+    "[owner]" in it is the dashboard's "owner" (else the global one), "[marks]" its "marks" (the trademarked names of
+    the game; else "[game]", the game's name, which the dashboard fills in) – the owner of the game's trademarks
+    differs between publishers, so one template serves all dashboards."""
+    footer = _own_or_global(config, slug, "footer")
+    if not footer:
+        return footer
+    owner = _own_or_global(config, slug, "owner")
+    marks = _own_or_global(config, slug, "marks")
+    text = " ".join(footer.values())
+    if "[owner]" in text and not owner:
+        print("WARNING: footer of %s uses [owner] but dashboards.json has no \"owner\" for it" % slug, file=sys.stderr)
+    if "[marks]" in text and not marks:
+        print("WARNING: footer of %s uses [marks] but its entry has no \"marks\" – using [game]" % slug, file=sys.stderr)
+    return {lang: line.replace("[owner]", owner or "").replace("[marks]", marks or "[game]")
+            for lang, line in footer.items()}
 
 
 def analytics_for(config, slug):

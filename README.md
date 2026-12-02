@@ -514,8 +514,9 @@ Public dashboards can be updated once a day. They are listed in `dashboards.json
 copy `dashboards.json-example` and edit it):
 
 ```json
-{"footer": {"en": "This website is not affiliated with or endorsed by Games Workshop, [sources].",
-            "cs": "Tento web není nijak spojen se společnostmi Games Workshop, [sources] ani jimi není podporován."},
+{"footer": {"en": "This is an unofficial fan project, not affiliated with or endorsed by [owner], [sources]. [marks] and all associated names, logos and artwork are either ® or TM, and/or © [owner], variably registered around the world.",
+            "cs": "Toto je neoficiální fanouškovský projekt, který není nijak spojen se společnostmi [owner], [sources] ani jimi není podporován. [marks] a všechny související názvy, loga a ilustrace jsou ® nebo TM, případně © [owner], variabilně registrované po celém světě."},
+ "owner": "Games Workshop Limited",
  "description": {"en": "[game] tournament statistics – events, players, factions, win rates and trends. Data from tournaments run on [sources].",
                  "cs": "Statistiky turnajů ve hře [game] – akce, hráči, frakce, úspěšnost a vývoj v čase. Data z turnajů pořádaných přes [sources]."},
  "dashboards": [
@@ -575,7 +576,13 @@ uploads it with `publish.py`.
 - **Extra footer line**: the optional `"footer"` (`{"en": …, "cs": …}`) adds a line to the dashboards' footer – at the
   top level for all dashboards, in an entry for that dashboard only (it then replaces the top-level one; `null` there
   means no line). The Czech dashboard uses `cs`, else `en`. `[sources]` in the text becomes the dashboard's sources
-  ("Best Coast Pairings, ChampionsHub, or New Recruit"), `[game]` the game's name ("Kill Team"). The line travels in `dashboards.js` (also locally, by the
+  ("Best Coast Pairings, ChampionsHub, or New Recruit"), `[game]` the game's name ("Kill Team"). `[owner]` is the
+  owner of the game's trademarks (`"owner"`, at the top level or in an entry, e.g. "Games Workshop Limited") and `[marks]`
+  the entry's `"marks"` – the trademarked names of that game ("GW, Games Workshop, Warhammer, Warhammer Underworlds");
+  without `"marks"` the game's name is used and a warning printed. So one template serves all dashboards, also games of
+  other publishers (their own `"owner"` and `"marks"`, or an own `"footer"` where the wording differs, e.g. Middle-earth,
+  whose trademarks are licensed). Games Workshop's guidelines for fan sites ask to make it clear that the site is
+  unofficial (hence the word in the template), not to use its logos and not to copy official texts or rules. The line travels in `dashboards.js` (also locally, by the
   folder's name = `slug`), so changing it needs no regeneration – the next upload sends it. The older form of
   `dashboards.json` (a bare list of the entries) still works, without the line.
 - **Promo strip**: the optional `"banner"` (`{"text": {"en": …, "cs": …}, "url": …, "until": "2026-12-07T00:00:00+01:00"}`,
