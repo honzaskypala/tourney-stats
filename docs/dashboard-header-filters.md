@@ -1,6 +1,8 @@
 # Dashboard: header, filters, periods (agreed with the user)
 
 - Language follows the browser (cs – Slovak gets Czech too, agreed with the user –, otherwise English) and light/dark follows the OS – no switchers.
+- Light theme (user, 2026-12-04): the LED displays (panel heads with their arrow and button, the promo strip) are not
+  black but pale cyan with dark digits.
 - The game's name (`#title`) and the subtitle (`#subtitle`: "start – end · BCP+CH", all sources in its tooltip) are
   the same in every language: `generate.fill_header` writes them into `index.html` (for crawlers), `app.js` does not.
 - The static texts of `index.html` (`data-i18n`, `data-i18n-ph`, the factions tab with `data-i18n-faction` = the

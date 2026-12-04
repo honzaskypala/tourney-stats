@@ -27,7 +27,7 @@
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   color-scheme: dark;
 }
-/* Light mode follows the OS / browser setting. The LED displays stay dark on purpose. */
+/* Light mode follows the OS / browser setting. The LED displays are pale there too (block at the end). */
 @media (prefers-color-scheme: light) {
   :root {
     --bg: #f2f2f4;
@@ -403,3 +403,16 @@ footer { color: var(--muted); font-size: 12.5px; margin-top: 10px; line-height: 
 .promo-go { margin-left: auto; flex: none; width: 14px; height: 14px; }
 @keyframes promo-blink { 50% { opacity: .25; } }
 @media (prefers-reduced-motion: reduce) { .promo-dot { animation: none; } }
+
+/* light theme: the black LED displays stood out too much – pale display with dark digits (panel heads and the
+   promo strip); kept at the end so that it wins over the dark rules above */
+@media (prefers-color-scheme: light) {
+  .led { background-color: #e4f2f4; border-color: #b3d5db; color: #08606c; text-shadow: none;
+    background-image: repeating-linear-gradient(90deg, transparent 0 15px, #d0e6ea 15px 17px); }
+  .panel[data-goto] .led::after { background: #08606c; filter: none; }
+  .led .led-btn { color: #08606c; text-shadow: none; }
+  .led .led-btn:hover, .led .led-btn[aria-pressed="true"] { color: #000; }
+  .promo { background: #e4f2f4; border-color: #b3d5db; color: #08606c; box-shadow: none; }
+  .promo:hover { border-color: #08606c; box-shadow: none; }
+  .promo-dot { background: #08606c; box-shadow: none; }
+}
