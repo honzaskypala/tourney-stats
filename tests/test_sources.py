@@ -642,3 +642,14 @@ def test_postcode_towns():
     generate.address_towns([brno, unknown, german], db)
     assert brno["city"] == "Brno-střed" and unknown["city"] == "" and german["city"] == "Kassel"   # the country's postcode
     assert "postcode" not in brno
+
+
+def test_bcp_venue_without_country_is_a_test_event():
+    # a test venue (no country, e.g. "Hahaha" at a point in the Atlantic) makes a test event; an online event has no venue
+    db = database()
+    base = {"name": "Rockport RTT", "dates": {"start": "2021-05-29T12:30:00Z"}, "playerCounts": {"total": 8}}
+    store(db, "bcp", "T1", "A", "2021-05-29T12:30:00Z", dict(base, id="T1", location={"name": "Hahaha", "country": ""}))
+    store(db, "bcp", "T2", "A", "2021-05-29T12:30:00Z", dict(base, id="T2", location={"name": "Gym", "country": "PL"}))
+    store(db, "bcp", "T3", "A", "2021-05-29T12:30:00Z", dict(base, id="T3", location={}, isOnlineEvent=True))
+    flags = {e["id"]: e["test"] for e in bcp.SOURCE.load(db, {"id": "A", "name": "Age of Sigmar"}, "2021-05-29", "2021-05-29")}
+    assert flags == {"T1": True, "T2": False, "T3": False}, flags

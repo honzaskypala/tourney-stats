@@ -308,7 +308,9 @@ class BCP:
             "players": len(players) if players else (e.get("playerCounts") or {}).get("total"),
             "league": bool((e.get("format") or {}).get("leagueEvent")),
             "rounds_hint": current if status.get("ended") else max(current - 1, 0),
-            "test": bool((e.get("flags") or {}).get("testEvent")), "fetched": fetched,
+            # a test venue: no country and no online flag (test venues like "Hahaha" or a venue with no location at all)
+            "test": bool((e.get("flags") or {}).get("testEvent")) or not (loc.get("country") or e.get("isOnlineEvent")),
+            "fetched": fetched,
             "alignment_only": rules.alignment_only,
             "faction_label": game.get("factionLabel") or (e.get("gameSystem") or {}).get("factionLabel"),
             "results": results,
