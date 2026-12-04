@@ -493,6 +493,7 @@ CITY_COORDS = {
     ("FR", "libourne"): (44.919, -0.242), ("FR", "la tour du pin"): (45.565, 5.444), ("FR", "neyron"): (45.815, 4.929),
     ("FR", "saint georges sur eure"): (48.418, 1.359),   # Saint-Georges-sur-Eure (28337); sources write "St"
     ("FR", "seychalles"): (45.805, 3.338),   # Seychalles (63420, Puy-de-Dôme)
+    ("PL", "paprotnia"): (52.217, 20.433),   # Paprotnia, gmina Teresin (Sochaczew county): the venue's postcode 96-515
     ("PL", "wiewiorczyn"): (51.606, 19.128),   # Wiewiórczyn, łódzkie (gmina Łask): the venue's postcode 98-100
     ("FR", "virandeville"): (49.569, -1.725),   # Virandeville (50643, Manche, Cotentin)
     ("FR", "pluguffan"): (47.982, -4.178), ("FR", "jonzieux"): (45.314, 4.363), ("FR", "ruvigny"): (48.274, 4.185),
