@@ -56,7 +56,7 @@ EC|Ekvádor|SA|Ecuador
 EE|Estonsko|EU|Estonia;Eesti;Эстония
 EG|Egypt|AF|Egypt
 ES|Španělsko|EU|Spain;España;Espanya;Espagne;Spagna;Spanien;Hiszpania;Espainia
-FI|Finsko|EU|Finland;Suomi;Finlandia;Finnland
+FI|Finsko|EU|Finland;Suomi;Finlandia;Finnland;Åland;Aland
 FK|Falklandy|SA|Falkland Islands;Falkland Islands (Islas Malvinas);Islas Malvinas
 FO|Faerské ostrovy|EU|Faroe Islands;Føroyar
 FR|Francie|EU|France;Francia;Frankreich;Francja;Francie;Frankrijk;Франция
@@ -157,7 +157,7 @@ for _line in _TABLE.strip().splitlines():
 _CODES3 = """
 AD AND|AE ARE UAE|AL ALB|AM ARM|AR ARG|AT AUT|AU AUS|AZ AZE|BA BIH|BD BGD BAN|BE BEL|BG BGR BUL|BH BHR BRN|BO BOL|
 BR BRA|BY BLR|CA CAN|CH CHE SUI|CL CHL CHI|CN CHN|CO COL|CR CRI CRC|CU CUB|CY CYP|CZ CZE|DE DEU GER|DK DNK DEN|
-DO DOM|DZ DZA ALG|EC ECU|EE EST|EG EGY|ES ESP|FI FIN|FO FRO|FR FRA|GB GBR ENG SCO WAL|GE GEO|GI GIB|GR GRC GRE|
+DO DOM|DZ DZA ALG|EC ECU|EE EST|EG EGY|ES ESP|FI FIN|FO FRO|FR FRA|GB GBR ENG SCO WAL WLS|GE GEO|GI GIB|GR GRC GRE|
 GT GTM GUA|HK HKG|HN HND HON|HR HRV CRO|HU HUN|ID IDN INA|IE IRL|IL ISR|IM IMN|IN IND|IS ISL|IT ITA|JE JEY|JP JPN|
 KE KEN|KR KOR|KW KWT KUW|KZ KAZ|LB LBN LIB|LI LIE|LT LTU|LU LUX|LV LVA LAT|MA MAR|MC MCO MON|MD MDA|ME MNE|MK MKD|
 MT MLT|MX MEX|MY MYS MAS|NG NGA|NI NIC|NL NLD NED|NO NOR|NZ NZL|OM OMN|PA PAN|PE PER|PH PHL PHI|PK PAK|PL POL|
@@ -170,11 +170,17 @@ for _entry in "".join(_CODES3.split("\n")).split("|"):
         _ALIASES.setdefault(_norm(_c), _iso)
 
 
+_ISO_3166_2 = re.compile(r"^([A-Za-z]{2})-[A-Za-z0-9]{1,3}$")   # a region code: "SE-Z" = Jämtland, Sweden
+
+
 def lookup(raw):
-    """Return the ISO2 code for a BCP value, or None if it is unknown."""
+    """Return the ISO2 code for a BCP value, or None if it is unknown. A region code (ISO 3166-2, "SE-Z") gives its country."""
     if not raw:
         return None
-    return _ALIASES.get(_norm(raw))
+    iso = _ALIASES.get(_norm(raw))
+    if iso is None and _ISO_3166_2.match(raw.strip()):
+        iso = _ALIASES.get(_norm(raw.strip()[:2]))
+    return iso
 
 
 def km(a, b):
@@ -355,6 +361,30 @@ _NOT_TOWN_WORDS = {"discord", "online", "warhall"}   # town names in some source
 
 
 def text_town(text, iso, known):
+    """text_town of the free text (see _text_town), with the German towns of one name told apart by the postcode."""
+    town = _text_town(text, iso, known)
+    return _german_town(town, text) if iso == "DE" and town else town
+
+
+# German towns with one name: the postcode in the address tells which one ("Frankfurt" 60313 → Frankfurt am Main;
+# 15230 → Frankfurt (Oder)). Without a postcode "Frankfurt" is Frankfurt am Main (the one the user means).
+_DE_POSTCODE_TOWNS = {"frankfurt": [("15", "Frankfurt (Oder)")] + [(p, "Frankfurt am Main") for p in ("60", "61", "62", "63", "64", "65")]}
+
+
+def _german_town(town, text):
+    options = _DE_POSTCODE_TOWNS.get(_town_key(town))
+    m = re.search(r"(?<!\d)(\d{5})(?!\d)", text)
+    if not options:
+        return town
+    if not m:
+        return "Frankfurt am Main"
+    for prefix, name in options:
+        if m.group(1).startswith(prefix):
+            return name
+    return town
+
+
+def _text_town(text, iso, known):
     """Town of a free-text venue address (New Recruit): the town after a postcode where the postcode comes first
     ("Rue Toulouse Lautrec, 37000 Tours" → Tours) when it is a known town; otherwise the known town written last
     ("C/ Badajoz 32, Móstoles" → Móstoles; the longer one of "South Perth" / "Perth"), capitalised ("via prato" is
@@ -455,6 +485,29 @@ CITY_COORDS = {
     ("PL", "plock"): (52.547, 19.706), ("PL", "bukowina tatrzanska"): (49.343, 20.110),
     ("CH", "neuchatel"): (46.990, 6.931), ("FR", "veigne"): (47.286, 0.741), ("FR", "gardanne"): (43.455, 5.469),
     ("FR", "toulon"): (43.124, 5.928), ("FR", "palaiseau"): (48.714, 2.246), ("DE", "melle"): (52.204, 8.338),
+    # 2026-12-04: from the NAS generator's "towns without coordinates" list (searched, city centres)
+    ("DE", "frankfurt am main"): (50.110, 8.682), ("DE", "frankfurt (oder)"): (52.347, 14.550),
+    ("DE", "rodental"): (50.283, 11.067), ("DE", "trier ehrang"): (49.802, 6.686), ("DE", "nidderau"): (50.250, 8.900),
+    ("DE", "siegen"): (50.875, 8.024), ("DE", "hassloch"): (49.333, 8.183), ("DE", "eppingen elsenz"): (49.133, 8.900),
+    ("DE", "braunschweig"): (52.269, 10.527), ("DE", "brunswick"): (52.269, 10.527),
+    ("FR", "libourne"): (44.919, -0.242), ("FR", "la tour du pin"): (45.565, 5.444), ("FR", "neyron"): (45.815, 4.929),
+    ("FR", "saint georges sur eure"): (48.418, 1.359),   # Saint-Georges-sur-Eure (28337); sources write "St"
+    ("FR", "seychalles"): (45.805, 3.338),   # Seychalles (63420, Puy-de-Dôme)
+    ("PL", "wiewiorczyn"): (51.606, 19.128),   # Wiewiórczyn, łódzkie (gmina Łask): the venue's postcode 98-100
+    ("FR", "virandeville"): (49.569, -1.725),   # Virandeville (50643, Manche, Cotentin)
+    ("FR", "pluguffan"): (47.982, -4.178), ("FR", "jonzieux"): (45.314, 4.363), ("FR", "ruvigny"): (48.274, 4.185),
+    ("FR", "mesnil saint pere"): (48.251, 4.338), ("FR", "biesles"): (48.086, 5.297), ("FR", "montpellier"): (43.611, 3.877),
+    ("FR", "troyes"): (48.297, 4.074), ("FR", "joinville le pont"): (48.818, 2.463), ("FR", "hyeres"): (43.120, 6.129),
+    ("FR", "bon encontre"): (44.147, 0.585), ("FR", "pontivy"): (48.068, -2.963), ("FR", "rambouillet"): (48.644, 1.833),
+    ("FR", "les sables d'olonne"): (46.497, -1.786), ("FR", "pertuis"): (43.692, 5.501), ("FR", "chassieu"): (45.745, 4.970),
+    ("CH", "montreux"): (46.434, 6.912), ("NL", "roermond"): (51.194, 5.987), ("NL", "swalmen"): (51.233, 6.033),
+    ("NL", "sassenheim"): (52.233, 4.492), ("NL", "alblasserdam"): (51.870, 4.667), ("NL", "heerhugowaard"): (52.671, 4.849),
+    ("BE", "drongen"): (51.050, 3.663), ("BE", "gelrode"): (50.966, 4.803), ("BE", "leopoldsburg"): (51.119, 5.207),
+    ("BE", "namur"): (50.466, 4.867), ("BE", "focant"): (50.132, 5.038),
+    ("DK", "lystrup"): (56.189, 10.202), ("DK", "risskov"): (56.165, 10.195), ("DK", "slagelse"): (55.403, 11.355),
+    ("PL", "pszczyna"): (49.983, 18.950), ("PL", "tychy"): (50.123, 18.967), ("PL", "wejherowo"): (54.605, 18.235),
+    ("PL", "chelmza"): (53.195, 18.426), ("PL", "rabien ab"): (51.787, 19.299),
+    ("GB", "mold"): (53.164, -3.136), ("GB", "bath"): (51.381, -2.359),
 }
 
 
@@ -546,7 +599,7 @@ def _assign_places(events, town, spell, medians):
         if key not in spell:
             continue
         if key not in index:
-            pos = medians.get(key) or KNOWN_COORDS.get(key) or CITY_COORDS.get(key)
+            pos = medians.get(key) or KNOWN_COORDS.get(key) or _city_position(key)
             if not pos:
                 missing[(e["iso"], e["city"])] += 1
                 continue
@@ -554,6 +607,18 @@ def _assign_places(events, town, spell, medians):
             out.append([spell[key].most_common(1)[0][0], round(pos[0], 3), round(pos[1], 3)])
         e["place"] = index[key]
     return out, index, missing
+
+
+def _city_position(key):
+    """CITY_COORDS of (ISO2, town key); a source's "St" is "Saint" when the town is not found as written
+    ("St Georges Sur Eure" → "saint georges sur eure"). None when unknown."""
+    if not key:
+        return None
+    iso, town = key
+    pos = CITY_COORDS.get(key)
+    if pos is None and town.startswith("st "):
+        pos = CITY_COORDS.get((iso, "saint " + town[3:]))
+    return pos
 
 
 def _town_medians(events, key):
@@ -581,5 +646,5 @@ def event_positions(events):
         elif e["lat"] is not None:
             out.append((e["lat"], e["lon"]))
         else:
-            out.append(medians.get(town(e)) or KNOWN_COORDS.get(town(e)) or CITY_COORDS.get(town(e)))
+            out.append(medians.get(town(e)) or KNOWN_COORDS.get(town(e)) or _city_position(town(e)))
     return out

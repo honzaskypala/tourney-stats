@@ -121,6 +121,19 @@ def test_text_town():
     # an unknown town after the postcode; the country's name is no part of it
     assert c.text_town("Salle Omnisport, Rue du Lac 117. 1815 Montreux", "CH", set()) == "Montreux"
     assert c.text_town("Schützensaal\nMünchner Str. 5\n85221 Dachau\nDeutschland", "DE", set()) == "Dachau"
+    # two German towns named Frankfurt: the postcode tells them apart (2026-12-04)
+    assert c.text_town("Gutleutstraße 294, 60327 Frankfurt am Main", "DE", {"frankfurt"}) == "Frankfurt am Main"
+    assert c.text_town("Tennisclub\nGerhart-Hauptmann-Ring 98\n60439 Frankfurt", "DE", set()) == "Frankfurt am Main"
+    assert c.text_town("Oderhalle, Hauptstr. 1, 15230 Frankfurt", "DE", set()) == "Frankfurt (Oder)"
+    assert c.text_town("Hall, Frankfurt", "DE", {"frankfurt"}) == "Frankfurt am Main"   # no postcode: Frankfurt am Main
+    assert c.CITY_COORDS[("DE", c._town_key("Frankfurt (Oder)"))] == (52.347, 14.550)
+    # a source's "St" is "Saint" when the town is not found as written (2026-12-04)
+    assert c._city_position(("FR", c._town_key("St Georges Sur Eure"))) == (48.418, 1.359)
+    assert c._city_position(("FR", "st georges sur eure")) == (48.418, 1.359)
+    assert c._city_position(("FR", "st nowhere")) is None
+    # ISO 3166-2 region codes give their country: "SE-Z" is Jämtland, Sweden (2026-12-04)
+    assert c.lookup("SE-Z") == "SE" and c.lookup("GB-WLS") == "GB" and c.lookup("Sweden") == "SE"
+    assert c.lookup("Foo-Bar") is None
     assert c.text_town("Putsesteenweg 17, 2800 Mechelen\nbelgium", "BE", set()) == "Mechelen"
     assert c.text_town("Via Roma 1, 61121 Pesaro PU", "IT", set()) == "Pesaro"            # the province's code
     assert c.text_town("Rua de Tomar 67, 2495-185 Santa Catarina da Serra, Leiria", "PT", set()) == "Santa Catarina da Serra"
