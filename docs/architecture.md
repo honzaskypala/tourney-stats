@@ -41,7 +41,8 @@ compact copy (format decided there, no description or decklist, results with at 
 almost twice the memory; Warhammer 40,000 with 300,000 results peaked at 533 MB locally and swapped in production),
 the Excel is written with openpyxl `write_only` (a full workbook took ~170 MB) through `generate.StreamingXmlfile` when
 lxml is missing (et_xmlfile 1.x – the newest for Python 3.6 – only pretends to stream and built every sheet in memory: 614 MB) and BCP keeps per-game opponents only
-for Kill Team; AoS 2016–2026 peaks at ~157 MB locally (40K 2025–2026: ~317 MB) (was 474 MB and swapped for an hour in production). Skip reasons are codes in `SKIP_TEXT`, translated in Excel and
+for Kill Team; a sheet holds 1,048,576 rows, so `excel_first_event` leaves the oldest whole days out of the whole
+workbook (all sheets) when the results or events do not fit – the dashboard data is not cut; AoS 2016–2026 peaks at ~157 MB locally (40K 2025–2026: ~317 MB) (was 474 MB and swapped for an hour in production). Skip reasons are codes in `SKIP_TEXT`, translated in Excel and
 in `template/i18n.js` (`skip`) – a new reason needs all three.
 
 

@@ -250,7 +250,9 @@ The dashboard is available in **English and Czech**. The language is picked auto
 operating-system settings (the order of preferred languages); Slovak gets the Czech version. If none of them is
 supported, **English** is used. The Excel workbook is generated in both languages (`…_en.xlsx`, `…_cs.xlsx`),
 and the dashboard links to the one matching the selected language. Event, city and faction names are kept as they
-are in the source.
+are in the source. An Excel sheet holds at most 1,048,576 rows: when the results (or the events) do not fit, both
+workbooks cover only the newest events – whole days are left out from the oldest, in all sheets, and the Info sheet
+says since which date. The dashboard itself always has the whole period.
 
 The dashboard follows the light/dark appearance setting of the operating system (or browser) and switches
 automatically, even while it is open. The colours of both modes are defined as CSS variables at the top of

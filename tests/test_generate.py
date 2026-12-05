@@ -432,3 +432,14 @@ def test_known_coords_keep_events_apart():
         assert len(generate.dedupe([malaga, leganes])[0]) == 2
     finally:
         del countries.KNOWN_COORDS[("ES", "leganes")]
+
+
+def test_excel_keeps_newest_events():
+    # Excel's row limit: whole days are left out from the oldest until the events and the results fit
+    data = {"events": {"date": ["2025-01-01", "2025-01-02", "2025-01-02", "2025-01-03"]},
+            "results": {"e": [0, 0, 1, 1, 2, 3, 3]}}
+    assert generate.excel_first_event(data, 7) == 0
+    assert generate.excel_first_event(data, 6) == 1      # event 0 does not fit whole
+    assert generate.excel_first_event(data, 5) == 1
+    assert generate.excel_first_event(data, 4) == 3      # 2025-01-02 only as a whole day
+    assert generate.excel_first_event({"events": data["events"], "results": {"e": []}}, 2) == 3   # too many events

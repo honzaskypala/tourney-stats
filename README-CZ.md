@@ -244,7 +244,9 @@ Region, období a přepínače platí pro všechno na všech záložkách.
 Dashboard je v **češtině a angličtině**. Jazyk se volí automaticky podle nastavení prohlížeče a systému (pořadí
 preferovaných jazyků); slovenština dostane českou verzi. Když mezi nimi není žádný podporovaný jazyk, použije se
 **angličtina**. Excel se generuje v obou jazycích (`…_cs.xlsx`, `…_en.xlsx`) a dashboard odkazuje na ten, který
-odpovídá zvolenému jazyku. Názvy turnajů, měst a frakcí zůstávají tak, jak jsou ve zdroji.
+odpovídá zvolenému jazyku. Názvy turnajů, měst a frakcí zůstávají tak, jak jsou ve zdroji. List Excelu pojme nejvýš 1 048 576 řádků: když se do něj výsledky (nebo turnaje)
+nevejdou, oba sešity obsahují jen nejnovější turnaje – od nejstarších se vynechávají celé dny, a to na všech
+listech, a list Info uvádí, od kterého data. Samotný dashboard má vždy celé období.
 
 Dashboard se řídí nastavením vzhledu (světlý/tmavý) v operačním systému nebo prohlížeči a přepíná se automaticky,
 i když je zrovna otevřený. Barvy obou režimů jsou definované jako proměnné CSS na začátku `template/style.css`.

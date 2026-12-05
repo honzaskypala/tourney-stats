@@ -9,6 +9,7 @@ The dashboard is bilingual (Czech/English): the language comes from the browser
 settings, English is the default. Excel is created in both languages.
 """
 import argparse
+import bisect
 import collections
 import contextlib
 import datetime as dt
@@ -172,6 +173,9 @@ FEW_EVENTS = {"warcry", "blood bowl"}
 # Czech names of the labels for the Czech Excel workbook
 FACTION_LABEL_CS = {"Warband": "Warbanda", "Faction": "Frakce", "Army": "Armáda", "Team": "Tým", "Alliance": "Aliance"}
 
+# Data rows that fit on one Excel sheet (1,048,576 rows including the header)
+EXCEL_MAX_ROWS = 1048575
+
 # Excel workbook texts: key -> (Czech, English)
 XL = {
     "info": ("Info", "Info"), "game": ("Hra", "Game"), "from": ("Období od", "Period from"),
@@ -193,6 +197,9 @@ XL = {
     "placedPlayers": ("Hráčů s umístěním", "Players with placing"),
     "format": ("Formát", "Format"), "formats": ("Formáty", "Formats"), "unknownFormat": ("Neznámý", "Unknown"),
     "sharePct": ("Podíl %", "Share %"),
+    "cut": ("Omezení", "Limit"),
+    "cutVal": ("Jen turnaje od {date}: starší se nevejdou do limitu řádků Excelu.",
+               "Only events since {date}: older ones do not fit in Excel's row limit."),
 }
 
 
@@ -700,9 +707,23 @@ class StreamingXmlfile:
 def write_excel(path, data, meta, lang):
     """The Excel workbook of the dashboard data in language `lang`."""
     book = ExcelBook(data, meta, lang)
+    if book.since:
+        print(f"{os.path.basename(path)}: only events since {book.since} (Excel row limit)")
     for part in (book.info, book.events, book.formats, book.months, book.countries, book.factions, book.results):
         part()
     book.wb.save(path)
+
+
+def excel_first_event(data, max_rows):
+    """The index of the first event of the Excel export: the oldest whole days are left out until both the events and
+    the results fit in `max_rows` rows."""
+    dates, res_e = data["events"]["date"], data["results"]["e"]   # both ordered by event date
+    first = max(len(dates) - max_rows, 0)
+    if len(res_e) > max_rows:
+        first = max(first, res_e[len(res_e) - max_rows - 1] + 1)
+    while 0 < first < len(dates) and dates[first] == dates[first - 1]:
+        first += 1
+    return first
 
 
 def _openpyxl():
@@ -735,6 +756,11 @@ class ExcelBook:
         self.head_fill = self.xl.PatternFill("solid", fgColor="2E2E32")
         self.data, self.meta = data, meta
         self.ev, self.res = data["events"], data["results"]
+        # the events and results written: all of them, or only the newest that fit on a sheet
+        first, count = excel_first_event(data, EXCEL_MAX_ROWS), len(self.ev["date"])
+        self.since = self.ev["date"][first] if first else None
+        self.event_rows = range(first, count)
+        self.result_rows = range(bisect.bisect_left(self.res["e"], first), len(self.res["e"]))
         self.fl = FACTION_LABEL_CS.get(meta["factionLabel"], meta["factionLabel"]) if lang == "cs" else meta["factionLabel"]
 
     def cname(self, iso):
@@ -767,10 +793,12 @@ class ExcelBook:
         t, meta = self.t, self.meta
         ws = self.wb.create_sheet(t["info"])
         ws.column_dimensions["A"].width, ws.column_dimensions["B"].width = 16, 80
-        for row in [(t["game"], meta["game"]), (t["from"], meta["start"]), (t["to"], meta["end"]),
+        for row in [(t["game"], meta["game"]), (t["from"], self.since or meta["start"]), (t["to"], meta["end"]),
                     (t["generated"], meta["generated"]),
                     (t["source"], t["sourceVal"].format(sources=", ".join(self.data["sources"]))), (t["note"], t["noteVal"])]:
             ws.append(row)
+        if self.since:
+            ws.append((t["cut"], t["cutVal"].format(date=self.since)))
 
     def events(self):
         t, ev, fmts = self.t, self.ev, self.data["formats"]
@@ -780,7 +808,7 @@ class ExcelBook:
                    [(ev["date"][i], ev["date"][i][:7], ev["name"][i], ev["city"][i], self.cname(ev["country"][i]),
                      self.contname(ev["country"][i]), ev["players"][i]) + ((self.fmtname(i),) if fmts else ())
                     + (t["yes"] if ev["results"][i] else t["no"], self.data["sources"][ev["src"][i]], ev["url"][i])
-                    for i in range(len(ev["name"]))],
+                    for i in self.event_rows],
                    [11, 9, 45, 18, 20, 16, 8] + ([20] if fmts else []) + [9, 20, 60])
 
     def formats(self):
@@ -788,21 +816,21 @@ class ExcelBook:
         if not fmts:
             return
         by_fmt = collections.defaultdict(lambda: [0, 0, 0])
-        for i in range(len(ev["name"])):
+        for i in self.event_rows:
             a = by_fmt[self.fmtname(i)]
             a[0] += 1
             if ev["players"][i]:
                 a[1] += ev["players"][i]; a[2] += 1
         order = fmts + [t["unknownFormat"]]
         self.sheet(t["formats"], [t["format"], t["eventCount"], t["sharePct"], t["attendance"], t["avgPlayers"]],
-                   [(k, a[0], round(100 * a[0] / len(ev["name"]), 1), a[1], round(a[1] / a[2], 1) if a[2] else None)
+                   [(k, a[0], round(100 * a[0] / len(self.event_rows), 1), a[1], round(a[1] / a[2], 1) if a[2] else None)
                     for k, a in sorted(by_fmt.items(), key=lambda kv: order.index(kv[0]))],
                    [22, 10, 10, 14, 20])
 
     def months(self):
         t, ev = self.t, self.ev
         by_month = collections.defaultdict(lambda: [0, 0])
-        for i in range(len(ev["name"])):
+        for i in self.event_rows:
             k = (ev["date"][i][:7], self.contname(ev["country"][i]))
             by_month[k][0] += 1
             by_month[k][1] += ev["players"][i] or 0
@@ -812,7 +840,7 @@ class ExcelBook:
     def countries(self):
         t, ev = self.t, self.ev
         by_country = collections.defaultdict(lambda: [0, 0, 0])
-        for i in range(len(ev["name"])):
+        for i in self.event_rows:
             a = by_country[ev["country"][i]]
             a[0] += 1
             if ev["players"][i]:
@@ -833,7 +861,7 @@ class ExcelBook:
         """Per faction: name, players, events, W, D, L, win rate %, average percentile, 1st places, podiums."""
         res = self.res
         agg = collections.defaultdict(lambda: {"n": 0, "w": 0, "l": 0, "t": 0, "pct": [], "first": 0, "top3": 0, "ev": set()})
-        for j in range(len(res["e"])):
+        for j in self.result_rows:
             f = res["f"][j]
             if f < 0:
                 continue
@@ -857,7 +885,7 @@ class ExcelBook:
                     t["losses"]],
                    [(ev["date"][res["e"][j]], ev["name"][res["e"][j]], self.cname(ev["country"][res["e"][j]]),
                      self.data["factions"][res["f"][j]] if res["f"][j] >= 0 else None, res["p"][j] or None, res["n"][j],
-                     res["w"][j], res["t"][j], res["l"][j]) for j in range(len(res["e"]))],
+                     res["w"][j], res["t"][j], res["l"][j]) for j in self.result_rows],
                    [11, 45, 20, 32, 9, 20, 7, 7, 7])
 
 
