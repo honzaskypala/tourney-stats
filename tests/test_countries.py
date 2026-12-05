@@ -131,6 +131,12 @@ def test_text_town():
     assert c._city_position(("FR", c._town_key("St Georges Sur Eure"))) == (48.418, 1.359)
     assert c._city_position(("FR", "st georges sur eure")) == (48.418, 1.359)
     assert c._city_position(("FR", "st nowhere")) is None
+    # towns named by the NAS and 40K logs (2026-12-05): found, and the "St" fallback works for them too
+    assert c._city_position(("FR", c._town_key("St Denis Les Ponts"))) == (48.068, 1.294)
+    assert c._city_position(("FR", c._town_key("Mons-En-Baroeul"))) == c._city_position(("FR", c._town_key("Mons en Baroeul")))
+    assert c._city_position(("FR", c._town_key("Mons en Baroeul"))) == (50.637, 3.110)
+    assert c._city_position(("NL", c._town_key("Alblaserdam"))) == (51.870, 4.667)
+    assert c._city_position(("FR", c._town_key("Bailleau-Le-Pin"))) == c._city_position(("FR", c._town_key("Bailleau Le Pin")))
     # ISO 3166-2 region codes give their country: "SE-Z" is Jämtland, Sweden (2026-12-04)
     assert c.lookup("SE-Z") == "SE" and c.lookup("GB-WLS") == "GB" and c.lookup("Sweden") == "SE"
     assert c.lookup("Foo-Bar") is None

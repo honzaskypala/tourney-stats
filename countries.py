@@ -509,6 +509,39 @@ CITY_COORDS = {
     ("PL", "pszczyna"): (49.983, 18.950), ("PL", "tychy"): (50.123, 18.967), ("PL", "wejherowo"): (54.605, 18.235),
     ("PL", "chelmza"): (53.195, 18.426), ("PL", "rabien ab"): (51.787, 19.299),
     ("GB", "mold"): (53.164, -3.136), ("GB", "bath"): (51.381, -2.359),
+    # 2026-12-05: from the NAS generator's and the local 40K run's "towns without coordinates" lists (searched; town centres,
+    # or the town hall where the search gave only that). Left out, because ambiguous or not found: Neuvic, Budzyń, Kozy,
+    # Asnières, Loos, Schönwalde (Wandlitz), Altensteig, AT Boskovice / Brünn (the country is wrong, not the town)
+    ("FR", "mons en baroeul"): (50.637, 3.110), ("FR", "meroux"): (47.596, 6.898), ("FR", "marseille"): (43.297, 5.370),
+    ("DE", "remscheid"): (51.179, 7.197), ("FR", "gerzat"): (45.826, 3.144), ("FR", "ayn"): (45.572, 5.751),
+    ("FR", "bonnefamille"): (45.598, 5.129), ("DE", "farchach"): (47.962, 11.381),   # Farchach (Berg, Starnberg): from the bounding box
+    ("FR", "tulle"): (45.267, 1.767), ("FR", "cherves richemont"): (45.743, -0.352), ("FR", "jarnac"): (45.679, -0.184),
+    ("DE", "hilden"): (51.169, 6.930), ("FR", "manosque"): (43.832, 5.788), ("FR", "aix en provence"): (43.530, 5.447),
+    ("FR", "velaine en haye"): (48.704, 6.022), ("FR", "saint dizier"): (48.633, 4.950), ("FR", "breches"): (47.571, 0.389),
+    ("SI", "ljubljana"): (46.057, 14.506), ("FR", "cahors"): (44.448, 1.442), ("DE", "erzhausen"): (49.950, 8.633),
+    ("FR", "novalaise"): (45.595, 5.772), ("FR", "bourgoin jallieu"): (45.583, 5.283), ("FR", "longueil annel"): (49.471, 2.862),
+    ("FR", "bourges"): (47.081, 2.399), ("DE", "nienburg"): (52.633, 9.217), ("FR", "melun"): (48.540, 2.660),
+    ("FR", "saint pierre d entremont"): (45.416, 5.855), ("FR", "boutiers st trojan"): (45.714, -0.298),
+    ("FR", "saint georges sur baulche"): (47.806, 3.534), ("FR", "bolbec"): (49.583, 0.467),
+    ("FR", "chartres de bretagne"): (48.040, -1.707), ("DE", "sonsbeck"): (51.609, 6.377),
+    ("FR", "plombieres les bains"): (47.967, 6.464), ("CH", "les rasses"): (46.829, 6.540),   # Les Rasses (Bullet): a bounding box centre
+    ("DE", "freiburg i"): (47.999, 7.842),   # "Freiburg I. Br." written short
+    ("PL", "zlotow"): (53.362, 17.045), ("PL", "swidnik"): (51.221, 22.704), ("PL", "zawadzkie"): (50.609, 18.480),
+    ("CZ", "rychvald"): (49.866, 18.376), ("FR", "vannes"): (47.658, -2.761), ("DE", "dingelstadt"): (51.315, 10.317),
+    ("DE", "remshalden geradstetten"): (48.817, 9.433),   # only the municipality Remshalden is found; the district is ~3 km off
+    ("PL", "zabrze"): (50.325, 18.786), ("PL", "debica"): (50.056, 21.412),
+    ("PL", "borzecin duzy (warszawa)"): (52.250, 20.733),
+    ("NL", "alblaserdam"): (51.870, 4.667),   # the source writes "Alblaserdam" (Alblasserdam)
+    ("FR", "bailleau le pin"): (48.368, 1.331), ("FR", "locqueltas"): (47.758, -2.765), ("DE", "euerbach"): (50.067, 10.117),
+    ("IT", "borgomanero"): (45.699, 8.462), ("FR", "ormes"): (49.051, 0.964), ("FR", "pierrelatte"): (44.379, 4.698),
+    ("FR", "luynes"): (47.383, 0.556), ("FR", "langon"): (44.548, -0.251), ("FR", "beaulieu sur layon"): (47.311, -0.588),
+    ("FR", "saint denis les ponts"): (48.068, 1.294), ("FR", "livron sur drome"): (44.776, 4.835),
+    ("FR", "landes le gaulois"): (47.653, 1.184), ("FR", "louvres"): (49.039, 2.505), ("SE", "alunda"): (60.050, 18.067),
+    ("FR", "malijai"): (44.047, 6.030), ("FR", "veyras"): (44.735, 4.562),   # Veyras, Ardèche (the Swiss one is CH)
+    ("FR", "ambon"): (47.554, -2.556), ("FR", "fagnieres"): (48.964, 4.319), ("FR", "saint gregoire"): (48.153, -1.685),
+    ("FR", "la rochelle"): (46.160, -1.151), ("FR", "breal sous montfort"): (48.049, -1.865), ("FR", "vienne"): (45.525, 4.875),
+    ("FR", "amiens"): (49.894, 2.296), ("FR", "moustoir ac"): (47.856, -2.834), ("FR", "azille"): (43.278, 2.660),
+    ("FR", "pantin"): (48.895, 2.408),
 }
 
 
