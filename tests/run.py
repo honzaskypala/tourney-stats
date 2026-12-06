@@ -4,7 +4,7 @@
     python3 tests/run.py            # all tests
     python3 tests/run.py formats    # only tests whose module or function name contains "formats"
 
-Plain functions with `assert` in tests/test_*.py – no test framework needed, runs on Python 3.6.
+Plain functions with `assert` in tests/test_*.py – no test framework needed.
 The tests use neither the internet nor data/tourney.sqlite (sources are tested on an in-memory database).
 """
 import contextlib

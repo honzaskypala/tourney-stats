@@ -2,7 +2,7 @@
 
 **An offline statistics dashboard for tournaments of any tabletop game, built from several tournament sites.**
 
-[![Python 3.6+](https://img.shields.io/badge/python-3.6%2B-blue?logo=python&logoColor=white)](https://www.python.org/)
+[![Python 3.11](https://img.shields.io/badge/python-3.11-blue?logo=python&logoColor=white)](https://www.python.org/)
 [![SQLite](https://img.shields.io/badge/database-SQLite-003B57?logo=sqlite)](https://www.sqlite.org/)
 [![Apache ECharts](https://img.shields.io/badge/charts-Apache%20ECharts-AA344D?logo=apacheecharts)](https://echarts.apache.org/)
 [![Languages: EN | CS](https://img.shields.io/badge/languages-EN%20%7C%20CS-lightgrey)](#languages-and-appearance)
@@ -59,8 +59,9 @@ that works without internet access or a web server, plus Excel workbooks in Engl
 
 ## Requirements
 
-- **Python 3.6 or newer.** The crawler uses only the standard library. On Python 3.6, install the last versions
-  that support it: `openpyxl` 3.1.3 and `pypdf` 3.17.4.
+- **Python 3.11** (the version of the supplied [Docker image](#running-in-docker)). The crawler uses only the
+  standard library. Older versions down to 3.6 worked so far (on 3.6 install `openpyxl` 3.1.3 and `pypdf` 3.17.4, the
+  last versions that support it) but are no longer tested or guaranteed.
 - [`openpyxl`](https://openpyxl.readthedocs.io/) for the Excel export (`requirements.txt`).
 - [`pypdf`](https://pypdf.readthedocs.io/) for the Kill Team Classified list (`requirements.txt`).
 - Internet access for crawling, and for generating Kill Team dashboards (the Classified list).
@@ -621,6 +622,27 @@ python3 publish.py SLUG [--all]       # upload by hand; --all = every file
 
 `cron/run-daily.sh-example` is an example wrapper (copy it to `cron/run-daily.sh`) that first updates the code with `git pull` and then runs `daily.py`.
 
+### Running in Docker
+
+`docker/Dockerfile` builds the runtime only: Python 3.11, `git`, `lftp`, `ssh`, `openpyxl` and `pypdf`. The code,
+`data/`, `logs/`, `dashboards/`, `secrets/` and `dashboards.json` stay in the repository on the host and are mounted
+into the container, so a `git pull` still deploys new code without rebuilding the image.
+
+```bash
+docker build -t tourney-stats --build-arg USER_ID=$(id -u) --build-arg GROUP_ID=$(id -g) \
+    --build-arg HOME_DIR=$HOME --build-arg TZ=Europe/Prague docker/
+
+# daily job (a cron line works the same); the container is removed when the job ends
+docker run --rm --init --name tourney-stats --user $(id -u):$(id -g) -e HOME=$HOME -w $HOME/tourney-stats \
+    -v $HOME/tourney-stats:$HOME/tourney-stats tourney-stats cron/run-daily.sh
+```
+
+Mount the repository at the same path inside the container (so the paths in the logs and in `data/` stay the
+same), and the directory with a git deploy key and `known_hosts` read-only if `git pull` runs over ssh (see
+`cron/run-daily.sh-example`). The user and time zone are build arguments because the container writes into
+the mounted directories as that user and `daily.py` takes "today" from the clock. `--name tourney-stats`
+also makes a second start fail while a run is in progress.
+
 ## How it works
 
 1. **Crawl** (`crawl.py`): the game name is resolved in every source, each source's events in the period are
@@ -674,7 +696,7 @@ python3 tests/run.py formats    # only the tests whose name contains "formats"
 ```
 
 The tests cover the data rules (formats, duplicates, countries and towns, faction merging, decklists, each source's
-results). They need no extra libraries, no internet and no database, and run on Python 3.6 too.
+results). They need no extra libraries, no internet and no database.
 
 A git pre-commit hook runs them (and a syntax check of the dashboard) before every commit and stops the commit
 on a failure. Turn it on once per clone: `git config core.hooksPath hooks`.

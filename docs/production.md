@@ -67,3 +67,13 @@ and no meta keywords (search engines ignore them).
 **Spearhead** (`generate.HOST_GAMES`): its dashboard also uses the Age of Sigmar data in the database, so its fingerprint
 has a `host` part (the AoS games' data) and its entry in `dashboards.json` goes **after** Age of Sigmar – it then sees
 the AoS events crawled the same night. Its own crawl downloads only the BCP Spearhead category.
+
+**Docker** (agreed with the user, 2026-12-06): production runs the daily job in a container of the image built from
+`docker/Dockerfile` (Python 3.11, git, lftp, ssh, `openpyxl`, `pypdf`; README "Running in Docker"). The image holds the
+runtime only: the repository (code, `data/`, `logs/`, `dashboards/`, `secrets/`, `dashboards.json`) is mounted at the
+same path as on the host, so `git pull` inside the job still deploys code and nothing in the image needs a rebuild
+except a library or Python upgrade. The container runs as the owner of the mounted files (build arguments `USER_ID`,
+`GROUP_ID`, `HOME_DIR`) and with the machine's time zone (`TZ`), is started with `--rm --init --name tourney-stats`
+(a second start fails while a run is in progress) and writes its console output to `logs/cron-last.out`. The job's
+wrapper inside the container is `cron/run-daily.sh` (example: `cron/run-daily.sh-example`; `git pull` over ssh needs
+`GIT_SSH_COMMAND` with a read-only deploy key). Pin library versions in the Dockerfile and rebuild deliberately.

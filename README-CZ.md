@@ -2,7 +2,7 @@
 
 **Offline dashboard statistik turnajů libovolné deskové hry, sestavený z více turnajových webů.**
 
-[![Python 3.6+](https://img.shields.io/badge/python-3.6%2B-blue?logo=python&logoColor=white)](https://www.python.org/)
+[![Python 3.11](https://img.shields.io/badge/python-3.11-blue?logo=python&logoColor=white)](https://www.python.org/)
 [![SQLite](https://img.shields.io/badge/database-SQLite-003B57?logo=sqlite)](https://www.sqlite.org/)
 [![Apache ECharts](https://img.shields.io/badge/charts-Apache%20ECharts-AA344D?logo=apacheecharts)](https://echarts.apache.org/)
 [![Jazyky: CS | EN](https://img.shields.io/badge/jazyky-CS%20%7C%20EN-lightgrey)](#jazyky-a-vzhled)
@@ -59,8 +59,9 @@ i bez serveru, a k ní sešity Excelu v češtině a angličtině.
 
 ## Požadavky
 
-- **Python 3.6 nebo novější.** Crawler používá jen standardní knihovnu. Na Pythonu 3.6 nainstalujte poslední
-  verze, které ho podporují: `openpyxl` 3.1.3 a `pypdf` 3.17.4.
+- **Python 3.11** (verze dodávaného [Docker obrazu](#spuštění-v-dockeru)). Crawler používá jen standardní knihovnu.
+  Starší verze až po 3.6 dosud fungovaly (na 3.6 nainstalujte poslední podporované verze: `openpyxl` 3.1.3 a
+  `pypdf` 3.17.4), ale už se netestují a nejsou zaručené.
 - [`openpyxl`](https://openpyxl.readthedocs.io/) pro export do Excelu (`requirements.txt`).
 - [`pypdf`](https://pypdf.readthedocs.io/) pro seznam Classified týmů Kill Teamu (`requirements.txt`).
 - Internet pro stahování dat a pro generování dashboardů Kill Teamu (seznam Classified týmů).
@@ -607,6 +608,27 @@ python3 publish.py SLUG [--all]       # ruční upload; --all = všechny soubory
 
 `cron/run-daily.sh-example` je ukázkový obal (zkopírujte ho jako `cron/run-daily.sh`), který nejdřív aktualizuje kód přes `git pull` a pak spustí `daily.py`.
 
+### Spuštění v Dockeru
+
+`docker/Dockerfile` sestaví jen prostředí: Python 3.11, `git`, `lftp`, `ssh`, `openpyxl` a `pypdf`. Kód, `data/`,
+`logs/`, `dashboards/`, `secrets/` a `dashboards.json` zůstávají v repozitáři na hostiteli a do kontejneru se
+připojují, takže `git pull` dál nasazuje nový kód bez nového sestavení obrazu.
+
+```bash
+docker build -t tourney-stats --build-arg USER_ID=$(id -u) --build-arg GROUP_ID=$(id -g) \
+    --build-arg HOME_DIR=$HOME --build-arg TZ=Europe/Prague docker/
+
+# denní úloha (stejně funguje řádek v cronu); po skončení se kontejner smaže
+docker run --rm --init --name tourney-stats --user $(id -u):$(id -g) -e HOME=$HOME -w $HOME/tourney-stats \
+    -v $HOME/tourney-stats:$HOME/tourney-stats tourney-stats cron/run-daily.sh
+```
+
+Repozitář připojte na stejnou cestu jako na hostiteli (cesty v logech a v `data/` pak zůstanou stejné) a složku s
+deploy klíčem a `known_hosts` jen pro čtení, pokud `git pull` běží přes ssh (viz `cron/run-daily.sh-example`).
+Uživatel a časové pásmo jsou argumenty sestavení, protože kontejner zapisuje do připojených složek pod tímto
+uživatelem a `daily.py` bere „dnešek“ z hodin. Díky `--name tourney-stats` navíc druhý start za běhu
+úlohy selže.
+
 ## Jak to funguje
 
 1. **Stažení** (`crawl.py`): název hry se vyhledá v každém zdroji, vypíšou se turnaje zdroje v daném období a stáhnou
@@ -659,7 +681,7 @@ python3 tests/run.py formats    # jen testy, které mají v názvu „formats“
 ```
 
 Testy pokrývají pravidla pro data (formáty, duplicity, země a města, slučování frakcí, decklisty, výsledky každého
-zdroje). Nepotřebují další knihovny, internet ani databázi a běží i na Pythonu 3.6.
+zdroje). Nepotřebují další knihovny, internet ani databázi.
 
 Git hook pre-commit je spustí (spolu s kontrolou syntaxe dashboardu) před každým commitem a při chybě commit
 zastaví. V každém klonu ho jednou zapněte: `git config core.hooksPath hooks`.

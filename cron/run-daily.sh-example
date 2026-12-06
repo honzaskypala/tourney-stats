@@ -8,6 +8,8 @@ main() {
     export PYTHONIOENCODING=utf-8 LANG=C.UTF-8
     # optional: a newer CA bundle when the system one is outdated
     # export SSL_CERT_FILE=/path/to/cacert.pem
+    # optional: in the Docker image (docker/Dockerfile) `git pull` over ssh needs a read-only deploy key
+    # export GIT_SSH_COMMAND="ssh -F /dev/null -i /path/to/deploy_key -o IdentitiesOnly=yes -o UserKnownHostsFile=/path/to/known_hosts -o StrictHostKeyChecking=yes"
     # optional: temporary files (openpyxl writes every Excel sheet there first) on the disk instead of a small /tmp
     # export TMPDIR="$(dirname "$0")/../data/tmp"; mkdir -p "$TMPDIR"
     cd "$(dirname "$0")/.." || exit 1

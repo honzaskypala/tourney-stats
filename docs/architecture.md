@@ -34,7 +34,7 @@ without re-crawling. A legacy BCP-only `data/bcp.sqlite` is migrated automatical
 **Generator pipeline** (`generate.py`): `load` (all sources → normalised events) → exclusion rules →
 `dedupe` across sources → `build` (country normalisation via `countries.py`, faction keys merged
 across sources, columnar arrays for size) → writes `data.js` + copies `template/` + Excel. The rules
-themselves are in "Data rules" below. **Memory:** production has very little RAM (`CLAUDE.local.md`) – sources read their rows one by one (no `fetchall`; BCP
+themselves are in "Data rules" below. **Memory:** the code was designed for a 256 MB server and stays frugal – sources read their rows one by one (no `fetchall`; BCP
 in batches of 200 events – one cursor open for the whole load read-locked the DB for minutes and a parallel crawler
 failed on "database is locked") and `yield` their events: `generate.load` checks each at once and keeps only a
 compact copy (format decided there, no description or decklist, results with at most 10 keys – a bigger dict takes

@@ -12,10 +12,10 @@ in sync when behaviour changes.
 
 ## Commands
 
-**The code must run on Python 3.6** (production runs Python 3.6, see `CLAUDE.local.md`): no `:=`, no dict `|`
-(use `dict(a, k=v)`), no `date/datetime.fromisoformat` (`common.parse_date`), no `match`, no 3.7+ library
-calls. `vermin -t=3.6- --violations *.py sources/*.py games/*.py` catches most, but not dict unions on values of
-unknown type – the real test is a run in production.
+**Python:** production runs in a Docker image with Python 3.11 (`docker/Dockerfile`, see `docs/production.md`). The code
+no longer has to run on Python 3.6 (agreed with the user, 2026-12-06; the old production machine needed it), but it must
+not use anything newer than Python 3.11. Existing 3.6-style code (`common.parse_date`, `dict(a, k=v)`) stays as it is –
+don't rewrite it without a reason.
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt   # openpyxl (Excel), pypdf (Kill Team Classified list)
@@ -28,7 +28,7 @@ Both scripts copy their stdout/stderr to `logs/<script>-<YYYYmmdd-HHMMSS>-<game>
 Keep any other logs there too.
 
 **Tests:** `python3 tests/run.py [name filter]` – regression tests of the agreed data rules (plain `assert`
-functions, no framework, no internet, no `data/`, run on Python 3.6 too). Run them after every rule change; when the
+functions, no framework, no internet, no `data/`). Run them after every rule change; when the
 user agrees a new rule or example, add it as a test. The pre-commit hook `hooks/pre-commit` runs them and
 `node --check`. Also verify by running `generate.py` and `node --check template/app.js && node --check template/i18n.js`
 (it checks only its first file). Details, browser checks and the `?v=<hash>` cache busting: `docs/testing.md`.
@@ -62,7 +62,8 @@ into tracked files.
 - **Database** (`data/tourney.sqlite`, `common.SCHEMA`): raw source JSON keyed by `(source, id)`, so the generator can
   change without re-crawling.
 - **Generator** (`generate.py`): `load` → exclusion rules → `dedupe` → `build` → `data.js` + `template/` + Excel.
-  Production has very little RAM: sources read row by row and `yield`; keep the compact event copy small.
+  The code was designed for a 256 MB server and is still frugal: sources read row by row and `yield`; keep the
+  compact event copy small.
 - **Dashboard** (`template/`): `app.js` aggregates client-side from `window.TOURNEY_DATA`, ECharts vendored, all text
   in `i18n.js` (cs/en), light/dark by the OS.
 - Game-specific modules in `games/`: `wu_nemesis.py`, `wu_news.py` (Underworlds), `kt_classified.py` (Kill Team);
