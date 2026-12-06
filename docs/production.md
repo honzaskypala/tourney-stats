@@ -25,12 +25,12 @@ without `about.json` are skipped until regenerated). Locally the links are relat
 game with several dashboards (the current one counts) gets "start – end" in its label. On the web hosting the list comes
 from `dashboards.json` (`url`; label = its optional `"name"`, else `about.json` of the folder, else `game`):
 `daily.py` passes `links.web_overrides` to `publish.publish`, which uploads that `dashboards.js` (and `index.html` with
-its `?v=`) instead of the local files and hashes the override – so the Warhammer 40,000 folder, generated and uploaded
-by hand (`cron/update-40k.sh`), links to the web copies while the local folder links to the local ones. A dashboard updated by hand on
-another machine (40k on the NAS, Spearhead on the local machine…) is listed in `dashboards.json` of the machine that
+its `?v=`) instead of the local files and hashes the override – so a dashboard generated on another machine and listed in `dashboards.json` with
+`"manual": true` links to the web copies while the local folder links to the local ones. A dashboard updated by hand on
+another machine (e.g. Spearhead on the local machine…) is listed in `dashboards.json` of the machine that
 does not update it with `"manual": true` (`daily.py` skips it unless named in `--only`; it is only offered in the menus –
 every machine's `dashboards.json` must list ALL public dashboards with their `url`). `"name"` must
-be in the NAS's `dashboards.json` too (40k is not generated there, so it has no `about.json`).
+be in the NAS's `dashboards.json` too (a dashboard the NAS does not generate has no `about.json`).
 
 **Extra footer line** (agreed with the user): `dashboards.json` is `{"footer": {lang: text}, "dashboards": [...]}`
 (`links.load_config`; the older bare list is still read, without a global footer). An entry's own `"footer"` replaces
