@@ -542,6 +542,8 @@ CITY_COORDS = {
     ("FR", "la rochelle"): (46.160, -1.151), ("FR", "breal sous montfort"): (48.049, -1.865), ("FR", "vienne"): (45.525, 4.875),
     ("FR", "amiens"): (49.894, 2.296), ("FR", "moustoir ac"): (47.856, -2.834), ("FR", "azille"): (43.278, 2.660),
     ("FR", "pantin"): (48.895, 2.408),
+    # 2026-12-07: from the NAS generator's "towns without coordinates" list (searched; the town centre)
+    ("FR", "petit caux"): (49.957, 1.223), ("PL", "skarzysko kamienna"): (51.116, 20.867),
 }
 
 
@@ -556,7 +558,7 @@ KNOWN_COORDS = {}
 
 def _town_key(s):
     """"Bielsko-biała" → "bielsko biala" (ł has no decomposition, so it is replaced explicitly)."""
-    return _norm(s).replace("ł", "l").replace("-", " ")
+    return " ".join(_norm(s).replace("ł", "l").replace("-", " ").split())
 
 
 # Czech addresses name a town's district: "Liberec-Nové Město", "Pardubice II-Polabiny", "Praha 14", "Plzeň Předměstí"
