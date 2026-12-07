@@ -4,6 +4,7 @@ dashboards/
 __pycache__/
 logs/
 secrets/
+samples/
 .playwright-mcp/
 .DS_Store
 .claude/scheduled_tasks.lock

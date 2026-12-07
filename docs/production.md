@@ -10,11 +10,12 @@ order, `championshub._stable` sorts them – check a new source with two crawls 
 (explicit TLS when offered; `publish.SHARED` files – the libraries, `favicon.ico`, `robots.txt` and `sitemap.xml` –
 go to the parent of `remote`, `common/` and the domain root, with `index.html` rewritten to `../common/…` by
 `publish.web_index`). `robots.txt` and `sitemap.xml` exist only in the upload (`links.web_root_files` via
-`web_overrides`, agreed with the user: every crawler incl. AI bots allowed; `<lastmod>` = `about.json` "end" of each
+`web_overrides`, agreed with the user: every crawler incl. AI bots allowed; `<lastmod>` (the landing page: meta "generated" of its data.js) = `about.json` "end" of each
 dashboard's local folder, omitted without one – a `manual` dashboard published from another machine may thus upload
-a sitemap with other dates, the next daily upload puts its own back). `web/.htaccess` (uploaded by hand to the web root)
-redirects the root (302, agreed with the user) to the dashboard in the cookie `last_dashboard` (set by `app.js` on http(s)
-only), else to Warhammer 40,000; its list of directories must be extended for every new dashboard with lftp, login in `secrets/hosting.json` (never print it). Cron runs `cron/run-daily.sh`
+a sitemap with other dates, the next daily upload puts its own back). The web root holds the landing page (`landing.py`,
+top-level `"home"` in `dashboards.json`; agreed with the user): `daily.py` rebuilds it after the dashboards in the first
+7 days of a month, after a code change (`code_hash`) or with `--only landing`, and uploads it with `publish(…, root=True)`.
+`web/.htaccess` is uploaded by hand to the web root (with lftp, login in `secrets/hosting.json`, never print it). Cron runs `cron/run-daily.sh`
 (`git pull` + `daily.py`; not in git, template `cron/run-daily.sh-example`). The user's production machine, paths and
 deployment are in `CLAUDE.local.md` (not in git) – never put details of the user's setup into tracked files.
 

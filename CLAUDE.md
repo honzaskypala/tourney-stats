@@ -21,6 +21,7 @@ don't rewrite it without a reason.
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt   # openpyxl (Excel), pypdf (Kill Team Classified list)
 .venv/bin/python crawl.py --game underworlds --start 2024-01-01 --end 2026-10-31 [--sources bcp,championshub,shadeglass,newrecruit,t3] [--refresh] [--delay 2]
 .venv/bin/python generate.py --game underworlds --start 2024-01-01 --end 2026-10-31 [--sources …] [--out DIR] [--no-excel]
+.venv/bin/python landing.py   # "Warhammer Statistics" into dashboards/landing/, from the dashboards' data.js
 ```
 
 Both scripts copy their stdout/stderr to `logs/<script>-<YYYYmmdd-HHMMSS>-<game>.log`
@@ -30,7 +31,7 @@ Keep any other logs there too.
 **Tests:** `python3 tests/run.py [name filter]` – regression tests of the agreed data rules (plain `assert`
 functions, no framework, no internet, no `data/`). Run them after every rule change; when the
 user agrees a new rule or example, add it as a test. The pre-commit hook `hooks/pre-commit` runs them and
-`node --check`. Also verify by running `generate.py` and `node --check template/app.js && node --check template/i18n.js`
+`node --check`. Also verify by running `generate.py` and `node --check` on `template/app.js`, `i18n.js` and `landing.js`
 (it checks only its first file). Details, browser checks and the `?v=<hash>` cache busting: `docs/testing.md`.
 
 Rules that matter when running the crawler:

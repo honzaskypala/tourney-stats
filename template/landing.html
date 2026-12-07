@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Warhammer Statistics</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="favicon.ico">
+<script src="i18n.js"></script>
+</head>
+<body>
+<header class="top">
+  <div class="title-row">
+    <h1 id="title" data-i18n="siteName"></h1>
+    <div class="subtitle" id="subtitle"></div>
+    <div class="switch-dash" id="switch-dash" hidden>
+      <button type="button" class="dash-btn" id="dash-btn" aria-haspopup="true" aria-expanded="false"></button>
+      <div class="dash-menu" id="dash-menu" hidden></div>
+    </div>
+  </div>
+  <div class="tabs-row">
+    <nav class="tabs" id="tabs">
+      <button data-view="tournaments" class="on" data-i18n="lpTournaments"></button>
+    </nav>
+  </div>
+  <div class="filters-row">
+    <div class="filters-right">
+      <div class="years" id="years"></div>
+      <div class="switches">
+        <button class="switch" id="no-big" role="switch" aria-checked="false"><i></i><span data-i18n="lpWithoutBig"></span></button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+  <section class="view" data-view="tournaments">
+    <div class="panel">
+      <div class="led"><span data-i18n="lpEvents"></span><b id="lp-events-led"></b></div>
+      <div class="table-wrap" id="lp-events"></div>
+      <p class="note" data-i18n="lpNoteEvents"></p>
+    </div>
+    <div class="panel">
+      <div class="led"><span data-i18n="lpPlayers"></span><b id="lp-players-led"></b></div>
+      <div class="table-wrap" id="lp-players"></div>
+      <p class="note" data-i18n="lpNotePlayers"></p>
+    </div>
+    <div class="grid g-2">
+      <div class="panel">
+        <div class="led"><span data-i18n="lpEventShare"></span><b></b></div>
+        <div class="chart" id="lp-pie-events"></div>
+        <div class="table-wrap" id="lp-share-events"></div>
+      </div>
+      <div class="panel">
+        <div class="led"><span data-i18n="lpPlayerShare"></span><b></b></div>
+        <div class="chart" id="lp-pie-players"></div>
+        <div class="table-wrap" id="lp-share-players"></div>
+        <p class="note" data-i18n="lpNoteShare"></p>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="led"><span data-i18n="worldMap"></span><b id="lp-map-led"></b></div>
+      <div class="seg map-mode" id="lp-map-mode">
+        <button type="button" data-m="n" data-i18n="mapModeCount"></button><button type="button" data-m="pc" data-i18n="mapModePerCapita"></button>
+      </div>
+      <div class="map-wrap">
+        <div class="chart map" id="lp-map"></div>
+        <div class="map-zoom"><button type="button" data-z="in">+</button><button type="button" data-z="out">−</button></div>
+      </div>
+      <p class="note" id="lp-map-note"></p>
+    </div>
+    <div class="panel">
+      <div class="led"><span data-i18n="lpCountries"></span><b id="lp-countries-led"></b></div>
+      <div class="table-wrap scroll" id="lp-countries"></div>
+    </div>
+  </section>
+
+  <footer id="footer"></footer>
+</main>
+
+<script>if (window.I18N.lang !== "en") window.I18N.apply();   // before the big scripts: no English flash</script>
+<script src="echarts.min.js"></script>
+<script src="world.js"></script>
+<script src="data.js"></script>
+<script src="dashboards.js"></script>
+<script src="landing.js"></script>
+</body>
+</html>

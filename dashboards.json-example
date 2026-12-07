@@ -9,6 +9,14 @@
     "cs": "Statistiky turnajů ve hře [game] – akce, hráči, frakce, úspěšnost a vývoj v čase. Data z turnajů pořádaných přes [sources]."
   },
   "analytics": "G-XXXXXXXXXX",
+  "home": {
+    "remote": "/www",
+    "url": "https://example.com/",
+    "description": {
+      "en": "Tournament statistics of Warhammer games compared – events, players and countries. Data from tournaments run on [sources].",
+      "cs": "Srovnání turnajových statistik her Warhammer – turnaje, hráči a země. Data z turnajů pořádaných přes [sources]."
+    }
+  },
   "dashboards": [
     {
       "slug": "warhammer-underworlds",

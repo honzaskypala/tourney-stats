@@ -27,6 +27,7 @@ that works without internet access or a web server, plus Excel workbooks in Engl
 - [Quick start](#quick-start)
 - [Configuration](#configuration)
 - [Using the dashboard](#using-the-dashboard)
+- [Landing page](#landing-page)
 - [How the statistics are calculated](#how-the-statistics-are-calculated)
 - [Game formats](#game-formats)
 - [Game-specific features](#game-specific-features)
@@ -264,6 +265,21 @@ Middle-earth SBG emerald, The Old World indigo (only these exact game names; oth
 
 <!-- TODO PICTURE: The same view in light and dark mode side by side, and on a phone.
      Suggested file: docs/img/light-dark-phone.png -->
+
+## Landing page
+
+`python3 landing.py` builds "Warhammer Statistics" into `dashboards/landing/` from the `data.js` of the dashboards
+listed in `dashboards.json` (without the file: of all of them). It compares the games: events per month, players per
+event, each game's share of events and players, and a world map and table of countries. Only whole calendar months
+are counted. The default period is the last 3 months; calendar years are offered too, the current one from May.
+A switch leaves out Warhammer 40,000 and Age of Sigmar from the whole page.
+The games' names link to their dashboards, and the dashboards' drop-down gets the landing page as its first item.
+
+On the web it is the root of the domain. Turn it on with the top-level `"home"` in `dashboards.json`:
+`{"remote": "/www", "url": "https://example.com/", "description": {"en": "…", "cs": "…"}}` (`remote` is the web root
+on the hosting). `daily.py` then rebuilds it after the dashboards in the first 7 days of a month (and after a code
+change or with `--only landing`), `publish.py landing` uploads it, the dashboards' drop-down on the web links to it
+and it is added to the sitemap, with `<lastmod>` = the day it was last computed.
 
 ## How the statistics are calculated
 
@@ -558,9 +574,6 @@ uploads it with `publish.py`.
   `favicon.ico` to the parent itself (the root of the domain); they are uploaded only when they changed
   (`data/published/_shared.json`) and the uploaded `index.html` points to them by relative paths
   (`../common/echarts.min.js`). The local folder stays a complete dashboard that opens offline.
-- `web/.htaccess` (uploaded by hand into the web root) redirects the root with 302 to the last visited dashboard –
-  the dashboard stores its directory in the cookie `last_dashboard` – or, without a valid cookie, to Warhammer 40,000.
-  A new dashboard's directory must be added to its list.
 - `robots.txt` (every crawler allowed, a link to the sitemap) and `sitemap.xml` (the `url` of every dashboard in
   `dashboards.json` with the same parent directory, `<lastmod>` = the day it was last generated, from its local
   `about.json`) are made from `dashboards.json` at every upload and go to the web root like `favicon.ico` – only when

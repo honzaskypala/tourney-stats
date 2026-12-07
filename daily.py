@@ -13,6 +13,9 @@ data in the database, the Kill Team Classified list, the code (*.py, sources/, g
 arguments – a fingerprint of them is kept in data/generated/<slug>.json. Otherwise it stays as it is
 (--force regenerates anyway).
 
+With "home" in dashboards.json the landing page (landing.py) follows the dashboards: rebuilt in the first 7 days of a
+month, after a code change or with --only landing, and uploaded into the web root.
+
 Example:
     python3 daily.py                                  # all dashboards
     python3 daily.py --only warhammer-underworlds --no-upload
@@ -34,6 +37,7 @@ import traceback
 import common
 import generate
 from games import kt_classified
+import landing
 import links
 import publish
 import sources
@@ -45,6 +49,7 @@ CONFIG = os.path.join(HERE, "dashboards.json")
 STATE_DIR = os.path.join(HERE, "data", "generated")
 KEEP_LOGS_DAYS = 60
 BATCH = 200
+LANDING_DAYS = 7   # the landing page is recomputed in the first days of a month
 
 
 def load_config():
@@ -309,6 +314,31 @@ def crawl_waits(games):
     return [[i for i in range(j) if games[j][1] in games[i][0]] for j in range(len(games))]
 
 
+def build_landing(upload, force=False, today=None):
+    """Rebuild the landing page in the first LANDING_DAYS days of a month (its data end with the previous month), when
+    the code changed or when it does not exist; upload it. True when everything succeeded."""
+    out = os.path.join(HERE, "dashboards", links.LANDING)
+    parts = {"code": code_hash()}
+    today = today or dt.date.today()
+    if force or today.day <= LANDING_DAYS or changed_parts(links.LANDING, parts, out):
+        if not run("landing.py"):
+            return False
+        os.makedirs(STATE_DIR, exist_ok=True)
+        with open(_state_file(links.LANDING), "w", encoding="utf-8") as fh:
+            json.dump({"parts": parts}, fh, indent=1, sort_keys=True)
+    else:
+        print("  not generated again (only in the first %d days of a month or after a code change)" % LANDING_DAYS)
+    if upload:
+        config = load_config()
+        try:
+            publish.publish(links.LANDING, out, config["home"]["remote"],
+                            overrides=landing.web_overrides(out, config), root=True)
+        except publish.PublishError as e:
+            print(f"ERROR: upload of the landing page failed – {e}", file=sys.stderr)
+            return False
+    return True
+
+
 def pipeline(items, crawl, build, waits, announce=None):
     """crawl(item, relay) one after another on a background thread, build(item, crawled) on this one as soon as the
     item's crawl ended: the next dashboard is downloaded while the previous one is generated, but never two crawls
@@ -380,7 +410,8 @@ def remove_old_logs():
 def main():
     args = parse_args()
     common.start_log("daily", "all")
-    todo = selected(load_config(), args.only)
+    config = load_config()
+    todo = selected(config, args.only)
     if args.serial:     # each crawl waits for the previous dashboard's generation
         waits = [[j - 1] if j else [] for j in range(len(todo))]
     else:
@@ -389,6 +420,11 @@ def main():
                        lambda d, crawled: build(d, crawled, not args.no_upload, args.force), waits,
                        announce=lambda d: print(f"=== {d['slug']} ({d['game']}, since {d['start']})"))
     failed = [d["slug"] for d, ok in zip(todo, results) if not ok]
+    # after the dashboards: it is made of their data
+    if config.get("home") and (not args.only or links.LANDING in args.only):
+        print("=== " + links.LANDING)
+        if not build_landing(not args.no_upload, args.force or bool(args.only)):
+            failed.append(links.LANDING)
     remove_old_logs()
     if failed:
         sys.exit(f"Failed: {', '.join(failed)} – see the logs above")
@@ -408,7 +444,8 @@ def parse_args():
 
 def selected(config, only):
     """The dashboards to update: `only` (slugs) or all but the "manual" ones."""
-    unknown = set(only or []) - {d["slug"] for d in config["dashboards"]}
+    known = {d["slug"] for d in config["dashboards"]} | ({links.LANDING} if config.get("home") else set())
+    unknown = set(only or []) - known
     if unknown:
         sys.exit(f"Unknown dashboards: {', '.join(sorted(unknown))} (see dashboards.json)")
     todo = []

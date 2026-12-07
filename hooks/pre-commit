@@ -10,7 +10,7 @@ fail() {
 
 python3 tests/run.py || fail
 if command -v node >/dev/null 2>&1; then
-    for js in template/app.js template/i18n.js; do      # node --check checks only its first file
+    for js in template/app.js template/i18n.js template/landing.js; do     # node --check checks only its first file
         node --check "$js" || fail
     done
 else

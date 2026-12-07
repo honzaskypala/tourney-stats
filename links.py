@@ -26,6 +26,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 DASHBOARDS = os.path.join(HERE, "dashboards")
 FILE = "dashboards.js"
 ABOUT = "about.json"
+LANDING = "landing"   # folder of the landing page (landing.py), without about.json: not a game's dashboard
 CONFIG = os.path.join(HERE, "dashboards.json")
 
 
@@ -42,9 +43,12 @@ def load_config(path=CONFIG, required=True):
         data = []
     if isinstance(data, list):
         data = {"dashboards": data}
-    return {"footer": data.get("footer"), "description": data.get("description"), "banner": data.get("banner"),
+    config = {"footer": data.get("footer"), "description": data.get("description"), "banner": data.get("banner"),
             "analytics": data.get("analytics"), "owner": data.get("owner"),
             "sitemap_extra": data.get("sitemap_extra") or [], "dashboards": data.get("dashboards", [])}
+    if data.get("home"):   # the landing page in the web root
+        config["home"] = data["home"]
+    return config
 
 
 def _own_or_global(config, slug, key):
@@ -126,7 +130,7 @@ HEAD = re.compile(r'<meta name="description"[^>]*>\n?|<meta property="og:[^>]*>\
 TITLE = "%s – tournament stats"   # i18n.js "pageTitle" in English
 
 
-def set_description(page, desc, about, url=None):
+def set_description(page, desc, about, url=None, title=None):
     """index.html `page` with the meta description `desc` ({lang: text} or None – then without one) of the dashboard
     described by `about` (its about.json: "name", "sources"), the game's name in <title>, the Open Graph tags and –
     with the dashboard's public `url` – the canonical link."""
@@ -141,7 +145,7 @@ def set_description(page, desc, about, url=None):
         page = re.sub(r'(<meta name="viewport"[^>]*>\n)', lambda m: m.group(1) + tag, page, count=1)
     tags = []
     if name:
-        title = html.escape(TITLE % name)
+        title = html.escape(title or TITLE % name)
         page = re.sub(r"<title>[^<]*</title>", lambda m: "<title>%s</title>" % title, page, count=1)
         tags += ['<meta property="og:type" content="website">', '<meta property="og:title" content="%s">' % title]
         if content:
@@ -166,12 +170,15 @@ def label_all(entries):
     return entries
 
 
-def content(entries, own=None, footer=None, banner=None):
+def content(entries, own=None, footer=None, banner=None, home=None, keys=False):
     """Text of dashboards.js: every entry except `own` (its "key"), sorted by name and start, the `footer` and the
-    `banner`."""
+    `banner`. With `home` (the landing page's address) it comes first; `keys` adds every entry's "key" (the landing
+    page links the games' names)."""
     label_all(entries)
     rest = sorted((e for e in entries if e["key"] != own), key=lambda e: (e["name"].lower(), e["start"], e["key"]))
-    items = [{"label": e["label"], "href": e["href"]} for e in rest]
+    items = [dict({"label": e["label"], "href": e["href"]}, **({"key": e["key"]} if keys else {})) for e in rest]
+    if home:   # the dashboard translates the label ("home": true)
+        items.insert(0, {"label": "Warhammer Statistics", "href": home, "home": True})
     text = "window.TOURNEY_LINKS = " + json.dumps(items, ensure_ascii=False) + ";\n"
     if footer:
         text += "window.TOURNEY_FOOTER = " + json.dumps(footer, ensure_ascii=False) + ";\n"
@@ -259,10 +266,17 @@ def write_local(out, root=DASHBOARDS):
         write(out, content([], footer=footer_for(config, key), banner=banner_for(config, key)),
               description_for(config, key), url_for(config, key))
         return
-    entries = scan(root, key)
+    refresh(root, key)
+
+
+def refresh(root=DASHBOARDS, current=None):
+    """dashboards.js of every dashboard in `root` (see scan), with the landing page first when it is there."""
+    config = local_config(root)
+    entries = scan(root, current)
+    home = "../%s/index.html" % LANDING if os.path.isfile(os.path.join(root, LANDING, "index.html")) else None
     for e in entries:
         write(os.path.join(root, e["key"]),
-              content(entries, e["key"], footer_for(config, e["key"]), banner_for(config, e["key"])),
+              content(entries, e["key"], footer_for(config, e["key"]), banner_for(config, e["key"]), home),
               description_for(config, e["key"]), url_for(config, e["key"]))
 
 
@@ -287,7 +301,7 @@ def web_overrides(slug, folder, config, root=DASHBOARDS):
     if not os.path.isfile(index):
         return {}
     js = content(web_entries(config["dashboards"], root), slug, footer_for(config, slug),
-                 banner_for(config, slug)).encode("utf-8")
+                 banner_for(config, slug), (config.get("home") or {}).get("url")).encode("utf-8")
     with open(index, encoding="utf-8") as fh:
         page = set_description(set_version(fh.read(), js), description_for(config, slug), read_about(folder),
                                url_for(config, slug))
@@ -302,23 +316,42 @@ def _parent(remote):
     return remote.rstrip("/").rpartition("/")[0] or "/"
 
 
+def _landing_day(root):
+    """The day the local landing page was last computed (meta "generated" of its data.js); None without it."""
+    try:
+        with open(os.path.join(root, LANDING, "data.js"), encoding="utf-8") as fh:
+            m = re.search(r'"generated": ?"(\d{4}-\d\d-\d\d)', fh.read())
+    except OSError:
+        return None
+    return m and m.group(1)
+
+
 def web_root_files(slug, config, root=DASHBOARDS):
     """{file: bytes} for the web root – the directory the dashboard `slug` is in on the hosting (its "remote"'s parent,
     where publish.py puts favicon.ico): robots.txt (every crawler allowed, the sitemap) and sitemap.xml with the "url"
     of every dashboard of dashboards.json in that directory, <lastmod> = the "end" of its local about.json (the day it
     was generated; left out without a local copy), then the pages of "sitemap_extra" on the same site that are not listed
 yet (no <lastmod>; pages outside Tourney-stats that must stay in the sitemap). Empty when the dashboard has no "url"."""
-    entry = next((d for d in config["dashboards"] if d.get("slug") == slug), {})
+    home = config.get("home") or {}
+    if slug == LANDING:   # its "remote" is the web root itself
+        entry, parent = home, (home.get("remote") or "").rstrip("/") or "/"
+    else:
+        entry = next((d for d in config["dashboards"] if d.get("slug") == slug), {})
+        parent = _parent(entry.get("remote") or "")
     if not entry.get("url") or not entry.get("remote"):
         return {}
     site = re.match(r"[a-z]+://[^/]+", entry["url"]).group(0)
     urls = []
+    if home.get("url") and (home.get("remote") or "").rstrip("/") == parent.rstrip("/"):
+        day = _landing_day(root)
+        lastmod = "<lastmod>%s</lastmod>" % day if day else ""
+        urls.append("  <url><loc>%s</loc>%s</url>\n" % (html.escape(home["url"]), lastmod))
     for d in config["dashboards"]:
-        if d.get("url") and d.get("remote") and _parent(d["remote"]) == _parent(entry["remote"]):
+        if d.get("url") and d.get("remote") and _parent(d["remote"]) == parent:
             end = read_about(os.path.join(root, d["slug"])).get("end") or ""
             lastmod = "<lastmod>%s</lastmod>" % end if re.match(r"\d{4}-\d\d-\d\d$", end) else ""
             urls.append("  <url><loc>%s</loc>%s</url>\n" % (html.escape(d["url"]), lastmod))
-    listed = {d.get("url") for d in config["dashboards"]}
+    listed = {d.get("url") for d in config["dashboards"]} | {home.get("url")}
     for url in config.get("sitemap_extra") or []:
         if url not in listed and url.startswith(site + "/"):
             listed.add(url)

@@ -13,6 +13,9 @@ of the domain). The uploaded index.html points to
 them by relative paths (../common/echarts.min.js). They are remembered in data/published/_shared.json and uploaded
 only when they changed – once for all dashboards. The local folder stays a complete offline dashboard.
 
+The landing page (landing.py) is published as the slug "landing" into the web root itself – the "remote" of "home" in
+dashboards.json.
+
 The hosting login is in secrets/hosting.json (never printed):
     {"host": "ftp.example.com", "port": 21, "user": "name", "password": "secret",
      "tls_fingerprint": "AB:CD:…"}
@@ -32,6 +35,7 @@ import subprocess
 import sys
 import tempfile
 
+import landing
 import links
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -63,12 +67,12 @@ def _q(s):
     return '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
-def web_index(page):
+def web_index(page, up="../"):
     """index.html `page` with the links to the SHARED files changed to their place on the hosting
-    (src="echarts.min.js?v=…" → src="../common/echarts.min.js?v=…")."""
+    (src="echarts.min.js?v=…" → src="../common/echarts.min.js?v=…"; `up` is "" for the page in the web root)."""
     for f, target in SHARED.items():
         page = re.sub(r'((?:src|href)=")%s(\?v=\w+)?"' % re.escape(f),
-                      lambda m, t=target: m.group(1) + "../" + t + (m.group(2) or "") + '"', page)
+                      lambda m, t=target: m.group(1) + up + t + (m.group(2) or "") + '"', page)
     return page
 
 
@@ -96,14 +100,19 @@ def split_remote(remote):
     return parent or "/", name
 
 
-def publish(slug, folder, remote, upload_all=False, overrides=None):
+def publish(slug, folder, remote, upload_all=False, overrides=None, root=False):
     """Upload the changed files of `folder` to the directory `remote` on the hosting (SHARED files beside it, see
     above). `overrides` {file: bytes} are uploaded instead of the same files of the folder (the web version of
-    dashboards.js, see links.py)."""
+    dashboards.js, see links.py). With `root` the directory `remote` is the web root itself (the landing page): the
+    folder's files go into it, the SHARED ones to their usual places."""
     host = _read_host()
-    parent, name = split_remote(remote)
-    remote = parent.rstrip("/") + "/" + name
-    overrides = _web_overrides(folder, overrides)
+    if root:
+        parent, name = remote.rstrip("/") or "/", ""
+        remote, prefix = parent, ""
+    else:
+        parent, name = split_remote(remote)
+        remote, prefix = parent.rstrip("/") + "/" + name, name + "/"
+    overrides = _web_overrides(folder, overrides, "" if root else "../")
     hashes = _hashes(folder)
     for f, data in overrides.items():
         hashes[f] = hashlib.sha256(data).hexdigest()
@@ -112,11 +121,11 @@ def publish(slug, folder, remote, upload_all=False, overrides=None):
     old = _old(_read_state(slug), host["host"], remote, upload_all)
     old_shared = _old(_read_state(SHARED_STATE), host["host"], parent, upload_all)
     # remote paths relative to `parent` → the local file: the dashboard's own files in its directory, the shared beside
-    src = {name + "/" + f: f for f in new}
+    src = {prefix + f: f for f in new}
     src.update({t: f for f, t in SHARED.items() if t in new_shared})
     changed = sorted(t for t, h in new_shared.items() if old_shared.get(t) != h) + sorted(
-        (name + "/" + f for f, h in new.items() if old.get(f) != h), key=lambda t: (t == name + "/index.html", t))
-    removed = [name + "/" + f for f in sorted(set(old) - set(new))]
+        (prefix + f for f, h in new.items() if old.get(f) != h), key=lambda t: (t == prefix + "index.html", t))
+    removed = [prefix + f for f in sorted(set(old) - set(new))]
     if not changed and not removed:
         print(f"[publish] {slug}: nothing changed")
         return
@@ -134,14 +143,14 @@ def _read_host():
         raise PublishError(f"cannot read {os.path.relpath(HOSTING, HERE)}: {e}")
 
 
-def _web_overrides(folder, overrides):
+def _web_overrides(folder, overrides, up="../"):
     """`overrides` with the folder's index.html (unless overridden) rewritten for the hosting (web_index)."""
     overrides = dict(overrides or {})
     if "index.html" not in overrides and os.path.isfile(os.path.join(folder, "index.html")):
         with open(os.path.join(folder, "index.html"), "rb") as fh:
             overrides["index.html"] = fh.read()
     if "index.html" in overrides:
-        overrides["index.html"] = web_index(overrides["index.html"].decode("utf-8")).encode("utf-8")
+        overrides["index.html"] = web_index(overrides["index.html"].decode("utf-8"), up).encode("utf-8")
     return overrides
 
 
@@ -224,14 +233,16 @@ def main():
     ap.add_argument("--all", action="store_true", help="upload every file, not only the changed ones")
     args = ap.parse_args()
     config = links.load_config()
-    d = next((d for d in config["dashboards"] if d["slug"] == args.slug), None)
+    home = args.slug == links.LANDING and config.get("home")
+    d = home or next((d for d in config["dashboards"] if d["slug"] == args.slug), None)
     if not d:
         sys.exit(f"Unknown dashboard {args.slug} (see dashboards.json)")
     folder = os.path.join(HERE, "dashboards", args.slug)
     if not os.path.isfile(os.path.join(folder, "index.html")):
         sys.exit(f"{folder} has no dashboard – run daily.py --only {args.slug} --no-upload first")
     try:
-        publish(args.slug, folder, d["remote"], args.all, links.web_overrides(args.slug, folder, config))
+        publish(args.slug, folder, d["remote"], args.all,
+                landing.web_overrides(folder, config) if home else links.web_overrides(args.slug, folder, config), bool(home))
     except PublishError as e:
         sys.exit(f"ERROR: {e}")
 

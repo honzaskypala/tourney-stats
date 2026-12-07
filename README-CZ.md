@@ -27,6 +27,7 @@ i bez serveru, a k ní sešity Excelu v češtině a angličtině.
 - [Rychlý start](#rychlý-start)
 - [Nastavení](#nastavení)
 - [Ovládání dashboardu](#ovládání-dashboardu)
+- [Úvodní stránka](#úvodní-stránka)
 - [Jak se počítají statistiky](#jak-se-počítají-statistiky)
 - [Formáty hry](#formáty-hry)
 - [Funkce pro jednotlivé hry](#funkce-pro-jednotlivé-hry)
@@ -258,6 +259,20 @@ Middle-earth SBG smaragdová, The Old World indigová (jen tyto přesné názvy 
 
 <!-- TODO PICTURE: Stejný pohled ve světlém a tmavém režimu vedle sebe a na telefonu.
      Navržený soubor: docs/img/light-dark-phone.png -->
+
+## Úvodní stránka
+
+`python3 landing.py` vytvoří „Warhammer statistiky“ do `dashboards/landing/` z `data.js` dashboardů uvedených
+v `dashboards.json` (bez tohoto souboru ze všech). Porovnává hry: turnaje za měsíc, hráče na turnaj, podíl her na
+turnajích a hráčích a mapu světa s tabulkou zemí. Počítají se jen celé kalendářní měsíce. Výchozí období jsou
+poslední 3 měsíce; nabízejí se i kalendářní roky, aktuální od května. Přepínač vyřadí z celé stránky Warhammer 40,000 a Age of Sigmar. Názvy her odkazují na jejich dashboardy
+a rozbalovací nabídka dashboardů má úvodní stránku jako první položku.
+
+Na webu je v kořeni domény. Zapíná se klíčem `"home"` na nejvyšší úrovni `dashboards.json`:
+`{"remote": "/www", "url": "https://example.com/", "description": {"en": "…", "cs": "…"}}` (`remote` je kořen webu na
+hostingu). `daily.py` ji pak po dashboardech znovu vytvoří v prvních 7 dnech měsíce (a po změně kódu nebo s
+`--only landing`), nahraje ji `publish.py landing`, rozbalovací nabídka dashboardů na webu na ni odkazuje a přidá se
+do sitemap s `<lastmod>` = dnem posledního přepočtu.
 
 ## Jak se počítají statistiky
 
@@ -548,9 +563,6 @@ detaily, třeba decklisty), přegeneruje dashboard (od `start` do dneška) do `d
   `common/`, `favicon.ico` přímo do něj (kořen domény); nahrávají se jen při změně (`data/published/_shared.json`)
   a nahraný `index.html` na ně odkazuje relativně (`../common/echarts.min.js`). Lokální složka zůstává úplný
   dashboard, který jde otevřít offline.
-- `web/.htaccess` (nahrává se ručně do kořene webu) přesměruje kořen (302) na naposledy navštívený dashboard – ten si
-  svůj adresář ukládá do cookie `last_dashboard` – a bez platné cookie na Warhammer 40,000. Adresář nového dashboardu
-  je potřeba doplnit do jeho seznamu.
 - `robots.txt` (povolí všechny roboty, odkaz na sitemap) a `sitemap.xml` (`url` všech dashboardů z `dashboards.json`
   se stejným nadřazeným adresářem, `<lastmod>` = den posledního vygenerování podle jeho lokálního `about.json`) se
   vytvoří z `dashboards.json` při každém uploadu a nahrají se do kořene webu jako `favicon.ico` – jen když se změnily.
