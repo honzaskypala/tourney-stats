@@ -46,6 +46,10 @@
   const state = { period: "3m", small: false, perCapita: false, falling: false, tilePerCapita: false };
   // the months of the selected period, of the periods it is compared with and of the trend line
   function windows() {
+    if (state.period === "all") {   // everything: there is no period to compare with (`ago` is null)
+      const cur = monthRange(D.meta.start.slice(0, 7), END);
+      return { cur, ago: null, prev: null, trend: cur };
+    }
     if (state.period === "3m") {
       const cur = monthRange(addMonths(END, -2), END);
       return { cur, ago: cur.map((k) => addMonths(k, -12)), prev: cur.map((k) => addMonths(k, -3)), trend: monthRange(addMonths(END, -14), END) };
@@ -93,18 +97,24 @@
   // one comparison table; `val` makes the number from the sums of a window of months
   function compare(el, head, val, w) {
     const row = (games, name) => {
-      const cur = sum(games, w.cur), ago = sum(games, w.ago), prev = w.prev && sum(games, w.prev);
-      return { name, cur, ago, prev, v: val(cur, w.cur), a: val(ago, w.ago), p: prev && val(prev, w.prev),
-        trend: w.trend.map((k) => { const m = [addMonths(k, -2), addMonths(k, -1), k]; return val(sum(games, m), m); }) };
+      // over everything a game counts only from its first month, not from the oldest game's
+      const first = games.flatMap((g) => Object.keys(g.months)).sort()[0];
+      const since = (months) => (w.ago ? months : months.filter((k) => k >= first));
+      const cur = sum(games, w.cur), ago = w.ago && sum(games, w.ago), prev = w.prev && sum(games, w.prev);
+      return { name, cur, ago, prev, v: val(cur, since(w.cur)), a: ago && val(ago, w.ago), p: prev && val(prev, w.prev),
+        trend: since(w.trend).map((k) => { const m = [addMonths(k, -2), addMonths(k, -1), k]; return val(sum(games, m), m); }) };
     };
     const games = shownGames();
-    const rows = games.map((g) => ({ ...row([g], gameName(g)), game: true })).filter((r) => r.cur.e || r.ago.e || (r.prev && r.prev.e))
+    const rows = games.map((g) => ({ ...row([g], gameName(g)), game: true })).filter((r) => r.cur.e || (r.ago && r.ago.e) || (r.prev && r.prev.e))
       .sort((a, b) => b.cur.e - a.cur.e);
-    const low = (r) => (r.game && (r.cur.e < 6 || r.ago.e < 6) ? '<span class="lp-flat">*</span>' : "");
+    const low = (r) => (r.game && (r.cur.e < 6 || (r.ago && r.ago.e < 6)) ? '<span class="lp-flat">*</span>' : "");
     const sub = (text, months) => `${text}<br><span class="lp-flat lp-long">${rangeLabel(months)}</span>`;
-    const cols = [{ t: t("lpGame"), f: (r) => r.name }, { t: sub(both(head, t("lpNow")), w.cur), num: 1, f: (r) => value(r.v) + low(r) },
-      { t: sub(t(w.prev ? "lpSameLastYear" : "lpYearBefore"), w.ago), num: 1, wide: 1, f: (r) => value(r.a) },
-      { t: both(t("lpYoY"), t("lpYoYShort")), num: 1, f: (r) => change(r.v, r.a) }];
+    const cols = [{ t: t("lpGame"), f: (r) => r.name },
+      { t: sub(both(head, w.ago ? t("lpNow") : t("allYears")), w.cur), num: 1, f: (r) => value(r.v) + low(r) }];
+    if (w.ago) {
+      cols.push({ t: sub(t(w.prev ? "lpSameLastYear" : "lpYearBefore"), w.ago), num: 1, wide: 1, f: (r) => value(r.a) },
+        { t: both(t("lpYoY"), t("lpYoYShort")), num: 1, f: (r) => change(r.v, r.a) });
+    }
     if (w.prev) {
       cols.push({ t: sub(t("lpPrevious"), w.prev), num: 1, wide: 1, f: (r) => value(r.p) }, { t: both(t("lpVsPrevious"), t("lpVsPreviousShort")), num: 1, f: (r) => change(r.v, r.p) });
     }
@@ -128,12 +138,12 @@
   // the game whose events grew (or fell) most against a year before; games with few events would only show noise
   const GROWTH_MIN_EVENTS = 20;
   function growthTile(w) {
-    const found = shownGames().map((g) => ({ g, e: sum([g], w.cur).e, a: sum([g], w.ago).e }))
+    const found = shownGames().map((g) => ({ g, e: sum([g], w.cur).e, a: w.ago ? sum([g], w.ago).e : 0 }))
       .filter((x) => x.e >= GROWTH_MIN_EVENTS && x.a >= GROWTH_MIN_EVENTS)
       .map((x) => ({ ...x, d: growth(x.e, x.a) }))
       .sort((a, b) => (state.falling ? a.d - b.d : b.d - a.d))[0];
     return tile(C.cat[4], t(state.falling ? "lpTileFalling" : "lpTileGrowing"), found ? signed(found.d) : "–",
-      found ? [esc(found.g.name), plural("eventsN", found.e, nf.format(found.e))] : [""],
+      found ? [esc(found.g.name), plural("eventsN", found.e, nf.format(found.e))] : [w.ago ? "" : t("lpTileNoCompare")],
       { toggle: "falling", hint: "lpTileToggle", short: t(state.falling ? "lpTileFallingShort" : "lpTileGrowingShort") });
   }
   // share of events per source in the selected period, as the dashboards' Sources tile
@@ -165,7 +175,7 @@
       { toggle: "tilePerCapita", hint: "lpTileCountriesToggle" });
   }
   function renderTiles(w, countries) {
-    const cur = sum(shownGames(), w.cur), ago = sum(shownGames(), w.ago);
+    const cur = sum(shownGames(), w.cur), ago = w.ago ? sum(shownGames(), w.ago) : { e: 0, p: 0, k: 0 };
     const avg = (s) => (s.k ? s.p / s.k : null);
     const counts = sourceCounts(w);
     if (charts["src-donut"]) { charts["src-donut"].dispose(); delete charts["src-donut"]; }   // the element is replaced
@@ -207,7 +217,7 @@
   };
   // share of the games (key: "e" events, "p" players) now and a year before: two pies and a table
   function shares(kind, key, w) {
-    const rows = shownGames().map((g) => ({ g, now: sum([g], w.cur)[key], ago: sum([g], w.ago)[key] })).filter((r) => r.now || r.ago).sort((a, b) => b.now - a.now);
+    const rows = shownGames().map((g) => ({ g, now: sum([g], w.cur)[key], ago: w.ago ? sum([g], w.ago)[key] : 0 })).filter((r) => r.now || r.ago).sort((a, b) => b.now - a.now);
     const total = (k) => rows.reduce((s, r) => s + r[k], 0);
     const now = total("now"), ago = total("ago");
     const radius = $(`lp-pie-${kind}`).clientWidth < 420 ? ["24%", "46%"] : ["34%", "68%"];
@@ -218,9 +228,11 @@
     const title = (x, months, sumOf) => ({ text: `${rangeLabel(months)}\n${nf.format(sumOf)}`, left: x, top: 0, textAlign: "center",
       textStyle: { color: C.ink2, fontSize: 12.5, fontWeight: 400, lineHeight: 17 } });
     chart(`lp-pie-${kind}`).setOption({ animation: false, tooltip: { ...tooltip(), trigger: "item" },
-      title: [title("25%", w.cur, now), title("75%", w.ago, ago)], series: [pie("now", "25%", w.cur, now), pie("ago", "75%", w.ago, ago)] }, true);
-    table($(`lp-share-${kind}`), [{ t: t("lpGame"), f: (r) => gameName(r.g) }, { t: t("lpNow"), num: 1, f: (r) => pct(r.now, now) },
-      { t: both(t("lpAgo"), String(+w.ago[w.ago.length - 1].slice(0, 4))), num: 1, f: (r) => pct(r.ago, ago) }], rows);
+      title: w.ago ? [title("25%", w.cur, now), title("75%", w.ago, ago)] : [title("50%", w.cur, now)],
+      series: w.ago ? [pie("now", "25%", w.cur, now), pie("ago", "75%", w.ago, ago)] : [pie("now", "50%", w.cur, now)] }, true);
+    const cols = [{ t: t("lpGame"), f: (r) => gameName(r.g) }, { t: w.ago ? t("lpNow") : t("allYears"), num: 1, f: (r) => pct(r.now, now) }];
+    if (w.ago) cols.push({ t: both(t("lpAgo"), String(+w.ago[w.ago.length - 1].slice(0, 4))), num: 1, f: (r) => pct(r.ago, ago) });
+    table($(`lp-share-${kind}`), cols, rows);
   }
 
   // ------------------------------------------------------------------ countries
@@ -303,7 +315,7 @@
   function renderPeriods() {
     const button = (p, text) => `<button type="button" data-p="${p}" class="${state.period === p ? "on" : ""}">${esc(text)}</button>`;
     const recent = YEARS.slice(0, 3), older = YEARS.slice(3);
-    $("years").innerHTML = button("3m", plural("lastMonthsN", 3, "3")) + recent.map((y) => button(y, y)).join("")
+    $("years").innerHTML = button("all", t("allYears")) + button("3m", plural("lastMonthsN", 3, "3")) + recent.map((y) => button(y, y)).join("")
       + (older.length ? `<select class="older ${older.includes(state.period) ? "on" : ""}"><option value="" disabled ${older.includes(state.period) ? "" : "selected"}>${esc(t("olderYears"))}</option>`
         + `${older.map((y) => `<option value="${y}" ${state.period === y ? "selected" : ""}>${y}</option>`).join("")}</select>` : "");
   }
@@ -357,7 +369,7 @@
     $("dash-btn").addEventListener("click", () => toggleDashMenu($("dash-btn").getAttribute("aria-expanded") !== "true"));
     document.addEventListener("click", (e) => { if (!e.target.closest("#switch-dash")) toggleDashMenu(false); });
     const hash = location.hash.slice(1).split("&");
-    const year = hash.map((x) => x.replace(/^p=/, "")).find((x) => YEARS.includes(x));
+    const year = hash.map((x) => x.replace(/^p=/, "")).find((x) => x === "all" || YEARS.includes(x));
     if (year) state.period = year;
     state.small = hash.includes("small");
     $("years").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { state.period = b.dataset.p; render(); } });
