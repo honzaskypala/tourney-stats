@@ -10,7 +10,8 @@ import publish
 
 
 def _data(rows):
-    return {"events": {"date": [r[0] for r in rows], "country": [r[1] for r in rows], "players": [r[2] for r in rows]},
+    return {"events": {"date": [r[0] for r in rows], "country": [r[1] for r in rows], "players": [r[2] for r in rows],
+                       "src": [0] * len(rows)},
             "countries": {"CZ": ["Česko", "Czechia", "EU", 10.9]}, "continents": {"EU": ["Evropa", "Europe"]},
             "sources": ["Best Coast Pairings"], "sourcesShort": ["BCP"], "meta": {"game": "Game"}}
 
@@ -28,6 +29,7 @@ def test_collect_sums_games_and_countries():
     assert data["games"][0]["months"] == {"2026-11": [2, 8, 1]}          # December is not complete
     assert data["games"][0]["geo"]["2026-11"]["CZ"] == [2, 8, 1] and data["games"][1]["geo"]["2025-03"]["CZ"] == [1, 4, 1]
     assert data["sources"] == ["Best Coast Pairings"] and data["sourcesShort"] == ["BCP"]
+    assert data["games"][0]["src"] == {"2026-11": [2]}
 
 
 def test_footer_lists_the_marks_of_all_games_once():

@@ -42,27 +42,32 @@ def dashboard_slugs(config, root):
 
 def collect(dashboards, end):
     """The page's data from `dashboards` – (slug, name, TOURNEY_DATA) – up to the day `end` (ISO date).
-    Every count is [events, players, events with a known number of players]."""
+    Every count is [events, players, events with a known number of players]; "src" has the events of each source
+    (in the order of "sources") per month."""
     games, countries, continents, sources, first = [], {}, {}, {}, end
     for slug, name, data in dashboards:
         events = data["events"]
         months = collections.defaultdict(lambda: [0, 0, 0])
         geo = collections.defaultdict(lambda: collections.defaultdict(lambda: [0, 0, 0]))   # month -> country
-        for date, country, players in zip(events["date"], events["country"], events["players"]):
+        by_source = collections.defaultdict(collections.Counter)   # month -> source name
+        for date, country, players, src in zip(events["date"], events["country"], events["players"], events["src"]):
             if date > end:
                 continue
             first = min(first, date)
+            by_source[date[:7]][data["sources"][src]] += 1
             for count in (months[date[:7]], geo[date[:7]][country]):
                 count[0] += 1
                 if players:
                     count[1] += players
                     count[2] += 1
-        games.append({"key": slug, "name": name, "months": dict(months), "geo": geo})
+        games.append({"key": slug, "name": name, "months": dict(months), "geo": geo, "src": by_source})
         countries.update(data["countries"])
         continents.update(data["continents"])
         for long, short in zip(data["sources"], data.get("sourcesShort") or data["sources"]):
             sources[long] = short
     names = sorted(sources)
+    for game in games:
+        game["src"] = {month: [counts[n] for n in names] for month, counts in game["src"].items()}
     return {"meta": {"start": first, "end": end}, "sources": names, "sourcesShort": [sources[n] for n in names],
             "countries": countries, "continents": continents, "games": games}
 

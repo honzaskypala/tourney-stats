@@ -272,6 +272,8 @@ Middle-earth SBG emerald, The Old World indigo (only these exact game names; oth
 listed in `dashboards.json` (without the file: of all of them). It compares the games: events per month, players per
 event, each game's share of events and players, and a world map and table of countries. Only whole calendar months
 are counted. The default period is the last 3 months; calendar years are offered too, the current one from May.
+Tiles at the top sum the period up: events, players, players per event, countries (the top two; on click per million inhabitants), the game growing (on click:
+falling) most year on year – among games with at least 20 events in both periods – and the data sources.
 A switch leaves out Warhammer 40,000 and Age of Sigmar from the whole page.
 The games' names link to their dashboards, and the dashboards' drop-down gets the landing page as its first item.
 

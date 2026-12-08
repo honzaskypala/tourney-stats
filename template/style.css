@@ -435,3 +435,6 @@ tr.lp-total td { font-weight: 700; border-top: 1px solid var(--ink-2); }
 }
 .lp-heat { display: inline-block; min-width: 64px; padding: 1px 8px; border-radius: 4px;
   background: color-mix(in srgb, var(--c2) var(--heat), transparent); }
+/* the landing page's tiles: a title and a value never break, long country and game names wrap */
+.lp-tiles .name, .lp-tiles .val { white-space: nowrap; }
+.lp-tiles .sub span { white-space: normal; }

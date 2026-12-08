@@ -265,7 +265,9 @@ Middle-earth SBG smaragdová, The Old World indigová (jen tyto přesné názvy 
 `python3 landing.py` vytvoří „Warhammer statistiky“ do `dashboards/landing/` z `data.js` dashboardů uvedených
 v `dashboards.json` (bez tohoto souboru ze všech). Porovnává hry: turnaje za měsíc, hráče na turnaj, podíl her na
 turnajích a hráčích a mapu světa s tabulkou zemí. Počítají se jen celé kalendářní měsíce. Výchozí období jsou
-poslední 3 měsíce; nabízejí se i kalendářní roky, aktuální od května. Přepínač vyřadí z celé stránky Warhammer 40,000 a Age of Sigmar. Názvy her odkazují na jejich dashboardy
+poslední 3 měsíce; nabízejí se i kalendářní roky, aktuální od května. Dlaždice nahoře shrnují období: turnaje, hráče, hráče na turnaj, země (dvě první, po kliknutí na milion obyvatel),
+meziročně nejvíc rostoucí (po kliknutí klesající) hru – z her s aspoň 20 turnaji v obou obdobích – a zdroje dat.
+Přepínač vyřadí z celé stránky Warhammer 40,000 a Age of Sigmar. Názvy her odkazují na jejich dashboardy
 a rozbalovací nabídka dashboardů má úvodní stránku jako první položku.
 
 Na webu je v kořeni domény. Zapíná se klíčem `"home"` na nejvyšší úrovni `dashboards.json`:

@@ -11,7 +11,8 @@
   const C = {};
   function readColors() {
     Object.assign(C, { ink: css("--ink"), ink2: css("--ink-2"), edge: css("--panel-edge"), panel: css("--panel"),
-      blue: css("--c2"), accent: css("--accent"), other: css("--other"), tooltipBg: css("--tooltip-bg") });
+      blue: css("--c2"), accent: css("--accent"), other: css("--other"), tooltipBg: css("--tooltip-bg"),
+      cat: ["--c1", "--c2", "--c3", "--c4", "--c5"].map(css) });
   }
   const GAME_COLORS = { "warhammer-40000": "#d9480f", "age-of-sigmar": "#1c7ed6", "age-of-sigmar-spearhead": "#15aabf",
     "kill-team": "#2f9e44", "warhammer-underworlds": "#7048e8", "the-old-world": "#c2255c", "middle-earth": "#f59f00",
@@ -42,7 +43,7 @@
     }
     return out;
   })();
-  const state = { period: "3m", small: false, perCapita: false };
+  const state = { period: "3m", small: false, perCapita: false, falling: false, tilePerCapita: false };
   // the months of the selected period, of the periods it is compared with and of the trend line
   function windows() {
     if (state.period === "3m") {
@@ -109,6 +110,90 @@
     }
     cols.push({ t: t("lpTrend"), num: 1, wide: 1, f: (r) => spark(r.trend) });
     table(el, cols, rows, row(games, t(state.small ? "lpTotal" : "lpAllGames")));
+  }
+
+  // ------------------------------------------------------------------ tiles
+  // as the dashboards' tiles (app.js): `name` / `short` for phones, the value, one or two lines below
+  function tile(color, name, val, subs, extra = {}) {
+    const title = extra.short ? `<span class="long">${esc(name)}</span><span class="short">${esc(extra.short)}</span>` : esc(name);
+    return `<div class="tile${extra.toggle ? " toggle" : ""}"${extra.toggle ? ` data-toggle="${extra.toggle}" title="${esc(t(extra.hint))}"` : ""} style="--tc:${color}">`
+      + `<div class="row"><span class="name">${title}${extra.toggle ? '<span class="flip">⇄</span>' : ""}</span>`
+      // thousands separators (cs: no-break space) get a span so phones can narrow them
+      + `<span class="val">${val.replace(/[\u00a0\u202f]/g, '<span class="ts">$&</span>')}</span></div>`
+      + `<div class="sub stack">${subs.map((s) => `<span>${s}</span>`).join("")}</div></div>`;
+  }
+  const signed = (d) => `${d > 0 ? "+" : d < 0 ? "−" : ""}${nf.format(Math.abs(d))} %`;
+  const growth = (a, b) => Math.round(((a - b) / b) * 100);
+  const yoy = (a, b) => (b ? t("lpTileYoY", { c: signed(growth(a, b)) }) : "");
+  // the game whose events grew (or fell) most against a year before; games with few events would only show noise
+  const GROWTH_MIN_EVENTS = 20;
+  function growthTile(w) {
+    const found = shownGames().map((g) => ({ g, e: sum([g], w.cur).e, a: sum([g], w.ago).e }))
+      .filter((x) => x.e >= GROWTH_MIN_EVENTS && x.a >= GROWTH_MIN_EVENTS)
+      .map((x) => ({ ...x, d: growth(x.e, x.a) }))
+      .sort((a, b) => (state.falling ? a.d - b.d : b.d - a.d))[0];
+    return tile(C.cat[4], t(state.falling ? "lpTileFalling" : "lpTileGrowing"), found ? signed(found.d) : "–",
+      found ? [esc(found.g.name), plural("eventsN", found.e, nf.format(found.e))] : [""],
+      { toggle: "falling", hint: "lpTileToggle", short: t(state.falling ? "lpTileFallingShort" : "lpTileGrowingShort") });
+  }
+  // share of events per source in the selected period, as the dashboards' Sources tile
+  const srcColor = (i) => C.cat[i % 5];
+  function sourceCounts(w) {
+    const counts = D.sources.map(() => 0);
+    for (const g of shownGames()) for (const m of w.cur) (g.src[m] || []).forEach((n, i) => { counts[i] += n; });
+    return counts;
+  }
+  function sourcesTile(counts) {
+    const total = counts.reduce((a, b) => a + b, 0) || 1;
+    const shown = D.sources.map((s, i) => i).filter((i) => counts[i] > 0).sort((a, b) => counts[b] - counts[a]);
+    const share = (n) => (Math.round((100 * n) / total) ? nf.format(Math.round((100 * n) / total)) : "&lt;\u00a01");
+    const legend = shown.map((i) => `<span title="${esc(D.sources[i])}: ${nf.format(counts[i])}"><i class="sw" style="background:${srcColor(i)}"></i>`
+      + `${esc(D.sourcesShort[i])} ${share(counts[i])} %</span>`).join("");
+    return `<div class="tile tile-sources" style="--tc:${C.other}"><div class="row"><span class="name">${esc(t("tileSources"))}</span>`
+      + `<span class="val">${nf.format(shown.length)}</span></div>`
+      + `<div class="src-body"><div class="src-donut" id="src-donut"></div><div class="src-legend">${legend}</div></div></div>`;
+  }
+  // the two countries with the most events, on click with the most events per million inhabitants (as in the map)
+  function countriesTile(countries, events) {
+    const perMillion = (r) => r.e / popOf(r.iso);
+    const top = state.tilePerCapita
+      ? countries.filter((r) => perCapitaOk(r.iso, r.e)).sort((a, b) => perMillion(b) - perMillion(a))
+      : countries;
+    const lines = top.slice(0, 2).map((r) => `${esc(countryName(r.iso))} ${(state.tilePerCapita
+      ? t("lpTilePerMillion", { n: nf1.format(perMillion(r)) }) : pct(r.e, events)).replace(/ /g, "\u00a0")}`);
+    return tile(C.cat[3], t("tileCountries"), nf.format(countries.length), lines,
+      { toggle: "tilePerCapita", hint: "lpTileCountriesToggle" });
+  }
+  function renderTiles(w, countries) {
+    const cur = sum(shownGames(), w.cur), ago = sum(shownGames(), w.ago);
+    const avg = (s) => (s.k ? s.p / s.k : null);
+    const counts = sourceCounts(w);
+    if (charts["src-donut"]) { charts["src-donut"].dispose(); delete charts["src-donut"]; }   // the element is replaced
+    $("tiles").innerHTML = [
+      tile(C.cat[1], t("tileEvents"), nf.format(cur.e), [yoy(cur.e, ago.e)]),
+      tile(C.cat[0], t("tileAttendance"), nf.format(cur.p), [yoy(cur.p, ago.p)], { short: t("tileAttendanceShort") }),
+      tile(C.cat[2], t("tileAvg"), avg(cur) ? nf1.format(avg(cur)) : "–",
+        [avg(ago) ? t("lpTileAgo", { v: nf1.format(avg(ago)) }) : ""], { short: t("tileAvgShort") }),
+      countriesTile(countries, cur.e),
+      growthTile(w),
+      sourcesTile(counts),
+    ].join("");
+    fitTiles();
+    chart("src-donut").setOption({
+      animation: false,
+      tooltip: { ...tooltip(), trigger: "item", formatter: (p) => `${esc(p.name)}<br>${nf.format(p.value)} (${nf1.format(p.percent)} %)` },
+      series: [{ type: "pie", radius: ["48%", "88%"], label: { show: false }, labelLine: { show: false }, emphasis: { scaleSize: 3 },
+        itemStyle: { borderColor: C.panel, borderWidth: 2 },
+        data: D.sources.map((s, i) => ({ name: s, value: counts[i], itemStyle: { color: srcColor(i) } })).filter((x) => x.value) }],
+    }, true);
+  }
+  // a value that does not fit beside the tile name makes the tile look as on phones (as in the dashboards)
+  function fitTiles() {
+    document.querySelectorAll("#tiles .tile").forEach((el) => {
+      el.classList.remove("tighter");
+      const row = el.querySelector(".row");
+      if (row.scrollWidth > row.clientWidth + 1) el.classList.add("tighter");
+    });
   }
 
   // ------------------------------------------------------------------ charts
@@ -236,6 +321,7 @@
     shares("players", "p", w);
     $("lp-map-mode").querySelectorAll("button").forEach((b) => b.classList.toggle("on", (b.dataset.m === "pc") === state.perCapita));
     const rows = countryRows(w.cur);
+    renderTiles(w, rows);
     renderMap(rows);
     renderCountries(rows);
     Object.values(charts).forEach((c) => c.resize());
@@ -276,6 +362,7 @@
     state.small = hash.includes("small");
     $("years").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { state.period = b.dataset.p; render(); } });
     $("years").addEventListener("change", (e) => { state.period = e.target.value; render(); });
+    $("tiles").addEventListener("click", (e) => { const el = e.target.closest(".tile.toggle"); if (el) { state[el.dataset.toggle] = !state[el.dataset.toggle]; render(); } });
     $("no-big").addEventListener("click", () => { state.small = !state.small; render(); });
     $("lp-map-mode").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { state.perCapita = b.dataset.m === "pc"; render(); } });
     // a plain wheel scrolls the page, with Ctrl / Cmd it zooms the map (as in the dashboards)
