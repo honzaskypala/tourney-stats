@@ -140,6 +140,10 @@ def test_text_town():
     # towns named by the NAS log of 2026-12-07: a hyphen written with spaces ("Skarżysko - Kamienna") is one town
     assert c._city_position(("PL", c._town_key("Skarżysko - Kamienna"))) == (51.116, 20.867)
     assert c._city_position(("FR", c._town_key("Petit-Caux"))) == (49.957, 1.223)
+    # towns named by the NAS log of 2026-12-09
+    assert c._city_position(("PL", c._town_key("Będzin"))) == (50.330, 19.130)
+    assert c._city_position(("PL", c._town_key("Jastrzębie-Zdrój"))) == (49.960, 18.570)
+    assert c._city_position(("FR", c._town_key("Loos"))) == (50.613, 3.014)
     # ISO 3166-2 region codes give their country: "SE-Z" is Jämtland, Sweden (2026-12-04)
     assert c.lookup("SE-Z") == "SE" and c.lookup("GB-WLS") == "GB" and c.lookup("Sweden") == "SE"
     assert c.lookup("Foo-Bar") is None

@@ -544,6 +544,11 @@ CITY_COORDS = {
     ("FR", "pantin"): (48.895, 2.408),
     # 2026-12-07: from the NAS generator's "towns without coordinates" list (searched; the town centre)
     ("FR", "petit caux"): (49.957, 1.223), ("PL", "skarzysko kamienna"): (51.116, 20.867),
+    # 2026-12-09: from the NAS generator's "towns without coordinates" lists (searched; town centres). Left out, because
+    # ambiguous or not found: Kozy, Budzyń, Dargomyśl, Pleśna, Neuvic, Saint-Pierre-d'Entremont, Asnières, Altensteig,
+    # Schönwalde (Wandlitz), Rammstein, Świnoujście, Bukowno, AT Boskovice / Brünn / Brun (the country is wrong, not the town)
+    ("PL", "konin"): (52.220, 18.250), ("PL", "bedzin"): (50.330, 19.130), ("PL", "jastrzebie zdroj"): (49.960, 18.570),
+    ("FR", "loos"): (50.613, 3.014),
 }
 
 
