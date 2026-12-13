@@ -432,8 +432,8 @@ Age of Sigmar, so that it uses the AoS events downloaded the same day.
 ### Kill Team Classified
 
 The **All / Classified / Declassified** switch on the Teams tab shows all teams, only Classified or only
-Declassified ones. Under Classified, wins, draws, losses and win rate count only games against Classified teams;
-Declassified teams always count every game.
+Declassified ones. Under Classified, wins, draws, losses and win rate count only games against teams that were
+Classified on the event's day; Declassified teams always count every game.
 
 The list of Classified teams is taken by `generate.py` from the newest Approved Ops Tournament Companion PDF on
 Warhammer Community ([downloads](https://www.warhammer-community.com/en-gb/downloads/kill-team/)) on every run,
@@ -441,8 +441,14 @@ plus teams released after it (their rules published later on the same page, or a
 that is popular at once) – so it follows the rotation without changes to the code. Without internet access the
 last downloaded list (`data/kt_classified.json`) is used.
 
+Teams rotate out (become Declassified) only with a new Approved Ops release. When a team drops off a new PDF,
+`generate.py` (and the daily run) records in the database (table `kt_rotations`) that it is Declassified since the
+PDF's release day – nothing in the code has to change with the next release. The starting state (the rotations of
+10 November 2025 and 9 December 2026) is in `games/kt_classified.py` (`ROTATIONS`).
+
 Classified tournaments (only Classified teams allowed) are recognised from the event's name and description, or as
-Declassified when at least two players used Declassified teams; the Events tab shows them in "Events by format".
+Declassified when at least two players used teams that were Declassified on the event's day; the Events tab shows
+them in "Events by format". Events before Kill Team 2024 (5 October 2024) have no format – Classified did not exist.
 
 ### Nemesis decks (Warhammer Underworlds)
 

@@ -153,7 +153,7 @@ def _game_parts(db, name):
     if kt_classified.applies(name):
         # the generator downloads it too (hashing the data below keeps the two calls 2 s apart);
         # read here first so that a new Classified list regenerates the dashboard
-        info = kt_classified.load(common.Client(delay=2)) or {}
+        info = kt_classified.load(db, common.Client(delay=2)) or {}
         parts["classified"] = _hash({k: v for k, v in info.items() if k != "checked"}).hexdigest()
     if wu_nemesis.applies(name):
         # new rules documents change the rolling periods offered (wu_news.py)

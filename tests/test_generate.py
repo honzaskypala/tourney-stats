@@ -1,6 +1,7 @@
 """Generator rules (generate.py): excluded events, leagues, rounds, Grand Tournaments, duplicates, factions."""
 import os
 import re
+import types
 
 import generate
 
@@ -298,15 +299,19 @@ def test_faction_merge():
 
 
 def test_vs_classified():
-    classified = lambda k: k in ("kasrkin", "angels")                 # noqa: E731
-    events = [{"format": "classified"}, {"format": "declassified"}]
+    # opponents count when Classified on the event's day ("pathfinders" rotated out on 2025-11-10)
+    classified = types.SimpleNamespace(at=lambda k, day: k in ("kasrkin", "angels") or
+                                       (k == "pathfinders" and day < "2025-11-10"))
+    events = [{"format": "classified", "date": "2026-01-10"}, {"format": "declassified", "date": "2026-01-10"},
+              {"format": "declassified", "date": "2025-06-01"}]
     results = [
         dict(result("kasrkin", w=2, l=1), e=1, opp=[("angels", "w"), ("pathfinders", "w"), ("kasrkin", "l")]),
         dict(result("kasrkin", w=2, t=1), e=0),     # no opponents, Classified event: every game counts
         dict(result("kasrkin", w=2, t=1), e=1),     # no opponents elsewhere: none
+        dict(result("kasrkin", w=2, l=1), e=2, opp=[("angels", "w"), ("pathfinders", "w"), ("kasrkin", "l")]),
     ]
     out = generate.vs_classified(results, events, classified)
-    assert out == {"wc": [1, 2, 0], "tc": [0, 1, 0], "lc": [1, 0, 0]}, out
+    assert out == {"wc": [1, 2, 0, 2], "tc": [0, 1, 0, 0], "lc": [1, 0, 0, 1]}, out
 
 
 def test_nemesis_format_from_decklists():

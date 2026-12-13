@@ -18,12 +18,20 @@ released after the PDF are Classified too. So a team is Classified when
      after the PDF was last updated and became popular at once – a new release whose rules
      are not on the downloads page.
 
-`load(client)` downloads the list (one API call, plus the PDF only when it changed) and keeps
+Teams rotate out (become Declassified) only with a new Approved Ops companion, and none has come back
+so far. A team's status on an event's day (`Classified.at`) uses the day it rotated out: `ROTATIONS`
+(the starting state, written by hand) and the rotations `load` notices itself when a team drops off a new
+companion's list – recorded in the database (table `kt_rotations`) with the new companion's update day, so
+nothing has to be written by hand when the next companion comes out. Before the 2024 edition (`EDITION_START`)
+there were no Classified teams.
+
+`load(db, client)` downloads the list (one API call, plus the PDF only when it changed) and keeps
 it in data/kt_classified.json, which is used when the site cannot be reached.
 
-`detect_format(event, classified)` tells a Classified tournament (only Classified teams allowed)
-from a Declassified one (all teams allowed) by the event's name and description, and by the
-teams played (a Declassified team cannot play in a Classified tournament).
+`detect_format(name, description, teams, date, classified)` tells a Classified tournament (only Classified
+teams allowed) from a Declassified one (all teams allowed) by the event's name and description, and by the
+teams played (a team Declassified on the event's day cannot play in a Classified tournament). Events before
+the 2024 edition have no format.
 """
 import datetime as dt
 import io
@@ -42,8 +50,25 @@ COMPANION = re.compile(r"approved\s+ops.*tournament\s+companion", re.I)
 NEW_TEAM_MIN_ENTRIES = 20
 # … and only when the data starts at least this long before the PDF (otherwise every team looks new)
 NEW_TEAM_DATA_BEFORE_DAYS = 90
-# an event whose text says nothing is Declassified when at least this many players used Declassified teams
+# an event whose text says nothing is Declassified when at least this many players used teams Declassified that day
 DECLASSIFIED_TEAMS_MIN = 2
+# Kill Team 2024 edition (Hivestorm): the Classified format exists from this day
+EDITION_START = "2024-10-05"
+# Teams that rotated out before the rotations were recorded automatically (the starting state; later ones are in the
+# database table kt_rotations): (first day they are Declassified, companion, teams). Only the teams that had 3rd
+# edition rules and were Classified before; teams never on the list (2021 edition names) are always Declassified.
+ROTATIONS = [
+    # Approved Ops 2025 (September 2025): Octarius season teams "will no longer be Classified following the World
+    # Championships of Warhammer in November 2025" (6–9 November 2025); the January 2026 update no longer lists them
+    ("2025-11-10", "Approved Ops 2025", ["Kommandos", "Novitiates", "Pathfinders", "Blooded", "Warpcoven",
+                                         "Gellerpox Infected", "Corsair Voidscarred", "Void-Dancer Troupe",
+                                         "Hunter Clade", "Legionaries", "Phobos Strike Team", "Wyrmblade",
+                                         "Elucidian Starstriders", "Death Korps"]),
+    # Approved Ops 2026 (published 9 December 2026): Gallowdark season teams are no longer listed
+    ("2026-12-09", "Approved Ops 2026", ["Imperial Navy Breachers", "Kasrkin", "Hierotek Circle", "Fellgor Ravagers",
+                                         "Hand of the Archon", "Exaction Squad", "Hearthkyn Salvagers",
+                                         "Farstalker Kinband"]),
+]
 
 
 def applies(game_name):
@@ -68,25 +93,30 @@ def _classified_page(pdf_bytes):
     return "".join(p for p in pages if "CLASSIFIEDROTATION" in p)
 
 
-def load(client=None):
+def load(db, client=None):
     """The Classified list: {"companion": {title, file, updated}, "page": letters, "releases": [{title, created}],
-    "checked": date}. Downloaded when possible, otherwise taken from the cache (None without a cache)."""
+    "checked": date, "rotated": {letters: day}}. Downloaded when possible, otherwise taken from the cache (None
+    without a cache). Teams that dropped off since the cached list are recorded in `db` (kt_rotations) first;
+    "rotated" holds every rotation recorded there."""
     cache = None
     if os.path.exists(CACHE):
         with open(CACHE, encoding="utf-8") as fh:
             cache = json.load(fh)
+        cache.pop("rotated", None)      # kept in the cache by an older version; the database has them now
     try:
         info = _download(client or common.Client(), cache)
+        # into the database before the cache moves on to the new list: otherwise the change would be lost
+        record_rotations(db, rotated_out(cache, info), info["companion"]["title"])
         os.makedirs(os.path.dirname(CACHE), exist_ok=True)
         with open(CACHE, "w", encoding="utf-8") as fh:
             json.dump(info, fh, ensure_ascii=False, indent=1)
-        return info
     except Exception as e:  # noqa: BLE001 – any failure: fall back to the last list we have
-        if cache:
-            print(f"  ! Kill Team Classified list could not be updated ({e}) – using the one from {cache['checked']}")
-            return cache
-        print(f"  ! Kill Team Classified list could not be downloaded ({e}) – Classified statistics are left out")
-        return None
+        if not cache:
+            print(f"  ! Kill Team Classified list could not be downloaded ({e}) – Classified statistics are left out")
+            return None
+        print(f"  ! Kill Team Classified list could not be updated ({e}) – using the one from {cache['checked']}")
+        info = cache
+    return dict(info, rotated=recorded_rotations(db))
 
 
 def _download(client, cache):
@@ -112,6 +142,31 @@ def _download(client, cache):
     return {"companion": companion, "page": page, "releases": releases, "checked": dt.date.today().isoformat()}
 
 
+def rotated_out(old, new):
+    """The teams on the `old` PDF's list that the `new` list does not make Classified: {letters: the new
+    companion's update day} ({} when the companion did not change)."""
+    if not old or old.get("companion") == new["companion"]:
+        return {}
+    before, now = Classified(old), Classified(new)
+    # the PDF page has no separators between names: the candidates are the teams with published rules
+    return {k: new["companion"]["updated"] for k in sorted({_letters(r["title"]) for r in old.get("releases") or []})
+            if before.why(k) == "pdf" and not now(k)}
+
+
+def record_rotations(db, rotated, companion):
+    """Record the teams that rotated out ({letters: day}) in the database; a team recorded before keeps its day."""
+    for k, day in sorted(rotated.items()):
+        if db.execute("INSERT OR IGNORE INTO kt_rotations (team, day, companion, recorded_at) VALUES (?, ?, ?, ?)",
+                      (k, day, companion, common.now_iso())).rowcount:
+            print(f"  Kill Team: {k} is no longer Classified ({companion}) – Declassified since {day}")
+    db.commit()
+
+
+def recorded_rotations(db):
+    """{letters: the first day Declassified} of every rotation recorded in the database."""
+    return dict(db.execute("SELECT team, day FROM kt_rotations ORDER BY team"))
+
+
 class Classified:
     """Which kill teams are Classified, by the list from `load`."""
 
@@ -123,6 +178,11 @@ class Classified:
         self.new_releases = {_letters(r["title"]): r for r in info["releases"]
                              if r["created"] > self.since and _letters(r["title"]) not in self.page}
         self.from_data = set()      # added by new_in_data
+        # the first day each rotated-out team is Declassified: what load recorded, and ROTATIONS (the earlier day wins)
+        self.rotated = dict(info.get("rotated") or {})
+        for day, _, teams in ROTATIONS:
+            for t in teams:
+                self.rotated[_letters(t)] = min(day, self.rotated.get(_letters(t), day))
 
     def why(self, name):
         """"pdf", "release", "data" (Classified for that reason) or None (Declassified)."""
@@ -139,6 +199,21 @@ class Classified:
 
     def __call__(self, name):
         return self.why(name) is not None
+
+    def rotated_on(self, name):
+        """The first day a rotated-out team is Declassified, else None."""
+        k = _letters(name)
+        return next((d for r, d in self.rotated.items() if k and k.rstrip("S") == r.rstrip("S")), None)
+
+    def at(self, name, day):
+        """Was the team Classified on that day? Classified now, or rotated out after the day; never before the
+        2024 edition."""
+        if day < EDITION_START:
+            return False
+        if self(name):
+            return True
+        out = self.rotated_on(name)
+        return bool(out) and day < out
 
     def new_in_data(self, first_seen, entries, data_start):
         """Teams first played after the PDF and popular at once (≥ NEW_TEAM_MIN_ENTRIES entries) are probably
@@ -195,16 +270,18 @@ def _negated_open(text):
     return any(_negated(text, m) for m in _OPEN_WORD.finditer(text))
 
 
-def detect_format(name, description, team_names, classified):
-    """"classified", "declassified" or None for an event. Text first (a Declassified statement wins:
-    "Classified and Declassified teams allowed"), then the teams played: a Declassified team means the
-    event allowed all teams."""
+def detect_format(name, description, team_names, day, classified):
+    """"classified", "declassified" or None for an event on `day`. None before the 2024 edition (no Classified
+    format yet). Text first (a Declassified statement wins: "Classified and Declassified teams allowed"), then
+    the teams played: teams Declassified on the event's day mean the event allowed all teams."""
+    if day < EDITION_START:
+        return None
     text = f"{name}\n{description or ''}"
     if _open_signal(text):
         return "declassified"
     if _CLASSIFIED_NAME.search(name) or _CLASSIFIED.search(text) or _negated_open(text):
         return "classified"
     # one Declassified team may be a wrongly entered team (even World Championship qualifiers have one)
-    if classified and sum(1 for n in team_names if n and not classified(n)) >= DECLASSIFIED_TEAMS_MIN:
+    if classified and sum(1 for n in team_names if n and not classified.at(n, day)) >= DECLASSIFIED_TEAMS_MIN:
         return "declassified"
     return None

@@ -476,7 +476,8 @@ def event_format(e, rules):
     """(the event's format key or None, True when the decklists told it)."""
     game_formats = rules.game_formats
     if rules.kill_team:
-        fmt = kt_classified.detect_format(e["name"], e["description"], [r["fname"] for r in e["results"]], rules.classified)
+        fmt = kt_classified.detect_format(e["name"], e["description"], [r["fname"] for r in e["results"]], e["date"],
+                                          rules.classified)
     else:
         fmt = formats.detect(game_formats, e["name"], e["description"], e["date"], e["format_hint"]) if game_formats else None
     from_decks = False
@@ -547,13 +548,14 @@ def same_faction(results):
 
 
 def vs_classified(results, events, classified):
-    """Kill Team: wins / draws / losses of every result counting only games against Classified teams
-    (`wc`, `tc`, `lc`). Without per-game opponents (ChampionsHub, BCP events without pairings) all games
-    count in a Classified tournament (every opponent was Classified) and none elsewhere."""
+    """Kill Team: wins / draws / losses of every result counting only games against teams Classified on the
+    event's day (`wc`, `tc`, `lc`). Without per-game opponents (ChampionsHub, BCP events without pairings) all
+    games count in a Classified tournament (every opponent was Classified) and none elsewhere."""
     out = {"wc": [], "tc": [], "lc": []}
     for r in results:
         if r.get("opp") is not None:
-            games = [o for k, o in r["opp"] if k and classified(k)]
+            day = events[r["e"]]["date"]
+            games = [o for k, o in r["opp"] if k and classified.at(k, day)]
         elif events[r["e"]]["format"] == "classified":
             games = ["w"] * r["w"] + ["t"] * r["t"] + ["l"] * r["l"]
         else:
@@ -952,7 +954,7 @@ def write_index(out, meta, data):
 # The latest edition of a game: (applies(game name), release day, label = the edition's number – the dashboard
 # writes "4. edice" / "4th Edition" – or a fixed name)
 EDITIONS = [(wu_nemesis.applies, wu_nemesis.SECOND_EDITION, 2),                                      # Underworlds: Embergard
-            (kt_classified.applies, "2024-10-05", "KT24"),                                          # Kill Team: Hivestorm
+            (kt_classified.applies, kt_classified.EDITION_START, "KT24"),                            # Kill Team: Hivestorm
             (is_aos, "2024-07-13", 4),                                                                 # Age of Sigmar 4th
             (lambda n: common.norm(n) == "warhammer 40 000", "2026-06-20", 11),                      # Warhammer 40,000 11th
             (lambda n: common.norm(n) == "warcry", "2022-08-06", 2),                                   # Warcry: Heart of Ghur
@@ -1026,7 +1028,7 @@ def setup_game(db, args):
     g.kill_team = kt_classified.applies(g.name)
     g.classified = None
     if g.kill_team:
-        info = kt_classified.load(common.Client(delay=2))
+        info = kt_classified.load(db, common.Client(delay=2))
         g.classified = kt_classified.Classified(info) if info else None
     common.set_40k_aliases(common.is_40k(g.name))       # 40K's chapter aliases must not merge Horus Heresy legions
     g.faction_map = faction_map_of(g.name)

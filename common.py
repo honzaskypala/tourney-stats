@@ -169,6 +169,8 @@ CREATE TABLE IF NOT EXISTS event_extra (
 CREATE TABLE IF NOT EXISTS cards (
     edition INTEGER, code TEXT, name TEXT, type TEXT, deck TEXT, warband TEXT, fetched_at TEXT,
     PRIMARY KEY (edition, code));
+CREATE TABLE IF NOT EXISTS kt_rotations (
+    team TEXT PRIMARY KEY, day TEXT, companion TEXT, recorded_at TEXT);
 """
 
 

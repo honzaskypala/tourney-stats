@@ -423,8 +423,8 @@ Age of Sigmar, aby využil turnaje AoS stažené týž den.
 ### Kill Team Classified
 
 Přepínač **Všechny / Classified / Declassified** na záložce Týmy zobrazí všechny týmy, jen Classified nebo jen
-Declassified. U Classified se výhry, remízy, prohry a win rate počítají jen ze zápasů proti Classified týmům;
-Declassified týmy mají vždy všechny zápasy.
+Declassified. U Classified se výhry, remízy, prohry a win rate počítají jen ze zápasů proti týmům, které byly
+v den turnaje Classified; Declassified týmy mají vždy všechny zápasy.
 
 Seznam Classified týmů si `generate.py` při každém spuštění vezme z nejnovějšího PDF Approved Ops Tournament
 Companion na Warhammer Community ([downloads](https://www.warhammer-community.com/en-gb/downloads/kill-team/))
@@ -432,8 +432,14 @@ a přidá týmy vydané po něm (jejich pravidla vyšla na stejné stránce pozd
 se hned hodně hraje) – sleduje tak rotaci bez změny kódu. Bez internetu se použije naposledy stažený seznam
 (`data/kt_classified.json`).
 
+Týmy odrotují (stanou se Declassified) jen s novým vydáním Approved Ops. Když tým z nového PDF zmizí, zapíše si
+`generate.py` (i denní běh) do databáze (tabulka `kt_rotations`), že je od data vydání PDF Declassified – při
+dalším vydání se tedy nic v kódu měnit nemusí. Výchozí stav (rotace k 10. 11. 2025 a 9. 12. 2026) je v
+`games/kt_classified.py` (`ROTATIONS`).
+
 Classified turnaje (povolené jen Classified týmy) se poznají z názvu a popisu turnaje, případně jako Declassified,
-když aspoň dva hráči hráli Declassified tým; záložka Turnaje je ukazuje v panelu „Turnaje podle formátu“.
+když aspoň dva hráči hráli tým, který byl Declassified v den turnaje; záložka Turnaje je ukazuje v panelu „Turnaje
+podle formátu“. Turnaje před Kill Teamem 2024 (5. 10. 2024) formát nemají – Classified tehdy neexistoval.
 
 ### Nemesis decky (Warhammer Underworlds)
 
