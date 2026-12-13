@@ -1433,6 +1433,8 @@
   }
 
   function init() {
+    // Kill Team: the Formats notes (Overview, Events) add that Classified / Declassified exist only since KT 2024
+    if (M.onlyFormat === "Classified") document.querySelectorAll('[data-i18n="noteFormats"]').forEach((el) => { el.dataset.i18n = "noteFormatsKT"; });
     window.I18N.apply();
     const tint = GAME_TINT[M.game.toLowerCase().replace(/[^a-z0-9 ]/g, "").replace(/\s+/g, " ").trim()];
     if (tint) document.documentElement.dataset.game = tint;

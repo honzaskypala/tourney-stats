@@ -32,7 +32,8 @@ entered team – even World Championship qualifiers have one) on the event's day
 edition have no format at all (neither text nor teams). Formats "Classified"/"Declassified" are only
 named in `formats.py`. Sources give per-game opponents (`opp`: BCP pairings, New Recruit reports) and the
 generator writes `results.wc/tc/lc` = W/D/L only against teams Classified on the event's day (`vs_classified`; without
-opponents: all games at Classified tournaments, none elsewhere).
+opponents: all games at Classified tournaments, none elsewhere). The Formats panels (Overview, Events) of Kill Team
+have their own note (`noteFormatsKT`): the formats exist only since the 2024 edition.
 
 
 - Kill Team: the same switch as Všechny / Classified / Declassified (`meta.legalKind` = "classified",

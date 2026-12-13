@@ -74,6 +74,8 @@ window.I18N = (function () {
       excel: "Excel",
       total: "Total:", perMonth: "avg {n} / month", perMonthShort: "avg {n} / mo", formats: "Formats", eventsByFormat: "Events by format", eventsByFormatShort: "By format", thFormat: "Format", unknownFormat: "Unknown", thShareEvents: "Share",
       noteFormats: "The format is detected from the event name and description; events that do not mention a format are listed as Unknown.",
+      // Kill Team: the formats exist only since the 2024 edition (kt_classified.EDITION_START)
+      noteFormatsKT: "The format is detected from the event name and description; events that do not mention a format are listed as Unknown. The Classified and Declassified formats exist only since the Kill Team 2024 edition (5 October 2024); earlier events are Unknown.",
       gtOnly: "Grand Tournaments only", gtOnlyShort: "GT", gtOnlyHint: "Compute all statistics only from Grand Tournaments (16+ players, 4+ rounds)",
       gtTitle: "Grand Tournaments", gtTitleShort: "GT", gtShort: "GT", gtRow: "GT", gtOther: "Other events", thType: "Type",
       noteGt: "Grand Tournament = at least 16 players and at least 4 rounds played. Events whose number of rounds is not known (e.g. only the final standings were entered) count as other events.",
@@ -178,6 +180,7 @@ window.I18N = (function () {
       excel: "Excel",
       total: "Celkem:", perMonth: "Ø {n} / měsíc", perMonthShort: "Ø {n} / m", formats: "Formáty", eventsByFormat: "Turnaje podle formátu", eventsByFormatShort: "Podle formátu", thFormat: "Formát", unknownFormat: "Neznámý", thShareEvents: "Podíl",
       noteFormats: "Formát se určuje z názvu a popisu turnaje; turnaje, které formát nezmiňují, jsou vedené jako Neznámý.",
+      noteFormatsKT: "Formát se určuje z názvu a popisu turnaje; turnaje, které formát nezmiňují, jsou vedené jako Neznámý. Formáty Classified a Declassified existují až od edice Kill Team 2024 (5. 10. 2024); dřívější turnaje jsou vedené jako Neznámý.",
       gtOnly: "Pouze velké turnaje", gtOnlyShort: "Velké", gtOnlyHint: "Počítat všechny statistiky jen z velkých turnajů (16+ hráčů, 4+ kola)",
       gtTitle: "Velké turnaje", gtTitleShort: "Velké turnaje", gtShort: "Velký", gtRow: "Velké turnaje", gtOther: "Ostatní turnaje", thType: "Typ",
       noteGt: "Velký turnaj = alespoň 16 hráčů a alespoň 4 odehraná kola. Turnaje, u kterých počet kol neznáme (např. jsou zadané jen konečné výsledky), se počítají mezi ostatní.",
