@@ -216,6 +216,8 @@ The region, period and switches apply to everything on every tab.
 - **Events and players per month** (Overview, Events, Players): a month that is not over yet (the data ends before
   its last day, e.g. a dashboard updated daily) is left out of these charts, so a third of a month does not look
   like a sudden drop; the totals in the titles still count it. "Last month" keeps both its partial months.
+  The "avg / month" on the Events tile counts such a month only by the part that has passed (13 of 31 days = 0.42
+  month), so the average does not drop on the 1st and climb back up during the month.
 - **Events tab**: events by format, a **Grand Tournaments** panel (GT vs other events: count, share, attendance,
   average size and a monthly chart) and the event list with a GT column.
 - **Map** (Events tab): events per country as a heat map in the current region and period, with the switch

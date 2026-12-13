@@ -43,6 +43,10 @@
   generation day or today, the earliest) before its last day: a third of a month looked like a sudden drop. The
   LED totals still count it; not cut when fewer than 2 months would remain ("last month" = two partial months).
   Averages per month (avg players, faction share, win rate) and the stacked bar charts keep it.
+- "avg per month" on the Events tile (`periodMonthsElapsed`) counts `OPEN_MONTH` only by its elapsed fraction
+  (`OPEN_FRACTION` = day of `DATA_END` / days in the month, 13 Dec → 13/31; 0 when `DATA_END` is still in the month
+  before), so the average no longer drops on the 1st and climbs back up during the month (agreed with the user,
+  2026-12-13). "N months" stays a whole number; a rolling period is still exactly N.
 - Region drill-down and the period filter apply to everything; they must not make panels disappear.
 
 - Header filters (region, periods, switches) stay in one row when they fit (macOS window); when they do not

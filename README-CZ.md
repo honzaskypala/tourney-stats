@@ -212,6 +212,8 @@ Region, období a přepínače platí pro všechno na všech záložkách.
 - **Turnaje a účasti za měsíc** (Přehled, Turnaje, Hráči): měsíc, který ještě neskončil (data končí před jeho
   posledním dnem, např. u denně aktualizovaného dashboardu), se v těchto grafech nezobrazuje – třetina měsíce
   by vypadala jako prudký propad; součty v nadpisech ho započítávají. „Poslední měsíc“ ukazuje oba své neúplné měsíce.
+  „Ø / měsíc“ na dlaždici Turnaje počítá takový měsíc jen podílem, který už uběhl (13 z 31 dní = 0,42 měsíce),
+  takže průměr 1. dne v měsíci nepropadne a během měsíce zase neroste.
 - **Záložka Turnaje**: turnaje podle formátu, panel **Velké turnaje** (velké proti ostatním turnajům: počet, podíl,
   účast, průměrná velikost a měsíční graf) a seznam turnajů se sloupcem Velký.
 - **Mapa** (záložka Turnaje): počet turnajů v jednotlivých zemích jako teplotní mapa pro aktuální region a období,

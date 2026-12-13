@@ -126,8 +126,17 @@
   };
   // months shown in the charts: every month the period touches (a rolling period starts mid-month)
   const periodMonths = (p) => { const r = periodRange(p); return r ? ALL_MONTHS.filter((k) => k >= r[0].slice(0, 7) && k <= r[1].slice(0, 7)) : ALL_MONTHS; };
-  // length of the period in months for "N months" and "avg per month" (a rolling period is exactly n months)
+  // length of the period in whole months for "N months" (a rolling period is exactly n months)
   const periodLength = () => (state.period && state.period.endsWith("m") ? parseInt(state.period, 10) : MONTHS.length);
+  // the elapsed part of OPEN_MONTH (days up to DATA_END / days in the month): "avg per month" counts the open month only by
+  // this fraction, so the average does not drop on the 1st and climb back up during the month (agreed with the user)
+  const OPEN_FRACTION = OPEN_MONTH
+    ? Math.max(0, Math.min(1, (DATA_END.slice(0, 7) === OPEN_MONTH ? +DATA_END.slice(8, 10) : 0) / +monthEnd(OPEN_MONTH).slice(8, 10)))
+    : 1;
+  // months for "avg per month": like periodLength, but an open newest month counts only by its elapsed fraction
+  // (a rolling period already ends at the newest event, so it stays exactly n)
+  const periodMonthsElapsed = () => (state.period && state.period.endsWith("m") ? parseInt(state.period, 10)
+    : MONTHS.length - (OPEN_MONTH && MONTHS[MONTHS.length - 1] === OPEN_MONTH ? 1 - OPEN_FRACTION : 0));
   let MONTHS = ALL_MONTHS, RANGE = null;
   const monthLabel = (k) => `${S.months[+k.slice(5) - 1]} ${k.slice(2, 4)}`;
 
@@ -375,7 +384,7 @@
       tile(C.cat[1], t("tileEvents"), nf.format(s.events),
         regional ? t("shareOfWorld", { p: nf1.format(share(s.events, w.events)) })
           : `<span class="long">${plural("monthsN", periodLength())}</span><span class="short">${plural("monthsShortN", periodLength())}</span>`, share(s.events, w.events),
-        null, { label: t("total"), subRight: ((n) => `<span class="long">${t("perMonth", { n })}</span><span class="short">${t("perMonthShort", { n })}</span>`)(nf1.format(periodLength() ? s.events / periodLength() : 0)) }),
+        null, { label: t("total"), subRight: ((n) => `<span class="long">${t("perMonth", { n })}</span><span class="short">${t("perMonthShort", { n })}</span>`)(nf1.format(periodMonthsElapsed() > 0 ? s.events / periodMonthsElapsed() : 0)) }),
       tile(C.cat[0], t("tileAttendance"), nf.format(s.players),
         regional ? t("shareOfWorld", { p: nf1.format(share(s.players, w.players)) }) : t("attendanceSub"), share(s.players, w.players),
         null, { shortName: t("tileAttendanceShort") }),
