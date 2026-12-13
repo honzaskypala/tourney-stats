@@ -10,4 +10,5 @@ samples/
 .claude/scheduled_tasks.lock
 dashboards.json
 cron/run-daily.sh
+cron/run-weekly.sh
 CLAUDE.local.md

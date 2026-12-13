@@ -51,7 +51,8 @@ Rules that matter when running the crawler:
 
 **Production:** `dashboards.json` (not in git; template `dashboards.json-example`) lists the public dashboards;
 `daily.py` crawls the last 7 days, regenerates only when the fingerprint changed, `publish.py` uploads changed files
-over FTP, cron runs `cron/run-daily.sh`. Stored raw data must be deterministic (fingerprint). Details in
+over FTP, cron runs `cron/run-daily.sh`; `monitor/weekly.py` (Monday 7:00, `cron/run-weekly.sh`) has Claude Code
+on Haiku check the logs of the 7 days up to that Monday and sends the report to the user's Claude project. Stored raw data must be deterministic (fingerprint). Details in
 `docs/production.md`; the user's machine and paths in `CLAUDE.local.md` – never put details of the user's setup
 into tracked files.
 

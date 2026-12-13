@@ -652,6 +652,33 @@ Uživatel a časové pásmo jsou argumenty sestavení, protože kontejner zapisu
 uživatelem a `daily.py` bere „dnešek“ z hodin. Díky `--name tourney-stats` navíc druhý start za běhu
 úlohy selže.
 
+### Týdenní kontrola logů
+
+Každé pondělí v 7:00 spustí `cron/run-weekly.sh` (kopie `cron/run-weekly.sh-example`, spouští ji cron na hostiteli)
+krátce žijící kontejner s Claude Code, který na modelu Haiku nástroji jen pro čtení projde logy uplynulého týdne
+(denní běhy od úterý do pondělního rána), napíše česky report do `logs/reports/weekly-<datum>.md` a pošle ho do naplánované úlohy v
+cloudu ve vašem projektu v Claude, kde se objeví jako nové vlákno (i na mobilu). Žádný jiný počítač nemusí běžet.
+
+```bash
+docker build -t tourney-stats-claude --build-arg USER_ID=$(id -u) --build-arg GROUP_ID=$(id -g) \
+    --build-arg TZ=Europe/Prague docker/claude/
+
+# jednou, na libovolném počítači s Claude Code: token platný rok, na NAS uložit jako secrets/claude.token
+claude setup-token
+# secrets/weekly-report.json: fire URL a API token naplánované úlohy (claude.ai/code/routines → úloha → API)
+#   {"url": "https://api.anthropic.com/v1/claude_code/routines/trig_…/fire", "token": "sk-ant-oat01-…"}
+
+# řádek v cronu (hostitel)
+0 7 * * 1 /cesta/k/tourney-stats/cron/run-weekly.sh
+
+# ručně: --no-fire report jen zapíše, --today 2026-12-14 zkontroluje 7 dní končících tímto dnem
+cron/run-weekly.sh --no-fire
+```
+
+Když Claude Code selže (např. vypršel token), pošle se místo reportu krátká zpráva se `Stav: Chyby`; 30 dní před
+koncem platnosti tokenu na to report upozorní. Výstup posledního běhu je v `logs/weekly-last.out`. Podrobnosti:
+`docs/production.md`.
+
 ## Jak to funguje
 
 1. **Stažení** (`crawl.py`): název hry se vyhledá v každém zdroji, vypíšou se turnaje zdroje v daném období a stáhnou
@@ -685,6 +712,7 @@ zůstane).
 | `games/wu_nemesis.py` | Katalog karet Warhammer Underworlds (UnderworldsDB) a rozpoznávání decklistů |
 | `games/kt_classified.py` | Seznam Classified týmů Kill Teamu z Warhammer Community |
 | `daily.py`, `publish.py`, `dashboards.json-example`, `cron/run-daily.sh-example` | Denní aktualizace a upload na webhosting |
+| `monitor/`, `docker/claude/`, `cron/run-weekly.sh-example` | Týdenní kontrola logů s Claude Code, report do projektu v Claude |
 | `template/` | HTML, CSS, JS dashboardu, překlady (`i18n.js`), lokální kopie knihovny Apache ECharts 5.6.0 (jedna úprava: zoom dvěma prsty, viz `docs/dashboard-map.md`) a `world.js` (hranice zemí pro mapu světa) |
 | `tests/` | Regresní testy pravidel pro data |
 

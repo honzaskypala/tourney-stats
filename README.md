@@ -667,6 +667,33 @@ same), and the directory with a git deploy key and `known_hosts` read-only if `g
 the mounted directories as that user and `daily.py` takes "today" from the clock. `--name tourney-stats`
 also makes a second start fail while a run is in progress.
 
+### Weekly log check
+
+Every Monday at 7:00, `cron/run-weekly.sh` (copy of `cron/run-weekly.sh-example`, run by cron on the host) starts a
+short-lived container with Claude Code that reads the logs of the past week (the daily runs from Tuesday to that Monday morning) with read-only tools
+on Haiku, writes a report in Czech to `logs/reports/weekly-<date>.md` and sends it to a cloud scheduled task in your
+Claude project, where it appears as a new thread (also on the phone). No other machine needs to be on.
+
+```bash
+docker build -t tourney-stats-claude --build-arg USER_ID=$(id -u) --build-arg GROUP_ID=$(id -g) \
+    --build-arg TZ=Europe/Prague docker/claude/
+
+# once, on any machine with Claude Code: a token valid for one year, saved on the NAS as secrets/claude.token
+claude setup-token
+# secrets/weekly-report.json: the scheduled task's fire URL and API token (claude.ai/code/routines → the task → API)
+#   {"url": "https://api.anthropic.com/v1/claude_code/routines/trig_…/fire", "token": "sk-ant-oat01-…"}
+
+# cron line (host)
+0 7 * * 1 /path/to/tourney-stats/cron/run-weekly.sh
+
+# by hand: --no-fire writes the report only, --today 2026-12-14 checks the 7 days ending with that day
+cron/run-weekly.sh --no-fire
+```
+
+When Claude Code fails (e.g. the token expired), a short report with `Stav: Chyby` is sent instead; the report warns
+30 days before the token ends. The console of the last run is in `logs/weekly-last.out`. Details:
+`docs/production.md`.
+
 ## How it works
 
 1. **Crawl** (`crawl.py`): the game name is resolved in every source, each source's events in the period are
@@ -701,6 +728,7 @@ file is kept).
 | `games/wu_nemesis.py` | Warhammer Underworlds card catalogue (UnderworldsDB) and decklist recognition |
 | `games/kt_classified.py` | Kill Team Classified list from Warhammer Community |
 | `daily.py`, `publish.py`, `dashboards.json-example`, `cron/run-daily.sh-example` | Daily update and upload to the web hosting |
+| `monitor/`, `docker/claude/`, `cron/run-weekly.sh-example` | Weekly log check with Claude Code, report to the Claude project |
 | `template/` | Dashboard HTML, CSS, JS, translations (`i18n.js`), a local copy of Apache ECharts 5.6.0 (one change: pinch zoom, see `docs/dashboard-map.md`) and `world.js` (country outlines for the world map) |
 | `tests/` | Regression tests of the data rules |
 

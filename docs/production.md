@@ -78,3 +78,25 @@ except a library or Python upgrade. The container runs as the owner of the mount
 (a second start fails while a run is in progress) and writes its console output to `logs/cron-last.out`. The job's
 wrapper inside the container is `cron/run-daily.sh` (example: `cron/run-daily.sh-example`; `git pull` over ssh needs
 `GIT_SSH_COMMAND` with a read-only deploy key). Pin library versions in the Dockerfile and rebuild deliberately.
+
+**Weekly log check** (agreed with the user, 2026-12-13; it must not depend on any machine but the NAS): cron on the
+host starts `cron/run-weekly.sh` (not in git, template `cron/run-weekly.sh-example`) every Monday at 7:00. It runs a
+short-lived container of the image from `docker/claude/Dockerfile` (Python 3.11 + Claude Code from Anthropic's signed
+apt repository, stable channel, no self-update – rebuild with `--no-cache` to update) with `monitor/weekly.py`. The
+week is always the 7 days ending with the run's day (agreed with the user: Monday's daily run ends before 7:00, so
+the week is Tuesday to Monday morning; a run still in progress is reported as such).
+`weekly.py` lists the week's logs by the date in their names, gives them with `monitor/weekly-prompt.md` to
+`claude -p` on **Haiku** (the user's choice; `--model` / `WEEKLY_MODEL`) with read-only tools (`--tools
+Read,Grep,Glob,Bash`, `--permission-mode dontAsk`, no MCP, deny rules for the secrets) and saves its Czech report
+(first line `Stav: OK | Varování | Chyby`) to `logs/reports/weekly-<date of the run>.md`. The report is then POSTed as `text`
+to the `/fire` endpoint of the cloud scheduled task "Týdenní report z NASu (Tourney-stats)" in the user's Claude
+project, which posts it there as a new thread with a push notification. When Claude Code fails (expired token, no
+output, 30 min timeout) a short `Stav: Chyby` report is sent instead, so a week without a report means the job itself
+did not run. Authentication: `secrets/claude.token` from `claude setup-token` (subscription, valid one year; it cannot
+do Remote Control or claude.ai connectors, hence `/fire`) – the report warns 30 days before it ends (by the file's
+date) – and `secrets/weekly-report.json` (`{"url", "token"}`: the task's fire URL and API token, made on the web at
+claude.ai/code/routines, shown once). `weekly.py` replaces both tokens with `[skryto]` in anything it writes or
+sends; never print them. In the container the repository is mounted read-only except `logs/`, `secrets/` is
+covered by an empty tmpfs and only those two files are mounted, read-only, in `/run/secrets` (`WEEKLY_SECRETS`).
+The `/fire` endpoint is a research preview (beta header `experimental-cc-routine-2026-04-01`); a changed API shows
+as `ERROR: the report was not sent` in `logs/weekly-last.out`.
