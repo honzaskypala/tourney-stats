@@ -684,7 +684,8 @@ uživatelem a `daily.py` bere „dnešek“ z hodin. Díky `--name tourney-stats
 ### Týdenní kontrola logů
 
 Každé pondělí v 7:00 spustí `cron/run-weekly.sh` (kopie `cron/run-weekly.sh-example`, spouští ji cron na hostiteli)
-krátce žijící kontejner s Claude Code, který na modelu Haiku nástroji jen pro čtení projde logy uplynulého týdne
+krátce žijící kontejner: skript spočítá běhy, chyby a varování uplynulého týdne a určí stav (OK / Varování / Chyby),
+potom je Claude Code na modelu Haiku nástroji jen pro čtení vysvětlí a projde k tomu logy uplynulého týdne
 (denní běhy od úterý do pondělního rána), napíše česky report do `logs/reports/weekly-<datum>.md` a pošle ho do naplánované úlohy v
 cloudu ve vašem projektu v Claude, kde se objeví jako nové vlákno (i na mobilu). Žádný jiný počítač nemusí běžet.
 
@@ -704,7 +705,7 @@ claude setup-token
 cron/run-weekly.sh --no-fire
 ```
 
-Když Claude Code selže (např. vypršel token), pošle se místo reportu krátká zpráva se `Stav: Chyby`; 30 dní před
+Když Claude Code selže (např. vypršel token), report se pošle se seznamem problémů od samotného skriptu; 30 dní před
 koncem platnosti tokenu na to report upozorní. Výstup posledního běhu je v `logs/weekly-last.out`. Podrobnosti:
 `docs/production.md`.
 

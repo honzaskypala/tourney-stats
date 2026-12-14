@@ -12,14 +12,14 @@ FROM python:3.11-slim-bookworm
 
 ARG CLAUDE_CODE_VERSION=
 # The fingerprint of the Claude Code release signing key, as published in the Claude Code setup docs
-ARG CLAUDE_KEY_FINGERPRINT=31DDDE24DDFAB679F42D7BD2BAA929FF1A7ECACE
+ARG CLAUDE_RELEASE_FINGERPRINT=31DDDE24DDFAB679F42D7BD2BAA929FF1A7ECACE
 
 RUN apt-get update \
  && apt-get install -y --no-install-recommends ca-certificates curl gnupg tzdata \
  && install -d -m 0755 /etc/apt/keyrings \
  && curl -fsSL https://downloads.claude.ai/keys/claude-code.asc -o /etc/apt/keyrings/claude-code.asc \
  && found=$(gpg --show-keys --with-colons /etc/apt/keyrings/claude-code.asc | awk -F: '$1 == "fpr" {print $10}') \
- && if [ "$found" != "$CLAUDE_KEY_FINGERPRINT" ]; then echo "Unexpected Claude Code signing key: $found" >&2; exit 1; fi \
+ && if [ "$found" != "$CLAUDE_RELEASE_FINGERPRINT" ]; then echo "Unexpected Claude Code signing key: $found" >&2; exit 1; fi \
  && echo "deb [signed-by=/etc/apt/keyrings/claude-code.asc] https://downloads.claude.ai/claude-code/apt/stable stable main" \
       > /etc/apt/sources.list.d/claude-code.list \
  && apt-get update \

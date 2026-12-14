@@ -699,7 +699,8 @@ also makes a second start fail while a run is in progress.
 ### Weekly log check
 
 Every Monday at 7:00, `cron/run-weekly.sh` (copy of `cron/run-weekly.sh-example`, run by cron on the host) starts a
-short-lived container with Claude Code that reads the logs of the past week (the daily runs from Tuesday to that Monday morning) with read-only tools
+short-lived container: a script counts the past week's runs, errors and warnings and decides the state (OK /
+Varování / Chyby), then Claude Code explains them and reads the logs (the daily runs from Tuesday to that Monday morning) with read-only tools
 on Haiku, writes a report in Czech to `logs/reports/weekly-<date>.md` and sends it to a cloud scheduled task in your
 Claude project, where it appears as a new thread (also on the phone). No other machine needs to be on.
 
@@ -719,7 +720,7 @@ claude setup-token
 cron/run-weekly.sh --no-fire
 ```
 
-When Claude Code fails (e.g. the token expired), a short report with `Stav: Chyby` is sent instead; the report warns
+When Claude Code fails (e.g. the token expired), the report is sent with the script's own list of problems; the report warns
 30 days before the token ends. The console of the last run is in `logs/weekly-last.out`. Details:
 `docs/production.md`.
 

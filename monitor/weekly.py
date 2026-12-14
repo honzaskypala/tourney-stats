@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
 """Weekly check of the production logs (agreed with the user, 2026-12-13; docs/production.md, "Weekly log check").
 
-Claude Code (`claude -p`, read-only tools) reads the logs of the last week and writes a report in Czech. The report is
-saved to logs/reports/weekly-<date of the run>.md and sent as `text` to the /fire endpoint of a cloud scheduled task in the
-user's Claude project, which shows it there as a new thread. When Claude Code fails, a short failure report is sent
-instead, so a missing report always means that the job itself did not run.
+monitor/logfacts.py computes the facts of the week from the logs: the daily runs (result, length, peak memory), the
+ERROR / WARNING / notice lines grouped across the week and the report's state (OK / Varování / Chyby) – so the state
+and the numbers do not depend on the model (agreed with the user, 2026-12-14). Claude Code (`claude -p`, read-only
+tools) then explains them in Czech (summary, problems, recommendations), and may open the logs for detail. The report
+(state, week, Claude's text, the table of runs) is saved to logs/reports/weekly-<date of the run>.md and sent as
+`text` to the /fire endpoint of a cloud scheduled task in the user's Claude project, which shows it there as a new
+thread. When Claude Code fails, the report is sent with the script's own list of problems instead, so a missing
+report always means that the job itself did not run.
 
     python3 monitor/weekly.py [--today YYYY-MM-DD] [--days 7] [--model haiku] [--no-fire]
 
@@ -24,7 +28,9 @@ import urllib.request
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, "monitor"))
 import common  # noqa: E402
+import logfacts  # noqa: E402
 
 PROMPT = os.path.join(HERE, "monitor", "weekly-prompt.md")
 REPORT_DIR = os.path.join(common.LOG_DIR, "reports")
@@ -67,22 +73,50 @@ def czech_period(start, end):
     return f"{start.day}. {start.month}. – {end.day}. {end.month}. {end.year}"
 
 
-def token_notes(path, today):
-    """Lines for the report about the Claude Code token: its age from the file's modification time."""
+def token_note(path, today):
+    """A Czech line for the report when the Claude Code token ends soon (its age from the file's date), else ""."""
     if not os.path.exists(path):
-        return []
+        return ""
     made = dt.date.fromtimestamp(os.path.getmtime(path))
     ends = made + dt.timedelta(days=TOKEN_DAYS)
     if (ends - today).days <= TOKEN_WARN_DAYS:
-        return [f"The Claude Code token file is from {made.isoformat()}; the token ends about {ends.isoformat()}. "
-                "Add to Doporučení: run `claude setup-token` again and replace secrets/claude.token on the NAS."]
-    return []
+        return (f"Token Claude Code (soubor z {made.day}. {made.month}. {made.year}) přestane platit kolem "
+                f"{ends.day}. {ends.month}. {ends.year}: spusťte znovu `claude setup-token` a nahraďte "
+                "secrets/claude.token na NASu.")
+    return ""
 
 
-def build_prompt(template, start, end, files, notes):
+def build_prompt(template, start, end, files, facts):
     listing = "\n".join(f"- logs/{name}" for name in files) or "- (none – no log file of this week was found)"
     return (template.replace("[start]", start.isoformat()).replace("[end]", end.isoformat())
-            .replace("[files]", listing).replace("[notes]", "\n".join(f"- {n}" for n in notes) or "- (none)"))
+            .replace("[files]", listing).replace("[facts]", logfacts.describe(facts)))
+
+
+def compose(facts, body, note=""):
+    """The whole report: the script's state and week, Claude's text (or the script's own), the table of runs."""
+    parts = [f"Stav: {report_state(facts, body)}",
+             f"Týden: {czech_period(facts['start'], facts['end'])}", "", body.strip()]
+    if note:
+        parts += ["", "## Token", note]
+    parts += ["", "## Běhy", logfacts.runs_table(facts)]
+    return "\n".join(parts)
+
+
+def report_state(facts, body):
+    state = logfacts.state(facts)
+    if state == logfacts.STATE_OK and body.startswith(CLAUDE_FAILED):
+        return logfacts.STATE_WARNINGS        # the check itself did not work
+    return state
+
+
+CLAUDE_FAILED = "## Shrnutí\nClaude Code selhal"
+
+
+def fallback_body(facts, reason):
+    """The report's text without Claude Code: the reason and the script's list of problems."""
+    problems = logfacts.fallback_problems(facts)
+    return (f"{CLAUDE_FAILED}: {reason}\nStav, běhy a problémy níže spočítal skript bez modelu.\n"
+            + (f"\n## Problémy\n{problems}" if problems else ""))
 
 
 def claude_command(model, deny_dirs):
@@ -102,12 +136,6 @@ def scrub(text, secrets):
         if s and len(s) >= 8:
             text = text.replace(s, "[skryto]")
     return text
-
-
-def failure_report(start, end, reason):
-    return (f"Stav: Chyby\nTýden: {czech_period(start, end)}\n\n## Shrnutí\n"
-            f"Týdenní kontrola logů na NASu se nepovedla: {reason}\n\n## Doporučení\n"
-            "Podívejte se do logs/weekly-…-report.log na NASu.")
 
 
 def fire_text(report):
@@ -135,13 +163,15 @@ def read_secret(path):
 
 
 def report_text(output):
-    """The report in Claude Code's output: from its `Stav:` line on, without a Markdown code fence around it;
-    empty when there is none."""
-    m = re.search(r"^Stav:", output, re.M)
+    """Claude Code's part of the report: from its first `## ` heading on, without a code fence around it and
+    without lines or sections the script writes itself (Stav, Týden, Běhy); empty when there is no heading."""
+    m = re.search(r"^## ", output, re.M)
     if not m:
         return ""
-    text = output[m.start():].strip()
-    return re.sub(r"\n```\s*$", "", text).strip()
+    text = re.sub(r"\n```\s*$", "", output[m.start():].strip())
+    text = re.sub(r"^(Stav|Týden):.*\n?", "", text, flags=re.M)
+    text = re.sub(r"^## Běhy\b.*?(?=^## |\Z)", "", text, flags=re.M | re.S)
+    return text.strip()
 
 
 def run_claude(prompt, model, token, deny_dirs):
@@ -180,16 +210,18 @@ def main():
         fire_cfg = {}
     hidden = [token, fire_cfg.get("token", "")]
 
-    notes = token_notes(os.path.join(secrets, CLAUDE_TOKEN), today)
-    print(f"Week {start} – {end}: {len(files)} log files, model {args.model}")
+    facts = logfacts.scan(common.LOG_DIR, files, start, end)
+    print(f"Week {start} – {end}: {len(files)} log files, {len(facts['runs'])} daily runs, "
+          f"{len(facts['problems'])} problems, state {logfacts.state(facts)}, model {args.model}")
     with open(PROMPT, encoding="utf-8") as fh:
-        prompt = build_prompt(fh.read(), start, end, files, notes)
+        prompt = build_prompt(fh.read(), start, end, files, facts)
     deny_dirs = sorted({os.path.abspath(secrets), os.path.join(HERE, "secrets")})
-    report, failure = run_claude(prompt, args.model, token, deny_dirs)
+    body, failure = run_claude(prompt, args.model, token, deny_dirs)
     if failure:
-        print(f"ERROR: {scrub(failure, hidden)}", file=sys.stderr)
-        report = failure_report(start, end, failure)
-    report = scrub(report, hidden)
+        failure = scrub(failure, hidden)
+        print(f"ERROR: {failure}", file=sys.stderr)
+        body = fallback_body(facts, failure)
+    report = scrub(compose(facts, body, token_note(os.path.join(secrets, CLAUDE_TOKEN), today)), hidden)
 
     os.makedirs(REPORT_DIR, exist_ok=True)
     path = os.path.join(REPORT_DIR, f"weekly-{end.isoformat()}.md")

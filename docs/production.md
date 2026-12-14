@@ -85,14 +85,21 @@ short-lived container of the image from `docker/claude/Dockerfile` (Python 3.11 
 apt repository, stable channel, no self-update – rebuild with `--no-cache` to update) with `monitor/weekly.py`. The
 week is always the 7 days ending with the run's day (agreed with the user: Monday's daily run ends before 7:00, so
 the week is Tuesday to Monday morning; a run still in progress is reported as such).
-`weekly.py` lists the week's logs by the date in their names, gives them with `monitor/weekly-prompt.md` to
+`weekly.py` lists the week's logs by the date in their names. `monitor/logfacts.py` then computes the facts without a
+model (agreed with the user, 2026-12-14, after two Haiku runs on the same logs gave different states): each daily run's
+result (`Done.` / `Failed:` / unfinished – still running when written to in the last hour / missing day), start (file
+name), length (to the file's modification time) and peak memory (`peak memory` lines), and the `ERROR` / `Traceback` /
+`Failed` (error), `WARNING` (warning) and `  ! …` (notice) lines of all the week's logs grouped across the week (numbers
+ignored, a notice by the text before its list). State: Chyby = an error line or a failed, unfinished or missing run;
+Varování = a warning line or a peak above 3,000 MB; notices never change it; a failed Claude Code run turns OK into
+Varování. The script writes the state, the week and the table of runs; `monitor/weekly-prompt.md` gives the facts to
 `claude -p` on **Haiku** (the user's choice; `--model` / `WEEKLY_MODEL`) with read-only tools (`--tools
-Read,Grep,Glob,Bash`, `--permission-mode dontAsk`, no MCP, deny rules for the secrets) and saves its Czech report
-(first line `Stav: OK | Varování | Chyby`) to `logs/reports/weekly-<date of the run>.md`. The report is then POSTed as `text`
+Read,Grep,Glob,Bash`, `--permission-mode dontAsk`, no MCP, deny rules for the secrets) which only writes the Czech summary, problems and
+recommendations (it may open the logs for detail); the report (first line `Stav: OK | Varování | Chyby`) is saved to `logs/reports/weekly-<date of the run>.md`. The report is then POSTed as `text`
 to the `/fire` endpoint of the cloud scheduled task "Týdenní report z NASu (Tourney-stats)" in the user's Claude
 project, which posts it there as a new thread with a push notification. When Claude Code fails (expired token, no
-output, 30 min timeout) a short `Stav: Chyby` report is sent instead, so a week without a report means the job itself
-did not run. Authentication: `secrets/claude.token` from `claude setup-token` (subscription, valid one year; it cannot
+output, 30 min timeout) the report is sent with the script's own list of problems, so a week without a report means
+the job itself did not run. Authentication: `secrets/claude.token` from `claude setup-token` (subscription, valid one year; it cannot
 do Remote Control or claude.ai connectors, hence `/fire`) – the report warns 30 days before it ends (by the file's
 date) – and `secrets/weekly-report.json` (`{"url", "token"}`: the task's fire URL and API token, made on the web at
 claude.ai/code/routines, shown once). `weekly.py` replaces both tokens with `[skryto]` in anything it writes or
