@@ -20,8 +20,8 @@ Octarius-season teams from 2025-11-10, after the World Championships 6–9 Nov 2
 teams from 2026-12-09, its publication); later rotations are noticed by `load` (`rotated_out`: a team on the cached
 PDF page that the new list does not make Classified gets the new companion's update day) and recorded in the database
 table `kt_rotations` (`record_rotations`, before the cache moves on; a recorded team keeps its first day). `load`
-returns them as `rotated` also when the site is down or the cache is gone. Teams never on any list (2021 edition names) are always
-Declassified. `factionLegal` (the team switch) still shows today's status. Classified tournaments
+returns them as `rotated` also when the site is down or the cache is gone. Names are compared without the plural
+ending (BCP "Legionary" = "Legionaries"). Teams never on any list (2021 edition names) are always Declassified. `factionLegal` (the team switch) still shows today's status. Classified tournaments
 (`detect_format`): Declassified when the text allows all teams ("declassified/unclassified/non-classified
 … allowed", "Classified and Declassified teams", "not using the classified format", "all teams accepted"),
 unless negated right next to it ("NEM lesznek választhatóak (non-classified)" → Classified); Classified when

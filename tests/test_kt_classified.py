@@ -76,6 +76,8 @@ def test_declassified_on_the_event_day():
     cl = kt.Classified(INFO)
     assert cl.at("Pathfinders", "2025-11-09") and not cl.at("Pathfinders", "2025-11-10")
     assert cl.at("Pathfinder", "2025-06-01")                   # singular name
+    assert cl.at("Legionary", "2025-11-06") and not cl.at("Legionary", "2025-11-10")    # BCP: "Legionary"
+    assert kt.detect_format("KT", "", ["Legionary", "Legionary"], "2025-11-06", cl) is None
     assert not cl.at("Space Marine", "2025-06-01")             # never on the list: always Declassified
     assert cl.at("Kasrkin", "2026-07-01") and not cl.at("Kasrkin", "2024-01-01")    # nothing before the edition
     teams = ["Pathfinders", "Legionaries", "Kasrkin"]

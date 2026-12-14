@@ -167,6 +167,11 @@ def recorded_rotations(db):
     return dict(db.execute("SELECT team, day FROM kt_rotations ORDER BY team"))
 
 
+def _one(letters):
+    """_letters of a name without its plural ending: BCP's "Legionary" is the rules' "Legionaries"."""
+    return re.sub(r"IES$", "Y", letters).rstrip("S")
+
+
 class Classified:
     """Which kill teams are Classified, by the list from `load`."""
 
@@ -203,7 +208,7 @@ class Classified:
     def rotated_on(self, name):
         """The first day a rotated-out team is Declassified, else None."""
         k = _letters(name)
-        return next((d for r, d in self.rotated.items() if k and k.rstrip("S") == r.rstrip("S")), None)
+        return next((d for r, d in self.rotated.items() if k and _one(k) == _one(r)), None)
 
     def at(self, name, day):
         """Was the team Classified on that day? Classified now, or rotated out after the day; never before the
