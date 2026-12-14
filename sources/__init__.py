@@ -14,6 +14,7 @@ Normalised event (a dict, the same for every source):
 
     source, id, url, name, description, format_hint, format_fallback (a format used only when
     nothing else is found, or None), date (YYYY-MM-DD), end (YYYY-MM-DD),
+    worlds (optional, BCP: the year of a Games Workshop World Championships event, else None – games/gw_worlds.py),
     city, raw_country, lat, lon, online, players (int or None), league (bool, the source
     says so), test (bool), fetched (bool, details downloaded), faction_label (str or None),
     address (optional, New Recruit: the venue as free text, lines kept – the generator finds the town in it

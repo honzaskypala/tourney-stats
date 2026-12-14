@@ -171,6 +171,8 @@ CREATE TABLE IF NOT EXISTS cards (
     PRIMARY KEY (edition, code));
 CREATE TABLE IF NOT EXISTS kt_rotations (
     team TEXT PRIMARY KEY, day TEXT, companion TEXT, recorded_at TEXT);
+CREATE TABLE IF NOT EXISTS rulespacks (
+    game TEXT, year TEXT, essentials TEXT, url TEXT, fetched_at TEXT, PRIMARY KEY (game, year));
 """
 
 

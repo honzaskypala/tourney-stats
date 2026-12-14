@@ -29,4 +29,10 @@ hint; Shadeglass `PlayFormat` 6 = Nemesis and 2 = Rivals are trusted, 1 = Champi
 the form default and only a fallback. Format statistics exist only when the **whole** dataset has
 ≥2 known formats; region/period filters never hide them.
 
-
+**World Championships** (`games/gw_worlds.py`, agreed 2026-12-14): an event of the BCP organization Games Workshop
+(`gameStore.id` `OlkMrRfxrN`) named "World Championships of Warhammer" whose name and description tell no format gets
+it from the game's rulespack of that year – in that order: name/description → rulespack → decklists (Underworlds),
+teams (Kill Team), points default. `crawl.py` (BCP) fetches the article linking the rulespacks only when such an event
+of the crawled period has no stored pack, stores the "Event essentials" section of every Worlds rulespack found
+(table `rulespacks`, never overwritten by a re-crawl) and takes game and year from the PDF's own text ("qualifying
+for the YYYY World Championships of Warhammer", "System: …"), not from its file name. A failed download is a warning.

@@ -30,7 +30,9 @@ title, see `docs/production.md`); `publish.py` replaces `dashboards.js` with the
 **Database** (`data/tourney.sqlite`, `common.SCHEMA`): `games`, `events`, `event_details` and
 `event_extra` (further per-event data, e.g. BCP pairings), all keyed by `(source, id)` and storing the source's original JSON in `raw`, so the generator can change
 without re-crawling. `kt_rotations` is not source data: the Kill Team teams that rotated out (Declassified) and since
-when, recorded by `games/kt_classified.py` when a team drops off a new Approved Ops list (see `docs/kill-team.md`). A legacy BCP-only `data/bcp.sqlite` is migrated automatically on first open.
+when, recorded by `games/kt_classified.py` when a team drops off a new Approved Ops list (see `docs/kill-team.md`).
+`rulespacks` keeps the "Event essentials" section of the Worlds rulespacks per game and year (`games/gw_worlds.py`,
+see `docs/formats.md`). A legacy BCP-only `data/bcp.sqlite` is migrated automatically on first open.
 
 **Generator pipeline** (`generate.py`): `load` (all sources → normalised events) → exclusion rules →
 `dedupe` across sources → `build` (country normalisation via `countries.py`, faction keys merged

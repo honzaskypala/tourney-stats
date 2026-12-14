@@ -26,6 +26,7 @@ import types
 import common
 import countries
 import formats
+from games import gw_worlds
 from games import kt_classified
 import links
 import sources
@@ -370,11 +371,12 @@ def deck_format(e):
 
 
 # What compact() needs to know about the game (see load)
-Rules = collections.namedtuple("Rules", "game_formats catalog kill_team classified default_format faction_map")
+Rules = collections.namedtuple("Rules", "game_formats catalog kill_team classified default_format faction_map rulespacks",
+                               defaults=[None])
 
 
 def load(db, found, start, end, game_formats, catalog=None, kill_team=False, classified=None, other=OTHER_GAME,
-         default_format=None, faction_map=None, host=None, host_match=None):
+         default_format=None, faction_map=None, host=None, host_match=None, rulespacks=None):
     """Load the events of every source, drop the ones that do not count and convert them to a compact form.
     `host` ({source key: game}, resolve_host) adds the events of the host game whose names match `host_match` –
     in event statistics, not in faction statistics.
@@ -383,7 +385,7 @@ def load(db, found, start, end, game_formats, catalog=None, kill_team=False, cla
     `faction_map` (common.faction_map_40k) renames sub-factions to their parent army or drops them, or
     (common.faction_map_blood_bowl, faction_map_horus_heresy, faction_map_old_world) renames Blood Bowl teams,
     Horus Heresy and The Old World factions to their official names."""
-    rules = Rules(game_formats, catalog, kill_team, classified, default_format, faction_map)
+    rules = Rules(game_formats, catalog, kill_team, classified, default_format, faction_map, rulespacks)
     kept, skipped, faction_label = _read_events(db, found, host or {}, host_match, start, end, rules, other)
     address_towns(kept, db)
     kept, dropped = dedupe(kept)
@@ -475,11 +477,20 @@ def _map_factions(e, rules):
 def event_format(e, rules):
     """(the event's format key or None, True when the decklists told it)."""
     game_formats = rules.game_formats
+    # the Worlds' rulespack (gw_worlds.py): right after the event's own name and description
+    pack = (rules.rulespacks or {}).get(e.get("worlds"))
     if rules.kill_team:
-        fmt = kt_classified.detect_format(e["name"], e["description"], [r["fname"] for r in e["results"]], e["date"],
-                                          rules.classified)
+        def detect(description, teams):
+            return kt_classified.detect_format(e["name"], description, teams, e["date"], rules.classified)
+        fmt = detect(e["description"], [])
+        if fmt is None and pack:
+            fmt = detect(pack, [])
+        if fmt is None:
+            fmt = detect(e["description"], [r["fname"] for r in e["results"]])
     else:
         fmt = formats.detect(game_formats, e["name"], e["description"], e["date"], e["format_hint"]) if game_formats else None
+        if fmt is None and game_formats and pack:
+            fmt = formats.detect(game_formats, "", pack, e["date"])
     from_decks = False
     if fmt is None and game_formats and rules.catalog:
         fmt = deck_format(e)
@@ -1024,6 +1035,7 @@ def setup_game(db, args):
     g.name, g.found = sources.resolve(db, args.game, g.selected)  # no API: only games the crawler already knows
     g.game_formats = formats.for_game(common.norm(g.name))
     g.catalog = card_catalog(db, g.name)
+    g.rulespacks = gw_worlds.load(db, g.name)      # formats of the Worlds, see gw_worlds.py
     # Kill Team: which teams are Classified (downloaded from Warhammer Community, see kt_classified.py)
     g.kill_team = kt_classified.applies(g.name)
     g.classified = None
@@ -1060,7 +1072,8 @@ def load_game(db, g):
     """load() of the game (Loaded); Kill Team loads again when the data shows new teams (counted as Classified)."""
     def load_all():
         return Loaded(*load(db, g.found, g.start, g.end, g.game_formats, g.catalog, g.kill_team, g.classified,
-                            other_game(g.name), points_default(g.name), g.faction_map, g.host, g.host_match))
+                            other_game(g.name), points_default(g.name), g.faction_map, g.host, g.host_match,
+                            g.rulespacks))
     got = load_all()
     if not got.events:
         sys.exit(f"The database has no {g.name} events for {g.start} – {g.end}. Run crawl.py.")

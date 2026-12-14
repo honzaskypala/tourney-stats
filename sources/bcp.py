@@ -29,6 +29,7 @@ import urllib.error
 
 import common
 import countries
+from games import gw_worlds
 from games import kt_classified
 from games import wu_nemesis
 
@@ -80,6 +81,7 @@ class BCP:
 
     def crawl(self, db, client, game, start, end, refresh):
         events = self._crawl_events(db, client, game, start, end)
+        gw_worlds.update(db, client, game.get("name"), events)
         # players and placings, then round pairings – only for past events we do not have yet or that have changed
         self._crawl_details(db, client, events, refresh, "results")
         self._crawl_details(db, client, events, refresh, "pairings")
@@ -302,6 +304,7 @@ class BCP:
         return {
             "source": self.key, "id": e["id"], "url": f"https://www.bestcoastpairings.com/event/{e['id']}",
             "name": (e.get("name") or "").strip(), "description": e.get("description") or "", "format_hint": None,
+            "worlds": gw_worlds.worlds_year(e),
             "date": dates["start"][:10], "end": (dates.get("end") or dates["start"])[:10],
             "city": city, "raw_country": loc.get("country"), "postcode": loc.get("zip") if not city else None,
             "lat": point.get("latitude"), "lon": point.get("longitude"), "online": bool(e.get("isOnlineEvent")),

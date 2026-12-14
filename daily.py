@@ -36,6 +36,7 @@ import traceback
 
 import common
 import generate
+from games import gw_worlds
 from games import kt_classified
 import landing
 import links
@@ -150,6 +151,9 @@ def fingerprint(d, db=None):
 def _game_parts(db, name):
     """The game's own parts of the fingerprint: the Kill Team Classified list, Underworlds news and cards."""
     parts = {}
+    packs = gw_worlds.load(db, name)
+    if packs:
+        parts["rulespacks"] = _hash(sorted(packs.items())).hexdigest()
     if kt_classified.applies(name):
         # the generator downloads it too (hashing the data below keeps the two calls 2 s apart);
         # read here first so that a new Classified list regenerates the dashboard

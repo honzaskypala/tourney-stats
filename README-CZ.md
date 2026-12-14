@@ -378,6 +378,14 @@ U her, které se hrají ve více formátech, se každému turnaji určí formát
    ale ne Standard) → ten;
 4. jinak **Neznámý**.
 
+**World Championships of Warhammer**, které pořádá Games Workshop, formát v BCP neuvádějí. Když ho neprozradí ani
+název a popis turnaje, stáhne crawler rulespack dané hry a roku, na který odkazuje
+[článek na Warhammer Community](https://www.warhammer-community.com/en-gb/articles/jwrtgdna/world-championships-of-warhammer-everything-you-need-to-know/),
+vezme formát z jeho oddílu „Event essentials“ a natrvalo ho uloží do databáze (na webu je totiž nahradí
+rulespacky dalšího ročníku). Rulespack má pak přednost hned po názvu a popisu, před decklisty, hranými kill teamy i výchozím
+bodovým limitem. Crawl si všímá jen turnajů ze svého období, takže pro Worlds, které už v databázi jsou, je potřeba
+jednou spustit crawl za jejich dny.
+
 Rozpoznávají se jazykové varianty a překlepy (např. Némesis, Némésis, Nemezis, Nemesi, Rivales, Rivali, Rywale).
 Spojení, která o formátu nejsou, se ignorují – např. „Rivals decks“ u Underworlds (balíčky karet používané ve všech
 formátech), španělské „rival“ (soupeř) nebo „World Championship“. Formáty, které existovaly jen ve starší edici, se
@@ -710,6 +718,7 @@ zůstane).
 | `countries.py` | Normalizace zemí, kontinentů a měst |
 | `formats.py` | Definice formátů her a jejich rozpoznávání |
 | `games/wu_nemesis.py` | Katalog karet Warhammer Underworlds (UnderworldsDB) a rozpoznávání decklistů |
+| `games/gw_worlds.py` | Formáty GW World Championships z jejich rulespacků |
 | `games/kt_classified.py` | Seznam Classified týmů Kill Teamu z Warhammer Community |
 | `daily.py`, `publish.py`, `dashboards.json-example`, `cron/run-daily.sh-example` | Denní aktualizace a upload na webhosting |
 | `monitor/`, `docker/claude/`, `cron/run-weekly.sh-example` | Týdenní kontrola logů s Claude Code, report do projektu v Claude |

@@ -386,6 +386,14 @@ For games played in several formats, each event is assigned a format based on it
    ordinary words, e.g. Nemesis but not Standard) → that format;
 4. otherwise **Unknown**.
 
+The **World Championships of Warhammer** run by Games Workshop name no format on BCP. When the name and description
+of such an event tell none, the crawler downloads the event rulespack of that game and year, linked from the
+[Warhammer Community article](https://www.warhammer-community.com/en-gb/articles/jwrtgdna/world-championships-of-warhammer-everything-you-need-to-know/),
+takes the format from its "Event essentials" section and keeps it in the database for good (the next year's
+rulespacks replace these on the site). The rulespack then comes right after the name and description, before the
+decklists, the Kill Teams played and the default points limit. A crawl looks only at the events of its period, so
+a Worlds already in the database needs one crawl of its days.
+
 Language variants and misspellings are recognised (e.g. Némesis, Némésis, Nemezis, Nemesi, Rivales, Rivali,
 Rywale). Phrases that are not about the format are ignored – e.g. Underworlds "Rivals decks" (card decks used
 in every format), Spanish "rival" (opponent) or "World Championship". Formats that existed only in an older
@@ -726,6 +734,7 @@ file is kept).
 | `countries.py` | Country, continent and town normalisation |
 | `formats.py` | Game format definitions and detection |
 | `games/wu_nemesis.py` | Warhammer Underworlds card catalogue (UnderworldsDB) and decklist recognition |
+| `games/gw_worlds.py` | Formats of the GW World Championships from their rulespacks |
 | `games/kt_classified.py` | Kill Team Classified list from Warhammer Community |
 | `daily.py`, `publish.py`, `dashboards.json-example`, `cron/run-daily.sh-example` | Daily update and upload to the web hosting |
 | `monitor/`, `docker/claude/`, `cron/run-weekly.sh-example` | Weekly log check with Claude Code, report to the Claude project |
