@@ -160,6 +160,18 @@ a token, or when the account has no premium subscription, the crawler prints a w
 cannot be downloaded from BCP and continues. One army list = one API call, so the first download of a
 big game takes hours (every list is downloaded only once).
 
+**Google Drive** holds the player packs of the Warhammer Open and National Tournament Series events (see
+[Game formats](#game-formats)). Drive's download addresses forbid robots, so the crawler reads the files through the
+Drive API, which needs a free API key:
+
+1. in the [Google Cloud console](https://console.cloud.google.com/) create a project,
+2. under *APIs & Services → Library* enable the **Google Drive API**,
+3. under *APIs & Services → Credentials* choose *Create credentials → API key* and restrict the key to the Google
+   Drive API,
+4. save it: `pbpaste > secrets/drive.key` (or set the `DRIVE_API_KEY` environment variable).
+
+Without a key the crawler prints a warning and leaves those events without their rulespack until a later crawl.
+
 ## Using the dashboard
 
 <!-- TODO PICTURE: Screenshot of the header with the region breadcrumb, period buttons and switches.
@@ -393,6 +405,15 @@ takes the format from its "Event essentials" section and keeps it in the databas
 rulespacks replace these on the site). The rulespack then comes right after the name and description, before the
 decklists, the Kill Teams played and the default points limit. A crawl looks only at the events of its period, so
 a Worlds already in the database needs one crawl of its days.
+
+The same is done for the Grand Tournaments of the **Warhammer Open** (before: US Open) and the **UK National
+Tournament Series**: events of Games Workshop outside Warhammer World in Nottingham with "Warhammer Open", "US Open",
+"Edmonton Open" or "Grand Tournament" in the name (doubles, team, narrative, casual and other side events apart).
+Their player packs are linked from the event pages of
+[Warhammer Global Events](https://web.cvent.com/event/d0504e1f-b8f2-4d08-a314-2a0e60e5e3ce/summary) on cvent and lie
+on Google Drive ([API key](#access-tokens) needed). An event no longer listed there gets the generic player pack of
+its game, which counts only when nothing else tells the format – not the name, description, decklists or Kill Teams
+played. Underworlds events before the 2nd edition (16 Nov 2024) get no player pack. `python3 -m games.gw_series` adds the rulespacks to the events already in the database.
 
 Language variants and misspellings are recognised (e.g. Némesis, Némésis, Nemezis, Nemesi, Rivales, Rivali,
 Rywale). Phrases that are not about the format are ignored – e.g. Underworlds "Rivals decks" (card decks used
@@ -735,6 +756,7 @@ file is kept).
 | `formats.py` | Game format definitions and detection |
 | `games/wu_nemesis.py` | Warhammer Underworlds card catalogue (UnderworldsDB) and decklist recognition |
 | `games/gw_worlds.py` | Formats of the GW World Championships from their rulespacks |
+| `games/gw_series.py` | Formats of Warhammer Open and National Tournament Series events from their player packs |
 | `games/kt_classified.py` | Kill Team Classified list from Warhammer Community |
 | `daily.py`, `publish.py`, `dashboards.json-example`, `cron/run-daily.sh-example` | Daily update and upload to the web hosting |
 | `monitor/`, `docker/claude/`, `cron/run-weekly.sh-example` | Weekly log check with Claude Code, report to the Claude project |

@@ -157,6 +157,17 @@ Je to dlouhodobý refresh token; krátkodobý přístupový token si z něj craw
 účet nemá prémiové předplatné, crawler vypíše varování, že decklisty z BCP nelze získat, a pokračuje. Jeden army
 list = jedno volání API, takže první stažení u velké hry trvá hodiny (každý seznam se stahuje jen jednou).
 
+Na **Google Drive** leží player packy turnajů Warhammer Open a National Tournament Series (viz
+[Formáty hry](#formáty-hry)). Stahovací adresy Drive zakazují roboty, proto crawler čte soubory přes Drive API, ke
+kterému je potřeba API klíč (zdarma):
+
+1. v [Google Cloud konzoli](https://console.cloud.google.com/) vytvořte projekt,
+2. v *APIs & Services → Library* zapněte **Google Drive API**,
+3. v *APIs & Services → Credentials* zvolte *Create credentials → API key* a klíč omezte na Google Drive API,
+4. uložte ho: `pbpaste > secrets/drive.key` (nebo nastavte proměnnou prostředí `DRIVE_API_KEY`).
+
+Bez klíče crawler vypíše varování a tyto turnaje zůstanou bez rulespacku do některého z dalších crawlů.
+
 ## Ovládání dashboardu
 
 <!-- TODO PICTURE: Snímek hlavičky s drobečkovou navigací regionu, tlačítky období a přepínači.
@@ -385,6 +396,16 @@ vezme formát z jeho oddílu „Event essentials“ a natrvalo ho uloží do dat
 rulespacky dalšího ročníku). Rulespack má pak přednost hned po názvu a popisu, před decklisty, hranými kill teamy i výchozím
 bodovým limitem. Crawl si všímá jen turnajů ze svého období, takže pro Worlds, které už v databázi jsou, je potřeba
 jednou spustit crawl za jejich dny.
+
+Totéž se dělá pro Grand Tournamenty sérií **Warhammer Open** (dříve US Open) a **UK National Tournament Series**:
+turnaje Games Workshopu mimo Warhammer World v Nottinghamu, které mají v názvu „Warhammer Open“, „US Open“,
+„Edmonton Open“ nebo „Grand Tournament“ (kromě doubles, týmových, narrative, casual a dalších doprovodných akcí).
+Jejich player packy jsou odkazované ze stránek turnajů na
+[Warhammer Global Events](https://web.cvent.com/event/d0504e1f-b8f2-4d08-a314-2a0e60e5e3ce/summary) na cventu a leží na
+Google Drive (je potřeba [API klíč](#přístupové-tokeny)). Turnaj, který už tam uvedený není, dostane obecný player
+pack své hry; ten platí jen tehdy, když formát neprozradí nic jiného – název, popis, decklisty ani hrané kill teamy.
+Turnaje Underworlds před 2. edicí (16. 11. 2024) player pack nedostanou.
+`python3 -m games.gw_series` doplní rulespacky k turnajům, které už v databázi jsou.
 
 Rozpoznávají se jazykové varianty a překlepy (např. Némesis, Némésis, Nemezis, Nemesi, Rivales, Rivali, Rywale).
 Spojení, která o formátu nejsou, se ignorují – např. „Rivals decks“ u Underworlds (balíčky karet používané ve všech
@@ -719,6 +740,7 @@ zůstane).
 | `formats.py` | Definice formátů her a jejich rozpoznávání |
 | `games/wu_nemesis.py` | Katalog karet Warhammer Underworlds (UnderworldsDB) a rozpoznávání decklistů |
 | `games/gw_worlds.py` | Formáty GW World Championships z jejich rulespacků |
+| `games/gw_series.py` | Formáty turnajů Warhammer Open a National Tournament Series z jejich player packů |
 | `games/kt_classified.py` | Seznam Classified týmů Kill Teamu z Warhammer Community |
 | `daily.py`, `publish.py`, `dashboards.json-example`, `cron/run-daily.sh-example` | Denní aktualizace a upload na webhosting |
 | `monitor/`, `docker/claude/`, `cron/run-weekly.sh-example` | Týdenní kontrola logů s Claude Code, report do projektu v Claude |

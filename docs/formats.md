@@ -36,3 +36,17 @@ teams (Kill Team), points default. `crawl.py` (BCP) fetches the article linking 
 of the crawled period has no stored pack, stores the "Event essentials" section of every Worlds rulespack found
 (table `rulespacks`, never overwritten by a re-crawl) and takes game and year from the PDF's own text ("qualifying
 for the YYYY World Championships of Warhammer", "System: …"), not from its file name. A failed download is a warning.
+
+**Warhammer Open and UK National Tournament Series** (`games/gw_series.py`, agreed 2026-12-14). Detected: organiser
+Games Workshop (a few official events have none – then the creator of other Games Workshop events counts), name with
+"Warhammer Open", "US Open" (the series' earlier name), "Edmonton Open" or "Grand Tournament", not at Warhammer World
+in Nottingham; doubles, team, narrative, casual, friendly, Combat Patrol, Spearhead and Youngbloods events are left
+out. Only events that have taken place and whose name and description tell no format get a player pack: from the
+event's "Player Packs" page listed on the cvent overview of Warhammer Global Events (matched by day ±1 and place),
+otherwise the generic pack of the game. The event's own pack goes right after name and description; the **generic**
+one is the last resort, after the decklists and the Kill Teams played. Underworlds events before the 2nd edition
+(16 Nov 2024) get no pack – today's one says nothing about them, their format stays unknown unless something else
+tells it. Stored per BCP event in `event_extra`
+(kind `rulespack`: the part stating the format, its PDF, `generic`); game is taken from the PDF's "System:", Kill
+Team also from its "Kill Team Construction" rule. PDFs come through the Google Drive API (`secrets/drive.key`):
+the download addresses of Drive forbid robots. warhammer-community.com is not needed.

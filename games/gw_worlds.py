@@ -54,20 +54,19 @@ def load(db, game_name):
     return dict(db.execute("SELECT year, essentials FROM rulespacks WHERE game = ?", (common.norm(game_name),)))
 
 
+def tells_no_format(game, event):
+    """The name and description of a BCP event (of a game with formats) tell no format."""
+    name, description, day = event.get("name") or "", event.get("description") or "", event["dates"]["start"][:10]
+    if kt_classified.applies(game):
+        return not kt_classified.detect_format(name, description, [], day, None)
+    game_formats = formats.for_game(game)
+    return bool(game_formats) and not formats.detect(game_formats, name, description, day)
+
+
 def _needs_rulespack(game, event):
     """The year of a Worlds event whose own name and description tell no format, else None."""
     year = worlds_year(event)
-    if not year:
-        return None
-    name, description, day = event.get("name") or "", event.get("description") or "", event["dates"]["start"][:10]
-    if kt_classified.applies(game):
-        told = kt_classified.detect_format(name, description, [], day, None)
-    else:
-        game_formats = formats.for_game(game)
-        if not game_formats:
-            return None
-        told = formats.detect(game_formats, name, description, day)
-    return None if told else year
+    return year if year and tells_no_format(game, event) else None
 
 
 def update(db, client, game_name, events):

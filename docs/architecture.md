@@ -28,7 +28,7 @@ source knows, and it is matched by the canonical name (test `test_t3_games_join_
 title, see `docs/production.md`); `publish.py` replaces `dashboards.js` with the web version when uploading.
 
 **Database** (`data/tourney.sqlite`, `common.SCHEMA`): `games`, `events`, `event_details` and
-`event_extra` (further per-event data, e.g. BCP pairings), all keyed by `(source, id)` and storing the source's original JSON in `raw`, so the generator can change
+`event_extra` (further per-event data, e.g. BCP pairings, decklists, player packs of GW events), all keyed by `(source, id)` and storing the source's original JSON in `raw`, so the generator can change
 without re-crawling. `kt_rotations` is not source data: the Kill Team teams that rotated out (Declassified) and since
 when, recorded by `games/kt_classified.py` when a team drops off a new Approved Ops list (see `docs/kill-team.md`).
 `rulespacks` keeps the "Event essentials" section of the Worlds rulespacks per game and year (`games/gw_worlds.py`,

@@ -29,6 +29,7 @@ import urllib.error
 
 import common
 import countries
+from games import gw_series
 from games import gw_worlds
 from games import kt_classified
 from games import wu_nemesis
@@ -82,6 +83,7 @@ class BCP:
     def crawl(self, db, client, game, start, end, refresh):
         events = self._crawl_events(db, client, game, start, end)
         gw_worlds.update(db, client, game.get("name"), events)
+        gw_series.update(db, client, game.get("name"), events)
         # players and placings, then round pairings – only for past events we do not have yet or that have changed
         self._crawl_details(db, client, events, refresh, "results")
         self._crawl_details(db, client, events, refresh, "pairings")
@@ -261,7 +263,7 @@ class BCP:
     def load(self, db, game, start, end, only=None):
         """`only`: a test of the event name – other events are left out before their details are read."""
         rules = _rules(game)
-        for ev_raw, det_raw, pairs_raw, lists_raw in self._rows(db, game, start, end, only):
+        for ev_raw, det_raw, pairs_raw, lists_raw, pack_raw in self._rows(db, game, start, end, only):
             players = (json.loads(det_raw) or {}).get("active") if det_raw else None
             results = _results(players or [], json.loads(pairs_raw) if pairs_raw else [],
                                json.loads(lists_raw) if lists_raw else {}, rules)
@@ -270,10 +272,13 @@ class BCP:
             if not _played(results, players or []):
                 for r in results:
                     r["placing"], r["field"] = 0, 0
-            yield self._event(json.loads(ev_raw), players, results, det_raw is not None, game, rules)
+            event = self._event(json.loads(ev_raw), players, results, det_raw is not None, game, rules)
+            # the player pack of a Warhammer Open / National Tournament Series event (gw_series.py)
+            event["rulespack"] = json.loads(pack_raw) if pack_raw else None
+            yield event
 
     def _rows(self, db, game, start, end, only):
-        """(event, details, pairings, lists) raw JSON of the game's events in the period whose names pass `only`."""
+        """(event, details, pairings, lists, rulespack) raw JSON of the game's events in the period whose names pass `only`."""
         rows = db.execute("SELECT id, raw FROM events WHERE source = ? AND game_id = ? AND substr(start,1,10) BETWEEN ? AND ? "
                           "ORDER BY start", (self.key, game["id"], start, end)) if only else \
             db.execute("SELECT id, NULL FROM events WHERE source = ? AND game_id = ? AND substr(start,1,10) BETWEEN ? AND ? "
@@ -284,10 +289,11 @@ class BCP:
         for i in range(0, len(ids), 200):
             part = ids[i:i + 200]
             yield from db.execute(
-                "SELECT e.raw, d.raw, x.raw, l.raw FROM events e "
+                "SELECT e.raw, d.raw, x.raw, l.raw, p.raw FROM events e "
                 "LEFT JOIN event_details d ON d.source = e.source AND d.event_id = e.id "
                 "LEFT JOIN event_extra x ON x.source = e.source AND x.event_id = e.id AND x.kind = 'pairings' "
                 "LEFT JOIN event_extra l ON l.source = e.source AND l.event_id = e.id AND l.kind = 'lists' "
+                "LEFT JOIN event_extra p ON p.source = e.source AND p.event_id = e.id AND p.kind = 'rulespack' "
                 "WHERE e.source = ? AND e.id IN (" + ",".join("?" * len(part)) + ") ORDER BY e.start",
                 [self.key] + part).fetchall()
 

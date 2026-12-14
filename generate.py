@@ -479,6 +479,10 @@ def event_format(e, rules):
     game_formats = rules.game_formats
     # the Worlds' rulespack (gw_worlds.py): right after the event's own name and description
     pack = (rules.rulespacks or {}).get(e.get("worlds"))
+    # the event's own player pack (gw_series.py) goes the same way; the generic one only when nothing else tells
+    series = e.get("rulespack") or {}
+    generic = series.get("essentials") if series.get("generic") else None
+    pack = pack or (None if generic else series.get("essentials"))
     if rules.kill_team:
         def detect(description, teams):
             return kt_classified.detect_format(e["name"], description, teams, e["date"], rules.classified)
@@ -487,6 +491,8 @@ def event_format(e, rules):
             fmt = detect(pack, [])
         if fmt is None:
             fmt = detect(e["description"], [r["fname"] for r in e["results"]])
+        if fmt is None and generic:
+            fmt = detect(generic, [])
     else:
         fmt = formats.detect(game_formats, e["name"], e["description"], e["date"], e["format_hint"]) if game_formats else None
         if fmt is None and game_formats and pack:
@@ -497,6 +503,8 @@ def event_format(e, rules):
         from_decks = bool(fmt)
     if fmt is None and game_formats and e.get("format_fallback"):
         fmt = formats.detect(game_formats, "", "", e["date"], e["format_fallback"])
+    if fmt is None and game_formats and generic:
+        fmt = formats.detect(game_formats, "", generic, e["date"])
     if fmt is None and rules.default_format and is_full_event(e):
         fmt = rules.default_format
     return fmt, from_decks
