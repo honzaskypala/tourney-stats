@@ -2,8 +2,9 @@
 # Like docker/Dockerfile, the image holds no code, data or secrets: the repository is mounted (read-only except
 # logs/), the two tokens the check needs are mounted as single files. See docs/production.md, "Weekly log check".
 #
+#   (production builds it through the compose file docker/monitoring.yaml-example, only when the image is missing)
 #   docker build -t tourney-stats-claude \
-#       --build-arg USER_ID=$(id -u) --build-arg GROUP_ID=$(id -g) --build-arg TZ=Europe/Prague docker/claude/
+#       --build-arg USER_ID=$(id -u) --build-arg GROUP_ID=$(id -g) --build-arg TZ=Europe/Prague -f docker/Dockerfile.claude docker/
 #
 # Claude Code comes from Anthropic's signed apt repository (stable channel) and does not update itself: rebuild the
 # image with --no-cache to update it (e.g. when a new model needs a newer version), or pin one with

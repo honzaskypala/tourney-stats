@@ -1,0 +1,35 @@
+# Example of the compose file for the weekly log check (monitor/weekly.py, README "Weekly log check"). Copy it as
+# monitoring.yaml, adapt the user, the paths and the time zone, and start the check with:
+#   docker compose -f /path/to/monitoring.yaml run --rm -T --name tourney-stats-weekly monitoring [--no-fire]
+# The image is built from docker/Dockerfile.claude only when it does not exist; rebuild deliberately (e.g. to update
+# Claude Code) with `docker compose -f monitoring.yaml build --no-cache`. The console of the run is written to
+# logs/weekly-last.out.
+name: tourney-stats-monitoring
+
+services:
+  monitoring:
+    image: tourney-stats-claude
+    build:
+      context: ${HOME}/tourney-stats/docker
+      dockerfile: Dockerfile.claude
+      args:
+        TZ: Europe/Prague
+    init: true
+    user: "1000:1000"
+    # the default bridge, as with plain `docker run` (no extra network is created)
+    network_mode: bridge
+    working_dir: ${HOME}/tourney-stats
+    environment:
+      WEEKLY_SECRETS: /run/secrets
+    volumes:
+      # the repository read-only except logs/; secrets/ is hidden behind an empty tmpfs and only the two files the
+      # check needs are mounted into /run/secrets
+      - ${HOME}/tourney-stats:${HOME}/tourney-stats:ro
+      - ${HOME}/tourney-stats/logs:${HOME}/tourney-stats/logs
+      - ${HOME}/tourney-stats/secrets/claude.token:/run/secrets/claude.token:ro
+      - ${HOME}/tourney-stats/secrets/weekly-report.json:/run/secrets/weekly-report.json:ro
+    tmpfs:
+      - ${HOME}/tourney-stats/secrets
+    # arguments given after the service name (e.g. --no-fire, --today 2026-12-14) reach weekly.py through "$$@"
+    entrypoint: ["sh", "-c", "exec python3 monitor/weekly.py \"$$@\" > ${HOME}/tourney-stats/logs/weekly-last.out 2>&1", "weekly"]
+    command: []
