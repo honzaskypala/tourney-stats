@@ -696,6 +696,10 @@ same), and the directory with a git deploy key and `known_hosts` read-only if `g
 the mounted directories as that user and `daily.py` takes "today" from the clock. `--name tourney-stats`
 also makes a second start fail while a run is in progress.
 
+The same job as a compose file: `docker/daily.yaml-example` (copy it as `daily.yaml` next to your copy of the
+Dockerfile). `docker compose -f daily.yaml run --rm -T --name tourney-stats daily` builds the image only when it does
+not exist yet, then runs the job; a deliberate rebuild is `docker compose -f daily.yaml build`.
+
 ### Weekly log check
 
 Every Monday at 7:00, `cron/run-weekly.sh` (copy of `cron/run-weekly.sh-example`, run by cron on the host) starts a

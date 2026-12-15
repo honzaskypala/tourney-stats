@@ -1,0 +1,26 @@
+# Example of the compose file for the daily job in Docker (README "Running in Docker"). Copy it next to your
+# private copy of docker/Dockerfile as daily.yaml (the build context is its directory), adapt the user, paths and
+# name, and start the job with:
+#   docker compose -f /path/to/daily.yaml run --rm -T --name tourney-stats daily
+# `run --name tourney-stats` keeps a fixed container name: a second start fails while a run is in progress.
+# The image is built from the Dockerfile only when it does not exist; rebuild deliberately with `docker compose build`.
+name: tourney-stats-daily
+
+services:
+  daily:
+    image: tourney-stats
+    build:
+      context: .
+      args:
+        HOME_DIR: ${HOME}
+    init: true
+    user: "1000:1000"
+    # the default bridge, as with plain `docker run` (no extra network is created)
+    network_mode: bridge
+    environment:
+      HOME: ${HOME}
+    working_dir: ${HOME}/tourney-stats
+    volumes:
+      - ${HOME}/tourney-stats:${HOME}/tourney-stats
+      - ${HOME}/tourney-stats-env:${HOME}/tourney-stats-env:ro
+    command: ["sh", "-c", "${HOME}/tourney-stats/cron/run-daily.sh > ${HOME}/tourney-stats/logs/cron-last.out 2>&1"]

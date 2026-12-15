@@ -75,7 +75,10 @@ runtime only: the repository (code, `data/`, `logs/`, `dashboards/`, `secrets/`,
 same path as on the host, so `git pull` inside the job still deploys code and nothing in the image needs a rebuild
 except a library or Python upgrade. The container runs as the owner of the mounted files (build arguments `USER_ID`,
 `GROUP_ID`, `HOME_DIR`) and with the machine's time zone (`TZ`), is started with `--rm --init --name tourney-stats`
-(a second start fails while a run is in progress) and writes its console output to `logs/cron-last.out`. The job's
+(a second start fails while a run is in progress) and writes its console output to `logs/cron-last.out`. On the NAS cron
+starts it through a compose file (`docker compose -f <env>/docker/daily.yaml run --rm -T --name tourney-stats daily`,
+agreed with the user, 2026-12-15; template `docker/daily.yaml-example`): the same image, mounts and user, the image is built
+from the Dockerfile next to the compose file only when it does not exist, `--name` keeps the fixed container name. The job's
 wrapper inside the container is `cron/run-daily.sh` (example: `cron/run-daily.sh-example`; `git pull` over ssh needs
 `GIT_SSH_COMMAND` with a read-only deploy key). Pin library versions in the Dockerfile and rebuild deliberately.
 

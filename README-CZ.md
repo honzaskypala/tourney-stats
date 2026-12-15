@@ -681,6 +681,10 @@ Uživatel a časové pásmo jsou argumenty sestavení, protože kontejner zapisu
 uživatelem a `daily.py` bere „dnešek“ z hodin. Díky `--name tourney-stats` navíc druhý start za běhu
 úlohy selže.
 
+Totéž jako compose soubor: `docker/daily.yaml-example` (zkopírujte ho jako `daily.yaml` vedle své kopie Dockerfile).
+`docker compose -f daily.yaml run --rm -T --name tourney-stats daily` sestaví obraz, jen pokud ještě neexistuje, a pak
+spustí úlohu; záměrné nové sestavení je `docker compose -f daily.yaml build`.
+
 ### Týdenní kontrola logů
 
 Každé pondělí v 7:00 spustí `cron/run-weekly.sh` (kopie `cron/run-weekly.sh-example`, spouští ji cron na hostiteli)
