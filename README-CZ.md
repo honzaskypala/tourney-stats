@@ -145,7 +145,8 @@ Když token chybí, vypršel nebo ho server odmítne, crawler se pak přihlásí
 jinde. Bez souboru s přihlášením, nebo když se přihlásit nepodaří, crawler vypíše varování, Shadeglass přeskočí
 a ostatní zdroje proběhnou normálně.
 
-**BCP** ukazuje army listy jen přihlášeným uživatelům s prémiovým předplatným. Výsledky se stáhnou i bez něj;
+**BCP**: army listy z turnajů, kterých se uživatel nezúčastnil, vidí jen uživatelé s prémiovým předplatným.
+Výsledky se stáhnou i bez něj;
 pro decklisty Warhammer Underworlds použije crawler váš token:
 
 1. přihlaste se na https://www.bestcoastpairings.com ve svém prohlížeči,

@@ -147,8 +147,8 @@ When the token is missing, expired or refused, the crawler then logs in, saves t
 else. Without the login file, or when logging in fails, the crawler prints a warning, skips Shadeglass and
 runs the other sources normally.
 
-**BCP** shows army lists only to logged-in users with a premium subscription. Results download without it;
-for Warhammer Underworlds decklists the crawler uses your token:
+**BCP**: only users with a premium subscription can view army lists of tournaments they did not take part in.
+Results download without it; for Warhammer Underworlds decklists the crawler uses your token:
 
 1. log in at https://www.bestcoastpairings.com in your browser,
 2. open the developer console on that page and run
