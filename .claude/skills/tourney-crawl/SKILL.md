@@ -9,7 +9,7 @@ model: haiku
 
 Arguments: `$ARGUMENTS`
 
-Talk to the user in Czech, plainly. Never print or log tokens (`secrets/`). Keep `--delay` at its default of 2 s. Do not
+Never print or log tokens (`secrets/`). Keep `--delay` at its default of 2 s. Do not
 add browser-like headers. Never commit, push or publish to the hosting.
 
 ## 1. Parse the arguments
