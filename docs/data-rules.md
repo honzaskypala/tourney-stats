@@ -4,6 +4,10 @@
 
 **Excluded events** (counted per reason in the generator output and the dashboard footer):
 - test events: source flag, a BCP venue without a country that is not online (a test venue such as "Hahaha" at a point in the Atlantic, agreed 2026-12-04), or a test word in the name (`TEST_NAME`, case-insensitive; digits and underscores separate words): "test", "tester", "testi", "testtt", "Test01", "PS_TEST", Spanish "prueba"/"testeo", "testing" followed by digits or alone ("Testing 123"), or a name that is a single word starting with "test" ("Testklero", "TestEvent"; not real words: "Testament", "Testarossa", "Testify", "Testigos", "Testimonial", "Testosterone", "Testudo") – not "Contest", "Pruebas", "testujemy format BO2", "Renegade Testing RTT", "Świąteczne Testy w BH" (a real event trying new rules);
+  an event with a test word stays when its name says what was tried or has a fixed phrase (`TRIAL_NAME`: "Terrain Test RTT",
+  "11th Ed Test Event", "New Mission Test", "Blitz Test", "800 pkt test", "Test Your List", "Test & Tune"; not
+  "Test Run", "BCP Test Run", or names under three words such as "Test format", "Beta Test") and it has at least 4 players
+  and 2 rounds known to be played (`is_trial`; agreed 2027-01-02, no list of exceptions by ID);
 - placeholder names (`GENERIC_NAME`: the whole name is "New Tournament", "Nowy turniej", "Event 2"…);
 - another game in the name (`OTHER_GAME`: "Unmatched" – a Prague group ran its Unmatched tournaments on BCP as
   Warhammer Underworlds events, agreed with the user; "Yu-Gi-Oh", "Digimon", "Magic: the Gathering" – card game events on BCP as Warhammer 40,000, not "MTG Osan Tabletop" –

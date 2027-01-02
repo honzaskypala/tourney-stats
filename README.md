@@ -308,6 +308,8 @@ were excluded and why):
 - **Test events**: flagged as such in the source, or with a test word in the name, case-insensitive: "test",
   "Test01", "PS_TEST", "Testi", "tester", "Testing 123", Spanish "prueba"/"testeo",
   or a one-word name starting with "test" ("Testklero").
+  An event with at least 4 players and 2 rounds stays when its name says what was tried ("Terrain Test RTT", "11th Ed
+  Test Event") or "test" means something else ("Test Your List", "Test & Tune").
 - **Placeholder names**: the whole name is "New Tournament", "Nowy turniej"…; "Warhammer Underworlds Tournament" is a
   real name and stays.
 - **Another game** in the name: "Unmatched" – a Prague group entered its Unmatched tournaments on BCP as Warhammer

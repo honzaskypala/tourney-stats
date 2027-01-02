@@ -301,6 +301,8 @@ a proč):
 - **Testovací turnaje**: označené tak ve zdroji, nebo s testovacím slovem v názvu bez ohledu na velikost písmen:
   „test“, „Test01“, „PS_TEST“, „Testi“, „tester“, „Testing 123“, španělské „prueba“/„testeo“,
   nebo jednoslovný název začínající na „test“ („Testklero“).
+  Zůstává turnaj s aspoň 4 hráči a 2 koly, jehož název říká, co se zkoušelo („Terrain Test RTT“, „11th Ed Test
+  Event“), nebo „test“ znamená něco jiného („Test Your List“, „Test & Tune“).
 - **Zástupné názvy**: celý název je jen „New Tournament“, „Nowy turniej“… (pokusy pořadatelů); „Warhammer
   Underworlds Tournament“ je skutečný název a zůstává.
 - **Jiná hra** v názvu: „Unmatched“ – pražská skupina zapisovala své turnaje Unmatched v BCP jako Warhammer Underworlds;

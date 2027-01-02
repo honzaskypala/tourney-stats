@@ -144,6 +144,20 @@ def other_game(game_name):
 # real words ("Testament", "Testify", "Testosterone", "Testudo"…); in longer names such words stay ("Świąteczne Testy w BH").
 TEST_NAME = re.compile(r"^test(?!ament|arossa|if[iy]|igo|imon|osteron|udo)[^\W\d_]*\d*$|"
                        r"(?<![^\W\d_])(?:test(?:t*|\d*|i|er|eo)|prueba|testing(?=\W*(?:\d|$)))(?![^\W\d_])", re.IGNORECASE)
+# A name with a test word that says what was tried ("Terrain Test RTT", "11th Ed Test Event", "New Mission Test") or has
+# another meaning ("Test Your List", "Test & Tune") is a real tournament when it has enough players and rounds. A name
+# of the tested thing alone ("Test format", "Beta Test": under three words) is a test, and so is "Test Run" without a
+# word saying of what ("BCP Test Run"), not "40k Duos Test Run".
+_TESTED = (r"(?:terrain|missions?|formats?|rules?(?:\s*(?:packs?|sets?))?|rulespacks?|rulepacks?|rulesets?|ghb\d*|"
+           r"\d+(?:st|nd|rd|th)\s+ed(?:ition)?|new\s+edition|chess\s*clocks?)")
+_TEST, _GAP = r"(?:test(?:ing|eo|\d+)?|prueba)", r"\W+(?:\w+\W+){0,2}?"
+TRIAL_NAME = re.compile(
+    r"^(?=\W*\w+(?:\W+\w+){2}).*(?:"
+    rf"\b{_TESTED}{_GAP}{_TEST}\b|\b{_TEST}{_GAP}{_TESTED}\b|"
+    r"\b(?:beta|blitz|endurance|bo\s?[1-5]|\d+\s*(?:pts?|pkt|points?)|\d+\s+round\s+\w+)\W+test\b|\btest[\s-]+drive\b|"
+    r"\b(?!(?:a|an|my|the|our|bcp|app|beta|first|second|another|just|test\w*)\b)[^\W\d_]+\W+test[\s-]+run\b)|"
+    r"\btest\s+your\s+lists?\b|\btest\s*(?:&|and|n|\+)\s*tune\b", re.IGNORECASE)
+TRIAL_MIN_PLAYERS, TRIAL_MIN_ROUNDS = 4, 2
 # Events whose whole name is a placeholder ("New Tournament", "Nowy turniej", "Event 2") – organisers'
 # trial events; "Warhammer Underworlds Tournament" is a real name and does not match.
 GENERIC_NAME = re.compile(r"^(?:(?:new|nuevo|nueva|nouveau|nowy|neues|novy|nuovo)\s+)?"
@@ -421,11 +435,18 @@ def _read_events(db, found, host, host_match, start, end, rules, other):
     return kept, skipped, faction_label
 
 
+def is_trial(e):
+    """A real tournament where rules, missions, a format or terrain were tried (TRIAL_NAME), not a test entry.
+    Unknown rounds (only final standings) are not enough: the name alone does not tell it from a test."""
+    return bool(TRIAL_NAME.search(e["name"])) and (e["players"] or len(e["results"])) >= TRIAL_MIN_PLAYERS \
+        and rounds_known(e) >= TRIAL_MIN_ROUNDS
+
+
 def skip_reason(e, today, other):
     """Why the event does not count (a SKIP_TEXT key), None when it counts; `other`: other_game()."""
     if e["test"]:
         return "test"
-    if TEST_NAME.search(e["name"]):
+    if TEST_NAME.search(e["name"]) and not is_trial(e):
         return "testName"
     if GENERIC_NAME.match(common.norm(e["name"])):
         return "genericName"

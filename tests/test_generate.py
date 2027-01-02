@@ -90,6 +90,30 @@ def test_test_and_placeholder_names():
     assert not generic("Warhammer Underworlds Tournament")
 
 
+def test_trial_names():
+    # real tournaments with a test word in the name: it says what was tried, or "test" means something else
+    trial = lambda s: bool(generate.TRIAL_NAME.search(s))                      # noqa: E731
+    assert all(trial(n) for n in (
+        "40k Chess Clock Test Tournament", "Realm War: Neo GhB Beta Test", "BattlePub 10th Edition Test Drive",
+        "Waisted Potential: Terrain Test RTT", "December WTC Format Test RTT", "WARPHammer (New Mission Test)",
+        "40k Duos Test Run", "LUDIC NIGHT BO1 test", "Rank & File Rumble | 2 Round Tourney Test",
+        "Rolling Zeros - Blitz Test II", "11th Ed Test Event", "TRÓJMIASTO TURNIEJ LOKALNY - 800 pkt test dmp",
+        "Test Your List", "Test & Tune RTT", "Kootenay Komanders - Endurance Test!", "DemiBato 1000pts Test",
+        "DemiBato 1000pt Test", "Club GHB2025 Test", "Chess Clocks Test RTT", "11th Edition Test-Drive"))
+    assert not any(trial(n) for n in ("Test", "Test Run", "Test Run beta", "BCP Test Run", "My test run",
+                                      "Test test run", "Test format", "Test rules", "Beta Test", "GHB Test", "Test BO2", "Realmshift warmup test", "Test event",
+                                      "Test scoring", "Testklero", "Team Test", "Prueba", "PS_TEST"))
+    skip = lambda **k: generate.skip_reason(event(**k), "2099-01-01", re.compile("^$"))   # noqa: E731
+    assert skip(name="11th Ed Test Event", players=10, rounds_hint=3) is None
+    assert skip(name="11th Ed Test Event", players=4, results=[result("a", w=1, l=1)] * 4) is None
+    assert skip(name="11th Ed Test Event", players=3, rounds_hint=3) == "testName"      # too few players
+    assert skip(name="11th Ed Test Event", players=10, rounds_hint=1) == "testName"     # too few rounds
+    placed = [result("a", placing=p) for p in range(1, 11)]
+    assert skip(name="11th Ed Test Event", players=10, results=placed) == "testName"    # final standings only: rounds unknown
+    assert skip(name="Test Event", players=10, rounds_hint=3) == "testName"
+    assert skip(name="Knights GHB Test", players=14, rounds_hint=6, end="2025-08-01") == "league"   # other rules still apply
+
+
 def test_leagues():
     assert generate.is_league(event(name="Summer Cup", date="2025-06-01", end="2025-06-08"))       # ≥7 days
     assert generate.is_league(event(name="Liga Underworlds", date="2025-06-01", end="2025-06-04"))  # ≥3 days + word
