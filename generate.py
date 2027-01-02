@@ -140,7 +140,10 @@ def other_game(game_name):
 # Events named e.g. "test", "Warhammer Underworlds Test", "Fake Tester Tournament", "Test01", "PS_TEST", "testtt",
 # "Testi", Spanish "Prueba" / "Torneo Prueba" / "Testeo", or "Testing 123" are not real tournaments. Digits and
 # underscores separate words here; "Contest", "testujemy format BO2" and "Testing grounds" / "Renegade Testing RTT" stay.
-TEST_NAME = re.compile(r"(?<![^\W\d_])(?:test(?:t*|\d*|i|er|eo)|prueba|testing(?=\W*(?:\d|$)))(?![^\W\d_])", re.IGNORECASE)
+# A name that is a single word starting with "test" ("Testklero", "TestEvent", "Testevent4") is a test as well, except
+# real words ("Testament", "Testify", "Testosterone", "Testudo"…); in longer names such words stay ("Świąteczne Testy w BH").
+TEST_NAME = re.compile(r"^test(?!ament|arossa|if[iy]|igo|imon|osteron|udo)[^\W\d_]*\d*$|"
+                       r"(?<![^\W\d_])(?:test(?:t*|\d*|i|er|eo)|prueba|testing(?=\W*(?:\d|$)))(?![^\W\d_])", re.IGNORECASE)
 # Events whose whole name is a placeholder ("New Tournament", "Nowy turniej", "Event 2") – organisers'
 # trial events; "Warhammer Underworlds Tournament" is a real name and does not match.
 GENERIC_NAME = re.compile(r"^(?:(?:new|nuevo|nueva|nouveau|nowy|neues|novy|nuovo)\s+)?"

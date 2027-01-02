@@ -80,6 +80,12 @@ def test_test_and_placeholder_names():
                                       "Testing 123 Squad ops", "WU Testeo 2.0"))
     assert not any(test_name(n) for n in ("Fresh Meat Contest", "CONTEST OF EQUALS", "Renegade Testing RTT",
                                           "Warsaw Master - Lokal (testujemy format BO1)"))
+    # the whole name is one word starting with "test" (BCP "Testklero", Kill Team 2027-01-01)
+    assert all(test_name(n) for n in ("Testklero", "TestEvent", "Testevent4", "Tests", "teste"))
+    assert not any(test_name(n) for n in ("Testament", "Testarossa", "Testify", "Testigos", "Testimonial", "Testosterone",
+                                          "Testudo", "MDN I SED TESTIGOS", "Battle Tested! An MESBG Event"))
+    # a real event where new rules were tried (BCP, Kill Team 2026-12-29)
+    assert not test_name("Świąteczne Testy w BH")
     assert all(generic(n) for n in ("New Tournament", "Nowy turniej", "Event 2", "Untitled"))
     assert not generic("Warhammer Underworlds Tournament")
 

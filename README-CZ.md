@@ -299,7 +299,8 @@ Turnaj se počítá, pokud už proběhl a neplatí nic z tohoto (dashboard v pat
 a proč):
 
 - **Testovací turnaje**: označené tak ve zdroji, nebo s testovacím slovem v názvu bez ohledu na velikost písmen:
-  „test“, „Test01“, „PS_TEST“, „Testi“, „tester“, „Testing 123“, španělské „prueba“/„testeo“.
+  „test“, „Test01“, „PS_TEST“, „Testi“, „tester“, „Testing 123“, španělské „prueba“/„testeo“,
+  nebo jednoslovný název začínající na „test“ („Testklero“).
 - **Zástupné názvy**: celý název je jen „New Tournament“, „Nowy turniej“… (pokusy pořadatelů); „Warhammer
   Underworlds Tournament“ je skutečný název a zůstává.
 - **Jiná hra** v názvu: „Unmatched“ – pražská skupina zapisovala své turnaje Unmatched v BCP jako Warhammer Underworlds;

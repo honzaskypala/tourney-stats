@@ -306,7 +306,8 @@ An event counts if it has already taken place and none of these applies (the das
 were excluded and why):
 
 - **Test events**: flagged as such in the source, or with a test word in the name, case-insensitive: "test",
-  "Test01", "PS_TEST", "Testi", "tester", "Testing 123", Spanish "prueba"/"testeo".
+  "Test01", "PS_TEST", "Testi", "tester", "Testing 123", Spanish "prueba"/"testeo",
+  or a one-word name starting with "test" ("Testklero").
 - **Placeholder names**: the whole name is "New Tournament", "Nowy turniej"…; "Warhammer Underworlds Tournament" is a
   real name and stays.
 - **Another game** in the name: "Unmatched" – a Prague group entered its Unmatched tournaments on BCP as Warhammer
